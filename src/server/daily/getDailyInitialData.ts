@@ -13,7 +13,7 @@ async function fetchDailyInitialData(): Promise<NormalizedCacheObject | null> {
 
   const todayResult = await client.query({
     query: QuestionOfTodayDocument,
-    fetchPolicy: "no-cache",
+    fetchPolicy: "network-only",
   });
 
   const titleSlug =
@@ -23,11 +23,12 @@ async function fetchDailyInitialData(): Promise<NormalizedCacheObject | null> {
     await client.query({
       query: QuestionDataDocument,
       variables: { titleSlug },
-      fetchPolicy: "no-cache",
+      fetchPolicy: "network-only",
     });
   }
 
-  return client.cache.extract();
+  // Apollo uses null-prototype records that React cannot serialize across the RSC boundary.
+  return structuredClone(client.cache.extract());
 }
 
 /**

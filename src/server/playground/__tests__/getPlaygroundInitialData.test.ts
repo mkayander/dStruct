@@ -25,6 +25,8 @@ vi.mock("#/server/api/context", () => ({
   createInnerTRPCContext: async (opts: unknown) => opts,
 }));
 
+vi.mock("next/server", () => ({ connection: async () => {} }));
+
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn().mockResolvedValue(null),
 }));

@@ -25,6 +25,8 @@ vi.mock("#/server/playground/loadCachedPublicProjectsBrief", () => ({
   loadCachedPublicProjectsBrief: () => mockLoadCachedPublicProjectsBrief(),
 }));
 
+vi.mock("next/server", () => ({ connection: async () => {} }));
+
 vi.mock("next-auth", () => ({
   getServerSession: vi.fn().mockResolvedValue(null),
 }));
