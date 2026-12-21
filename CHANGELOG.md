@@ -1,3 +1,10 @@
+## [1.392.3](https://github.com/mkayander/dStruct/compare/v1.392.2...v1.392.3) (2026-12-21)
+
+
+### Bug Fixes
+
+* patch dependency advisories and defer request-specific rendering ([#205](https://github.com/mkayander/dStruct/issues/205)) ([dea7bf4](https://github.com/mkayander/dStruct/commit/dea7bf41eeee79369b2e461e5b463fc2a8267a06))
+
 ## [1.392.2](https://github.com/mkayander/dStruct/compare/v1.392.1...v1.392.2) (2026-09-20)
 
 
