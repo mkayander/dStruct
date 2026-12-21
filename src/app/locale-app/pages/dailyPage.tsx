@@ -1,3 +1,5 @@
+import { connection } from "next/server";
+
 import { DailyPageView } from "#/features/homePage/ui/DailyPageView";
 import type { Translation } from "#/i18n/i18n-types";
 import { getDailyInitialData } from "#/server/daily/getDailyInitialData";
@@ -25,6 +27,7 @@ export const generateLangDailyMetadata = createLangRouteMetadata(
 );
 
 export async function DailyPage() {
+  await connection();
   const initialCache = await getDailyInitialData();
 
   return (

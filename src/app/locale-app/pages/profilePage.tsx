@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { getServerSession } from "next-auth";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -8,7 +7,7 @@ import { ProfilePageSkeleton } from "#/features/profile/ui/ProfilePageSkeleton";
 import { ProfilePageView } from "#/features/profile/ui/ProfilePageView";
 import type { Locales, Translation } from "#/i18n/i18n-types";
 import { baseLocale } from "#/i18n/i18n-util";
-import { authOptions } from "#/server/auth/authOptions";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import { getProfileInitialData } from "#/server/profile/getProfileInitialData";
 
 import { ApolloHydrationProvider } from "#/app/locale-app/ApolloHydrationProvider";
@@ -78,7 +77,7 @@ async function ProfilePageContent({
   }
 
   const [session, cookieStore] = await Promise.all([
-    getServerSession(authOptions),
+    getRequestSession(),
     cookies(),
   ]);
   const leetCodeUsername = session?.user?.leetCodeUsername;

@@ -1,11 +1,10 @@
-import { getServerSession } from "next-auth";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 
 import type { Locales } from "#/i18n/i18n-types";
 import { locales } from "#/i18n/i18n-util";
 import { loadI18nForLocale } from "#/i18n/loadI18nForLocale";
-import { authOptions } from "#/server/auth/authOptions";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import { APP_ROUTER_SSR_DEVICE_TYPE_HEADER } from "#/shared/lib/appRouterLocaleHeader";
 import { parseSsrDeviceTypeHeader } from "#/shared/lib/ssrDevice";
 import type { SsrDeviceType } from "#/themes";
@@ -28,7 +27,7 @@ export async function LocaleAppLayout({
   const locale = localeParam as Locales;
   const [i18n, session] = await Promise.all([
     loadI18nForLocale(locale),
-    getServerSession(authOptions),
+    getRequestSession(),
   ]);
 
   const headerList = await headers();
