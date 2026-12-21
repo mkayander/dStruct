@@ -15,6 +15,8 @@ vi.mock("#/server/auth/authOptions", () => ({
   authOptions: {},
 }));
 
+vi.mock("next/server", () => ({ connection: async () => {} }));
+
 vi.mock("next-auth", () => ({
   getServerSession: (...args: unknown[]) => mockGetServerSession(...args),
 }));

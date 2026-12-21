@@ -1,8 +1,6 @@
-import { getServerSession } from "next-auth";
-
 import { createInnerTRPCContext } from "#/server/api/context";
 import { createCaller } from "#/server/api/root";
-import { authOptions } from "#/server/auth/authOptions";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import type { RouterOutputs } from "#/shared/api";
 import { appendPlaygroundMobileViewQuery } from "#/shared/lib/appendPlaygroundMobileViewQuery";
 import {
@@ -22,7 +20,7 @@ import { loadCachedPublicProjectsBrief } from "./loadCachedPublicProjectsBrief";
 type ProjectBySlug = RouterOutputs["project"]["getBySlug"];
 
 async function createPlaygroundCaller() {
-  const session = await getServerSession(authOptions);
+  const session = await getRequestSession();
   return createCaller(
     await createInnerTRPCContext({
       session,

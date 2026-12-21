@@ -1,7 +1,5 @@
-import { getServerSession } from "next-auth";
-
 import type { PublicProjectSeoFields } from "#/features/playground/lib/loadPublicProjectSeoFields";
-import { authOptions } from "#/server/auth/authOptions";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import { db } from "#/server/db/client";
 
 /**
@@ -11,7 +9,7 @@ import { db } from "#/server/db/client";
 export async function loadProjectSeoFieldsForSession(
   slug: string,
 ): Promise<PublicProjectSeoFields | null> {
-  const session = await getServerSession(authOptions);
+  const session = await getRequestSession();
   const userId = session?.user?.id;
   if (!userId) {
     return null;

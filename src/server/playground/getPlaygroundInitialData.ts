@@ -1,9 +1,8 @@
 import { TRPCError } from "@trpc/server";
-import { getServerSession } from "next-auth";
 
 import { createInnerTRPCContext } from "#/server/api/context";
 import { createCaller } from "#/server/api/root";
-import { authOptions } from "#/server/auth/authOptions";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import type { RouterOutputs } from "#/shared/api";
 
 export type PlaygroundInitialData = {
@@ -58,7 +57,7 @@ export async function getPlaygroundInitialData(
   caseSlug?: string,
   solutionSlug?: string,
 ): Promise<PlaygroundInitialData> {
-  const session = await getServerSession(authOptions);
+  const session = await getRequestSession();
   const caller = createCaller(
     await createInnerTRPCContext({
       session,

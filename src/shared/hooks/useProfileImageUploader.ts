@@ -1,6 +1,6 @@
 "use client";
 
-import type S3 from "aws-sdk/clients/s3";
+import type { PresignedPost } from "@aws-sdk/s3-presigned-post";
 import axios from "axios";
 import type { useSession } from "next-auth/react";
 import { useEffect, useRef, useState } from "react";
@@ -71,7 +71,7 @@ export const useProfileImageUploader = (session: SessionHook) => {
 
       const file = new File([imageBlob], filename);
 
-      const awsResponse = await axios.get<S3.PresignedPost>(
+      const awsResponse = await axios.get<PresignedPost>(
         `/api/upload-url?file=${encodeURIComponent(
           filename,
         )}&fileType=${fileType}`,
@@ -80,9 +80,10 @@ export const useProfileImageUploader = (session: SessionHook) => {
 
       const formData = new FormData();
 
-      Object.entries({ ...fields, file }).forEach(([key, value]) => {
-        formData.append(key, value as string);
+      Object.entries(fields).forEach(([key, value]) => {
+        formData.append(key, value);
       });
+      formData.append("file", file);
 
       await axios.post(url, formData);
 
