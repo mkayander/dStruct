@@ -39,9 +39,13 @@ test.describe("instant marketing navigations (L5)", () => {
     await instant(page, async () => {
       await page.getByTestId(APP_BAR_NAV_DAILY_TEST_ID).click();
       await page.waitForURL((url) => url.pathname === "/daily");
-      await expect(page.getByRole("heading", { level: 4 })).toContainText(
-        "Not sure what to solve?",
-      );
+      await expect(
+        page.getByRole("heading", {
+          level: 4,
+          name: "Not sure what to solve?",
+          exact: true,
+        }),
+      ).toBeVisible();
     });
   });
 
