@@ -61,10 +61,13 @@ test.describe("instant marketing hard navigation (L5)", () => {
 
     await instant(page, async () => {
       await page.reload({ waitUntil: "domcontentloaded" });
-      await expect(page.getByRole("heading", { level: 4 })).toContainText(
-        "Not sure what to solve?",
-        { timeout: 30_000 },
-      );
+      await expect(
+        page.getByRole("heading", {
+          level: 4,
+          name: "Not sure what to solve?",
+          exact: true,
+        }),
+      ).toBeVisible({ timeout: 30_000 });
     });
   });
 });
