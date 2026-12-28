@@ -1,3 +1,10 @@
+# [1.395.0](https://github.com/mkayander/dStruct/compare/v1.394.0...v1.395.0) (2026-12-28)
+
+
+### Features
+
+* render applied runtime state in 3D and support cancelling active runs ([c77e8f6](https://github.com/mkayander/dStruct/commit/c77e8f6fabb3ad1f322f6b9da1ab227abe793dff))
+
 # [1.394.0](https://github.com/mkayander/dStruct/compare/v1.393.2...v1.394.0) (2026-12-28)
 
 
