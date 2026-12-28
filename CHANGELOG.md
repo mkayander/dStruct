@@ -1,3 +1,16 @@
+# [1.401.0](https://github.com/mkayander/dStruct/compare/v1.400.1...v1.401.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep the replay cursor in sync on repeated keyboard seeks ([d036043](https://github.com/mkayander/dStruct/commit/d0360439b7d8184471abdf75f39da1b17104b658))
+
+
+### Features
+
+* isolate on-device code execution and gate sandbox rollout ([29a2ebf](https://github.com/mkayander/dStruct/commit/29a2ebf23a70f73725d7d9c9c7d6f4a010d3228f))
+* support optional dStruct helpers in the on-device JavaScript VM ([0f3a459](https://github.com/mkayander/dStruct/commit/0f3a459476661f73f3ec7af6a3bb4153901c564c))
+
 ## [1.400.1](https://github.com/mkayander/dStruct/compare/v1.400.0...v1.400.1) (2026-12-28)
 
 
