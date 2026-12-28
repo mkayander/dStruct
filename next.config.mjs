@@ -122,6 +122,15 @@ const config = {
     ];
   },
   turbopack: {
+    // Select at build time to keep the legacy provider graph out of Home.
+    resolveAlias:
+      process.env.DSTRUCT_LEGACY_HOME === "1" ||
+      process.env.DSTRUCT_LEGACY_SHELL === "1"
+        ? {
+            "#/app/locale-app/pages/homeContent":
+              "./src/app/locale-app/pages/legacyHomeContent.tsx",
+          }
+        : {},
     rules: {
       "*.txt": {
         loaders: ["raw-loader"],

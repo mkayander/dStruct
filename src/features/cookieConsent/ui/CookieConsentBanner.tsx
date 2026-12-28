@@ -3,9 +3,8 @@
 import Link from "next/link";
 import React from "react";
 
-import { MOBILE_PHASE_NAV_HEIGHT } from "#/features/playground/ui/MobilePhaseNavBar";
-import { useI18nContext, useRoutePathname } from "#/shared/hooks";
-import { useMobileLayout } from "#/shared/hooks/useMobileLayout";
+import { localePathForPage } from "#/i18n/localePathForPage";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
@@ -13,6 +12,8 @@ import styles from "./CookieConsentBanner.module.css";
 
 type CookieConsentBannerProps = {
   isSettingsView: boolean;
+  storageError?: boolean;
+  mobileOffset?: number;
   onAcceptAll: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onRejectNonEssential: (event: React.MouseEvent<HTMLButtonElement>) => void;
   onClose: (event: React.MouseEvent<HTMLButtonElement>) => void;
@@ -22,17 +23,14 @@ type CookieConsentBannerProps = {
 
 export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
   isSettingsView,
+  storageError,
+  mobileOffset,
   onAcceptAll,
   onRejectNonEssential,
   onClose,
   surfaceRef,
 }) => {
-  const { LL } = useI18nContext();
-
-  const currentPath = useRoutePathname();
-  const isMobileLayout = useMobileLayout();
-  const isPlaygroundRoute = currentPath.startsWith("/playground");
-  const reserveMobileNavSpace = isMobileLayout && isPlaygroundRoute;
+  const { LL, locale } = useI18nContext();
 
   return (
     <section
@@ -40,9 +38,9 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
       aria-describedby="cookie-consent-description"
       className={ui.theme + " " + styles.banner}
       style={
-        reserveMobileNavSpace
+        mobileOffset
           ? {
-              bottom: `calc(${MOBILE_PHASE_NAV_HEIGHT}px + env(safe-area-inset-bottom))`,
+              bottom: `calc(${mobileOffset}px + env(safe-area-inset-bottom))`,
             }
           : undefined
       }
@@ -58,11 +56,14 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             {isSettingsView
               ? LL.COOKIE_SETTINGS_MESSAGE()
               : LL.COOKIE_CONSENT_MESSAGE()}{" "}
-            <Link prefetch={false} href="/privacy">
+            <Link prefetch={false} href={localePathForPage(locale, "/privacy")}>
               {LL.PRIVACY_POLICY()}
             </Link>
             .
           </p>
+          {storageError && (
+            <p role="alert">{LL.COOKIE_CONSENT_STORE_FAILED()}</p>
+          )}
         </div>
         <div className={styles.actions}>
           <Control onClick={onRejectNonEssential}>

@@ -4,11 +4,14 @@ import { useSnackbar } from "notistack";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { CookieConsentBanner } from "#/features/cookieConsent/ui/CookieConsentBanner";
-import { useI18nContext } from "#/shared/hooks";
+import { MOBILE_PHASE_NAV_HEIGHT } from "#/features/playground/ui/MobilePhaseNavBar";
+import { useI18nContext, useRoutePathname } from "#/shared/hooks";
+import { useMobileLayout } from "#/shared/hooks/useMobileLayout";
 import { useThanosDisintegrate } from "#/shared/ui/effects/thanosDisintegrate";
 
 type CookieConsentBannerWithDismissEffectProps = {
   isSettingsView: boolean;
+  storageError?: boolean;
   onAcceptAll: () => boolean;
   onRejectNonEssential: () => boolean;
   onClose: () => void;
@@ -24,12 +27,15 @@ export const CookieConsentBannerWithDismissEffect: React.FC<
   CookieConsentBannerWithDismissEffectProps
 > = ({
   isSettingsView,
+  storageError,
   onAcceptAll,
   onRejectNonEssential,
   onClose,
   onBeginDismiss,
   onCompleteDismiss,
 }) => {
+  const pathname = useRoutePathname();
+  const mobile = useMobileLayout();
   const { LL } = useI18nContext();
   const { enqueueSnackbar } = useSnackbar();
   const { targetRef, disintegrate, invalidateCapture } =
@@ -95,6 +101,12 @@ export const CookieConsentBannerWithDismissEffect: React.FC<
 
   return (
     <CookieConsentBanner
+      mobileOffset={
+        mobile && pathname.includes("/playground")
+          ? MOBILE_PHASE_NAV_HEIGHT
+          : undefined
+      }
+      storageError={storageError}
       isSettingsView={displayIsSettingsView}
       surfaceRef={targetRef}
       onAcceptAll={withDisintegrateDismiss(onAcceptAll)}

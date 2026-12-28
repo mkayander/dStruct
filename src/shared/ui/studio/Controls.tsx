@@ -16,6 +16,7 @@ export function Control({
 }
 
 const paths = {
+  menu: "M3 6H21M3 12H21M3 18H21",
   play: "M7 4 20 12 7 20Z",
   pause: "M8 5V19M16 5V19",
   back: "M5 5V19M19 5 8 12 19 19Z",

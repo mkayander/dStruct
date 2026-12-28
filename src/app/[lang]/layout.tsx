@@ -1,13 +1,11 @@
-import { generateLangStaticParams } from "#/app/locale-app/generateLangStaticParams";
-import { LocaleAppLayout } from "#/app/locale-app/LocaleAppLayout";
+import { notFound } from "next/navigation";
 
-/** Locale shell — cached i18n + SSR device hint; session resolved in layout (P10). */
-export const instant = false;
+import { generateLangStaticParams } from "#/app/locale-app/generateLangStaticParams";
+import { resolveLangParam } from "#/app/locale-app/resolveLangParam";
 
 export function generateStaticParams() {
   return generateLangStaticParams();
 }
-
 export default async function LangLayout({
   children,
   params,
@@ -15,6 +13,6 @@ export default async function LangLayout({
   children: React.ReactNode;
   params: Promise<{ lang: string }>;
 }) {
-  const { lang } = await params;
-  return <LocaleAppLayout localeParam={lang}>{children}</LocaleAppLayout>;
+  if (!(await resolveLangParam(params))) notFound();
+  return children;
 }
