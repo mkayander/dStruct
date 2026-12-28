@@ -10,18 +10,15 @@ import { useAppDispatch } from "#/store/hooks";
 /** Delay after 100% so the progress bar animation completes before snackbar closes. */
 const PROGRESS_COMPLETE_DELAY_MS = 400;
 
-/**
- * Warm Pyodide once per playground segment visit.
- * Lives in playground layout so loading → page transitions do not restart init.
- */
-export const usePlaygroundPyodideWarmup = (): void => {
+/** The playground layout owns the worker lifetime across mobile tabs. */
+export const usePlaygroundPyodideWarmup = (enabled: boolean): void => {
   const dispatch = useAppDispatch();
 
   usePyodideProgressSnackbar();
 
-  // Preload Pyodide when entering the playground segment; progress drives the snackbar.
+  // Avoid downloading Python or obscuring the JavaScript editor on startup.
   useEffect(() => {
-    if (pythonRunner.isReady) return;
+    if (!enabled || pythonRunner.isReady) return;
 
     let cancelled = false;
 
@@ -58,5 +55,5 @@ export const usePlaygroundPyodideWarmup = (): void => {
       }
       dispatch(pyodideSlice.actions.clearProgress());
     };
-  }, [dispatch]);
+  }, [dispatch, enabled]);
 };

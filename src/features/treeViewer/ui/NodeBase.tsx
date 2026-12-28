@@ -210,7 +210,8 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
             borderRadius: "50%",
             background: alpha(nodeColor, 0.3),
             border: `1px solid ${alpha(nodeColor, 0.22)}`,
-            backdropFilter: "blur(4px)",
+            // Per-node backdrop filters stall WebKit when several nodes move together.
+            "@media (pointer: fine)": { backdropFilter: "blur(4px)" },
             userSelect: "none",
             boxShadow: `0px 0px 18px -2px ${alpha(shadowColor, 0.5)}`,
             color: theme.palette.primary.contrastText,

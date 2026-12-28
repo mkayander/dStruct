@@ -55,6 +55,7 @@ import { SolutionSelectBar } from "#/features/codeRunner/ui/SolutionSelectBar";
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { PlaygroundDraftContext } from "#/features/playground/context/PlaygroundDraft";
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
+import { usePlaygroundPyodideWarmup } from "#/features/playground/hooks/usePlaygroundPyodideWarmup";
 import {
   projectSlice,
   selectIsEditable,
@@ -104,6 +105,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       validate: isLanguageValid,
     },
   );
+  usePlaygroundPyodideWarmup(language === "python");
   const [tabValue, setTabValue] = useState("1");
   const [codeInput, setCodeInput] = useState("");
   const [monacoInstance, setMonacoInstance] = useState<typeof monaco | null>(
