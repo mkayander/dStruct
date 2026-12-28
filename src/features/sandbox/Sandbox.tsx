@@ -6,6 +6,7 @@ import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
 import { execute } from "./client";
+import { choices, mapGraph, type Mapping } from "./mapping";
 import type { Job, Observation } from "./protocol";
 import styles from "./sandbox.module.css";
 import { display, inspect, unpack, visual } from "./watch";
@@ -52,18 +53,55 @@ export function Sandbox() {
   const [playing, setPlaying] = useState(false);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [watch, setWatch] = useState("");
+  const [watch, setWatch] = useState<{ name: string; scope: string }>();
+  const [mapping, setMapping] = useState<Mapping>();
   const [flat, setFlat] = useState(false);
   const fallback = useCallback(() => setFlat(true), []);
   const runRef = useRef<AbortController | null>(null);
   const draft = drafts[language];
   const frame = frames[index];
   const locals = useMemo(() => (frame ? inspect(frame.value) : []), [frame]);
-  const selected =
-    locals.find((item) => item.name === watch) ??
-    locals.find((item) => visual(item.value)) ??
-    locals[0];
-  const snapshot = useMemo(() => visual(selected?.value), [selected]);
+  const selected = watch
+    ? frame?.scope === watch.scope
+      ? locals.find((item) => item.name === watch.name)
+      : undefined
+    : (locals.find((item) => visual(item.value)) ??
+      locals.find((item) => choices(item.value)) ??
+      locals[0]);
+  const options = useMemo(
+    () => choices(selected?.value, mapping?.links),
+    [selected, mapping],
+  );
+  const mapped = useMemo(
+    () => mapping && mapGraph(selected?.value, mapping),
+    [selected, mapping],
+  );
+  const snapshot = useMemo(
+    () => (mapped ? mapped.snapshot : visual(selected?.value)),
+    [mapped, selected],
+  );
+  function pin(name?: string) {
+    setWatch(name && frame ? { name, scope: frame.scope } : undefined);
+    setMapping(undefined);
+  }
+  function changeField(key: keyof Omit<Mapping, "version">, value: string) {
+    if (!options || !selected || !frame) return;
+    const updated: Mapping = {
+      version: 1,
+      id: options.ids[0]!,
+      links: options.lists[0]!,
+      to: options.targets[0] ?? "",
+      weight: "",
+      ...mapping,
+      [key]: value,
+    };
+    if (key === "links") {
+      updated.to = choices(selected.value, value)?.targets[0] ?? "";
+      updated.weight = "";
+    }
+    setWatch({ name: selected.name, scope: frame.scope });
+    setMapping(updated);
+  }
   const last = frames.length - 1;
   // Dispose the cross-origin frame even when navigating during a run.
   useEffect(
@@ -92,7 +130,7 @@ export function Sandbox() {
     seek(0);
     setMessage("");
     setFrames([]);
-    setWatch("");
+    pin();
   }
   function edit(changes: Partial<typeof draft>) {
     clear();
@@ -122,7 +160,9 @@ export function Sandbox() {
       );
       if (controller.signal.aborted) return;
       const start = steps.findIndex((item) =>
-        inspect(item.value).some((local) => visual(local.value)),
+        inspect(item.value).some(
+          (local) => visual(local.value) || choices(local.value),
+        ),
       );
       setIndex(Math.max(0, start));
       setMessage(
@@ -258,11 +298,14 @@ export function Sandbox() {
               <Surface snapshot={snapshot} fail={fallback} />
             ) : (
               <strong>
-                {selected
-                  ? selected.text
-                  : frame
-                    ? "No visible locals at this step"
-                    : "Your replay will appear here"}
+                {watch && !selected
+                  ? watch.name + " is unavailable in this step."
+                  : (mapped?.error ??
+                    (selected
+                      ? selected.text
+                      : frame
+                        ? "No visible locals at this step"
+                        : "Your replay will appear here"))}
               </strong>
             )}
             {selected && snapshot && !flat && (
@@ -323,12 +366,75 @@ export function Sandbox() {
               <Control
                 key={item.name}
                 aria-pressed={item === selected}
-                onClick={() => setWatch(item.name)}
+                onClick={() => pin(item.name)}
               >
                 {item.name} · {item.text}
               </Control>
             ))}
           </div>
+          {watch && (
+            <Control onClick={() => pin()}>
+              Unpin {watch.name} · {watch.scope}
+            </Control>
+          )}
+          {(options || mapping) && (
+            <details className={styles.mapping}>
+              <summary>Map records to a graph</summary>
+              {options && selected && (
+                <div className={styles.row}>
+                  {(
+                    [
+                      ["id", "Node ID", options.ids],
+                      ["links", "Outgoing links", options.lists],
+                      ["to", "Destination", options.targets],
+                      ["weight", "Weight", options.weights],
+                    ] as const
+                  ).map(([field, label, keys]) => (
+                    <label key={field}>
+                      {label}
+                      <select
+                        value={
+                          mapping?.[field] ??
+                          (field === "weight" ? "" : (keys[0] ?? ""))
+                        }
+                        onChange={(event) =>
+                          changeField(field, event.target.value)
+                        }
+                      >
+                        {field === "weight" && <option value="">None</option>}
+                        {mapping?.[field] && !keys.includes(mapping[field]) && (
+                          <option disabled value={mapping[field]}>
+                            Missing field
+                          </option>
+                        )}
+                        {keys.map((key) => (
+                          <option key={key} value={key}>
+                            {key}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ))}
+                  {!mapping && (
+                    <Control
+                      disabled={!options.targets.length}
+                      onClick={() => changeField("id", options.ids[0]!)}
+                    >
+                      Preview graph
+                    </Control>
+                  )}
+                </div>
+              )}
+              {mapped?.summary && (
+                <p>{mapped.summary.join(" · ") || "No outgoing edges"}</p>
+              )}
+              {mapping && (
+                <Control onClick={() => setMapping(undefined)}>
+                  Undo mapping
+                </Control>
+              )}
+            </details>
+          )}
           {frames.some((item) => item.kind === "output") && (
             <details open>
               <summary>Console</summary>

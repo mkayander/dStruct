@@ -57,3 +57,29 @@ test("stop, scripts, output limit and rerun", async ({ page }) => {
   await run.click();
   await expect(page.locator("output")).toHaveText("Result · 26");
 });
+
+test("maps custom graph fields, shows costs and undoes the view without rerunning", async ({
+  page,
+}) => {
+  await page.getByLabel("Entry point").fill("walk");
+  await page
+    .getByLabel("Source code")
+    .fill("function walk(stops) { return stops.length; }");
+  await page.getByLabel("Arguments").fill(
+    JSON.stringify([
+      [
+        { key: "A", links: [{ to: "B", cost: 0 }] },
+        { key: "B", links: [] },
+      ],
+    ]),
+  );
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.locator("output")).toHaveText("Result · 2");
+  await page.getByText("Map records to a graph").click();
+  await page.getByLabel("Weight").selectOption("cost");
+  await expect(page.getByText("A → B · 0")).toBeVisible();
+  await expect(page.locator("section canvas")).toBeVisible();
+  await page.getByRole("button", { name: "Undo mapping" }).click();
+  await expect(page.locator("section canvas")).toHaveCount(0);
+  await expect(page.locator("output")).toHaveText("Result · 2");
+});
