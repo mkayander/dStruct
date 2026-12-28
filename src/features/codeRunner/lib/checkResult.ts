@@ -5,6 +5,7 @@ import {
   serializeLinkedListWithIds,
 } from "#/entities/dataStructures/node/lib/serializeTreeForPython";
 import type { TreeDataState } from "#/entities/dataStructures/node/model/nodeSlice";
+import { lessonSlug } from "#/features/studio/lesson";
 import { scenes } from "#/features/studio/manifest";
 import { practice, practiceSlug } from "#/features/studio/practice";
 import { fixture } from "#/features/studio/recording";
@@ -74,7 +75,7 @@ export function reviewedExpectation(
     return;
   }
   if (
-    slug !== "invert-binary-tree" ||
+    (slug !== "invert-binary-tree" && slug !== lessonSlug) ||
     args.length !== 1 ||
     arg?.type !== ArgumentType.BINARY_TREE
   )

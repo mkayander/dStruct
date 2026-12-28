@@ -72,7 +72,13 @@ export function LiveStructure({ automatic }: { automatic: boolean }) {
     const tree = trees[name];
     return tree ? nodeSnapshot(tree) : arraySnapshot(arrays, name);
   }, [trees, arrays, name]);
-  if (!name || !snapshot || failed) return null;
+  if (
+    !name ||
+    !snapshot ||
+    failed ||
+    process.env.NEXT_PUBLIC_DSTRUCT_RENDERER === "poster"
+  )
+    return null;
   const active = frame && "nodeId" in frame ? frame.nodeId : undefined;
   const item = snapshot.marks.find((mark) => mark.id === active);
   return (

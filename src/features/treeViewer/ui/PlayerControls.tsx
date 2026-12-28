@@ -14,8 +14,12 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import { useMemo } from "react";
 
 import {
+  callstackSelectors,
+  callstackSlice,
+  selectCallstackFrameIndex,
   selectCallstackIsPlaying,
   selectCallstackLength,
   selectIsLastFrame,
@@ -24,7 +28,12 @@ import {
 import { useI18nContext } from "#/shared/hooks";
 import { FrameIndexLabel } from "#/shared/ui/atoms/FrameIndexLabel";
 import { iconButtonHoverSx } from "#/shared/ui/styles/iconButtonHoverStyles";
-import { useAppSelector } from "#/store/hooks";
+import { useAppDispatch, useAppSelector } from "#/store/hooks";
+
+import {
+  getPlaybackStepGroups,
+  getPlaybackStepIndex,
+} from "../lib/playbackBatching";
 
 export type PlayerControlsProps = {
   disabled?: boolean;
@@ -48,6 +57,11 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   const { LL } = useI18nContext();
   const theme = useTheme();
   const callstackLength = useAppSelector(selectCallstackLength);
+  const dispatch = useAppDispatch();
+  const frames = useAppSelector(callstackSelectors.selectAll);
+  const position = useAppSelector(selectCallstackFrameIndex);
+  const groups = useMemo(() => getPlaybackStepGroups(frames), [frames]);
+  const step = getPlaybackStepIndex(groups, position) + 1;
   const isPlaying = useAppSelector(selectCallstackIsPlaying);
   const isRootFrame = useAppSelector(selectIsRootFrame);
   const isLastFrame = useAppSelector(selectIsLastFrame);
@@ -90,6 +104,30 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           width: "100%",
         }}
       >
+        {groups.length > 0 && (
+          <input
+            type="range"
+            aria-label={LL.REPLAY_SEEK()}
+            min={0}
+            max={groups.length}
+            value={step}
+            disabled={disabled}
+            style={{
+              width: "100%",
+              height: 20,
+              margin: 0,
+              accentColor: theme.palette.primary.main,
+              display: "block",
+            }}
+            onChange={(event) => {
+              const group = groups[Number(event.target.value) - 1];
+              dispatch(callstackSlice.actions.setIsPlaying(false));
+              dispatch(
+                callstackSlice.actions.setFrameIndex(group?.endIndex ?? -1),
+              );
+            }}
+          />
+        )}
         <Typography id="input-slider" variant="caption" gutterBottom>
           {LL.PLAYBACK_INTERVAL()}
         </Typography>

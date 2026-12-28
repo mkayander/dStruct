@@ -11,6 +11,7 @@ import { createPythonRuntimeArgs } from "#/features/codeRunner/lib";
 import { syncSolutionParameterNamesFromCode } from "#/features/codeRunner/lib/syncSolutionParameterNames";
 import type { CodeBenchmarkResponse } from "#/features/codeRunner/lib/workers/codeExec.worker";
 import { benchmarkSlice } from "#/features/codeRunner/model/benchmarkSlice";
+import { lessonLine, lessonSlug } from "#/features/studio/lesson";
 import { resetStructuresState } from "#/features/treeViewer/lib";
 import { throttleWithRAF } from "#/shared/lib";
 import { useAppStore } from "#/store/hooks";
@@ -193,7 +194,18 @@ export const useCodeExecution = (
           codeModifiedSinceRun: false,
         }),
       );
-      dispatch(callstackSlice.actions.setIsPlaying(true));
+      const line =
+        result.checkedSlug === lessonSlug &&
+        result.expected === "[1,3,2,7,6,5,4]"
+          ? lessonLine(codeInput)
+          : undefined;
+      const checkpoint = line
+        ? result.callstack.findLastIndex((frame) => frame.source?.line === line)
+        : -1;
+      if (checkpoint >= 0) {
+        dispatch(callstackSlice.actions.setIsPlaying(false));
+        dispatch(callstackSlice.actions.setFrameIndex(checkpoint));
+      } else dispatch(callstackSlice.actions.setIsPlaying(true));
     },
     [codeInput, dispatch, handleExecutionError],
   );
