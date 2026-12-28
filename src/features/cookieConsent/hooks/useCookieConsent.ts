@@ -1,12 +1,11 @@
-import { useSnackbar } from "notistack";
 import { useCallback, useState } from "react";
 
 import { useCookieConsentStorage } from "#/features/cookieConsent/hooks/useCookieConsentStorage";
 import { storeCookieConsent } from "#/features/cookieConsent/lib/consentStorage";
-import { useI18nContext } from "#/shared/hooks";
 
 type UseCookieConsentResult = {
   showBanner: boolean;
+  storageError: boolean;
   isSettingsView: boolean;
   analyticsEnabled: boolean;
   acceptAll: () => boolean;
@@ -16,8 +15,7 @@ type UseCookieConsentResult = {
 };
 
 export const useCookieConsent = (): UseCookieConsentResult => {
-  const { LL } = useI18nContext();
-  const { enqueueSnackbar } = useSnackbar();
+  const [storageError, setStorageError] = useState(false);
   const preferences = useCookieConsentStorage();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -25,19 +23,16 @@ export const useCookieConsent = (): UseCookieConsentResult => {
     setSettingsOpen(false);
   }, []);
 
-  const persistConsent = useCallback(
-    (analytics: boolean): boolean => {
-      const stored = storeCookieConsent({ analytics });
-      if (stored) {
-        setSettingsOpen(false);
-        return true;
-      }
+  const persistConsent = useCallback((analytics: boolean): boolean => {
+    const stored = storeCookieConsent({ analytics });
+    setStorageError(!stored);
+    if (stored) {
+      setSettingsOpen(false);
+      return true;
+    }
 
-      enqueueSnackbar(LL.COOKIE_CONSENT_STORE_FAILED(), { variant: "error" });
-      return false;
-    },
-    [enqueueSnackbar, LL],
-  );
+    return false;
+  }, []);
 
   const acceptAll = useCallback((): boolean => {
     return persistConsent(true);
@@ -58,6 +53,7 @@ export const useCookieConsent = (): UseCookieConsentResult => {
 
   return {
     showBanner,
+    storageError,
     isSettingsView,
     analyticsEnabled,
     acceptAll,

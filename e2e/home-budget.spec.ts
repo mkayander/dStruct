@@ -66,6 +66,16 @@ for (const width of [390, 1440]) {
         contentType: "application/json",
       });
       expect(result.width).toBeLessThanOrEqual(width);
+      // Local production transfer includes the single visible stage. Avoid
+      // applying a local compression budget to dev or provider-injected scripts.
+      if (
+        new URL(page.url()).hostname === "127.0.0.1" &&
+        !process.env.DSTRUCT_LEGACY_SHELL &&
+        !process.env.DSTRUCT_LEGACY_HOME &&
+        process.env.DSTRUCT_CHECK_HOME_BUDGET === "1"
+      ) {
+        expect(result.scripts).toBeLessThan(450000);
+      }
       expect(result.editorAssets).toBe(0);
       expect(result.analytics).toBe(0);
       expect(failures).toEqual([]);
