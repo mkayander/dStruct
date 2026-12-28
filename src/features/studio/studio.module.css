@@ -84,9 +84,9 @@
   height: 100dvh;
   overflow: auto;
   box-sizing: border-box;
-  justify-content: center;
-  padding: max(8px, env(safe-area-inset-top)) 0
-    max(8px, env(safe-area-inset-bottom));
+  justify-content: flex-start;
+  padding: max(4px, env(safe-area-inset-top)) env(safe-area-inset-right)
+    max(4px, env(safe-area-inset-bottom)) env(safe-area-inset-left);
 }
 .frame[data-focus="true"] .world {
   height: 100%;
@@ -317,7 +317,7 @@
   }
   .transport input {
     order: -1;
-    flex: 1 0 92%;
+    flex: 1 0 100%;
     margin: 0;
     min-height: 30px;
   }
@@ -339,6 +339,62 @@
     height: 155px;
     border-left: none;
     border-top: 1px solid var(--border);
+  }
+}
+/* Focus fills the viewport even when the embedded player is narrow. */
+.frame[data-focus="true"] .reason {
+  flex: none;
+  max-height: 4.65em;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.frame[data-focus="true"] .view:has(pre) .hint {
+  display: none;
+}
+@media (max-height: 660px) {
+  .frame[data-focus="true"] :is(.top, .transport, .readout) {
+    padding-block: 4px;
+  }
+  .frame[data-focus="true"] .reason {
+    font-size: 0.82rem;
+    max-height: 3.1em;
+    margin: 0 12px 4px;
+  }
+  .frame[data-focus="true"] .view pre {
+    height: 110px;
+    flex: none;
+  }
+}
+@media (min-width: 480px) and (max-height: 500px) {
+  .frame[data-focus="true"] .view {
+    flex-direction: row;
+    min-height: 120px;
+  }
+  .frame[data-focus="true"] .world {
+    min-height: 0;
+  }
+  .frame[data-focus="true"] .world:has(+ pre) {
+    margin-inline-end: 48%;
+  }
+  .frame[data-focus="true"] .view pre {
+    position: absolute;
+    height: 100%;
+    width: 48%;
+    border-top: 0;
+    border-inline-start: 1px solid var(--border);
+  }
+  .frame[data-focus="true"] .transport input {
+    order: 0;
+    flex: 1;
+    min-height: 44px;
+  }
+}
+@media (max-width: 350px) {
+  .top h2 {
+    font-size: 0.77rem;
+  }
+  .top > div span {
+    font-size: 0.65rem;
   }
 }
 @media (max-width: 950px) {
