@@ -1,3 +1,15 @@
+# [1.397.0](https://github.com/mkayander/dStruct/compare/v1.396.0...v1.397.0) (2026-12-28)
+
+
+### Bug Fixes
+
+* preserve nested array identities across the worker boundary ([d193ced](https://github.com/mkayander/dStruct/commit/d193ced9ed19d0064afcc9a1e457d2f0a0f5d3d2))
+
+
+### Features
+
+* add ten checked exercises and simplify Daily and problem search ([091a30d](https://github.com/mkayander/dStruct/commit/091a30de8917ad1d1d28e96005e8cc03912183c4))
+
 # [1.396.0](https://github.com/mkayander/dStruct/compare/v1.395.0...v1.396.0) (2026-12-28)
 
 
