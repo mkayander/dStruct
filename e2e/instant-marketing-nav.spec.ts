@@ -41,8 +41,8 @@ test.describe("instant marketing navigations (L5)", () => {
       await page.waitForURL((url) => url.pathname === "/daily");
       await expect(
         page.getByRole("heading", {
-          level: 4,
-          name: "Not sure what to solve?",
+          level: 1,
+          name: "Daily problem",
           exact: true,
         }),
       ).toBeVisible();

@@ -1,49 +1,51 @@
 "use client";
-
-import { Alert, Grid } from "@mui/material";
-import React from "react";
+import Link from "next/link";
 
 import { useDailyQuestionData } from "#/api";
-import { DailyProblem } from "#/features/homePage/ui/DailyProblem/DailyProblem";
-import { QuestionSummary } from "#/features/homePage/ui/QuestionSummary";
+import { practiceHref } from "#/features/studio/practice";
 import { useI18nContext } from "#/shared/hooks";
+import ui from "#/shared/ui/studio/controls.module.css";
 
-/** Interactive daily results inside the route-scoped Apollo provider. */
-export const DailyPageView: React.FC = () => {
-  const { LL } = useI18nContext();
-  const questionDataQuery = useDailyQuestionData();
+import styles from "./daily.module.css";
+import { DailyProblem } from "./DailyProblem/DailyProblem";
+import { QuestionSummary } from "./QuestionSummary";
 
+export function DailyPageView() {
+  const { LL, locale } = useI18nContext();
+  const { loading, error, data } = useDailyQuestionData();
+  const question = data?.question;
+  if (loading && !question)
+    return <div className={styles.loading} aria-busy="true" />;
+  if (!question)
+    return (
+      <section>
+        <p role={error ? "alert" : "status"}>
+          {error ? LL.HOME_DAILY_QUESTION_ERROR() : LL.DAILY_MISSING()}
+        </p>
+        <Link
+          className={ui.primary}
+          href={practiceHref(locale, "two-sum")}
+          prefetch={false}
+        >
+          Two Sum →
+        </Link>
+      </section>
+    );
   return (
-    <>
-      {questionDataQuery.error ? (
-        <Alert severity="error" sx={{ mb: 4 }}>
-          {LL.HOME_DAILY_QUESTION_ERROR()}
-        </Alert>
-      ) : null}
-
-      <Grid
-        container
-        spacing={4}
-        sx={{
-          justifyContent: "center",
-        }}
-      >
-        <Grid size={{ xs: 12, lg: 8 }}>
-          <QuestionSummary
-            questionDataQuery={questionDataQuery}
-            sx={{
-              mb: 4,
-              p: 3,
-              borderRadius: 2,
-              bgcolor: "background.paper",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.1)",
-            }}
-          />
-        </Grid>
-        <Grid size={{ xs: 12 }}>
-          <DailyProblem questionDataQuery={questionDataQuery} />
-        </Grid>
-      </Grid>
-    </>
+    <article>
+      <QuestionSummary question={question} />
+      <DailyProblem content={question.content} />
+      <footer className={styles.tags}>
+        <span>
+          {LL.DAILY_STATS()} · {question.stats.acRate}%
+        </span>
+        <span>
+          {question.stats.totalAccepted} / {question.stats.totalSubmission}
+        </span>
+        <span>
+          {LL.DAILY_VOTES()} · ↑ {question.likes} · ↓ {question.dislikes}
+        </span>
+      </footer>
+    </article>
   );
-};
+}
