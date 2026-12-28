@@ -144,6 +144,8 @@ void main(){
  gl_FragColor=vec4(col*fade,1.);
 }`;
 export function createArt(host) {
+  if (process.env.NEXT_PUBLIC_DSTRUCT_RENDERER === "canvas")
+    return createCanvasArt(host);
   let renderer;
   try {
     const canvas = document.createElement("canvas");

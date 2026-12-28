@@ -113,7 +113,12 @@ export function Player({
   // Keep the stage outside the React tree. Discard imports that finish after navigation.
   useEffect(() => {
     const host = mount.current;
-    if (!host || typeof IntersectionObserver === "undefined") return;
+    if (
+      !host ||
+      typeof IntersectionObserver === "undefined" ||
+      process.env.NEXT_PUBLIC_DSTRUCT_RENDERER === "poster"
+    )
+      return;
     let cancelled = false;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
@@ -158,6 +163,10 @@ export function Player({
     return () => document.removeEventListener("fullscreenchange", update);
   }, []);
   function toggleFocus() {
+    if (focus && !document.fullscreenElement) {
+      setFocus(false);
+      return;
+    }
     if (document.fullscreenElement === frame.current) {
       void document.exitFullscreen();
       return;
@@ -189,7 +198,11 @@ export function Player({
         <Control
           aria-label={LL.STUDIO_SOUND()}
           aria-pressed={sound}
-          disabled={!ready || audioFailed}
+          disabled={
+            !ready ||
+            audioFailed ||
+            process.env.NEXT_PUBLIC_DSTRUCT_SOUND === "off"
+          }
           onClick={() =>
             void stage.current?.audio().catch(() => setAudioFailed(true))
           }
