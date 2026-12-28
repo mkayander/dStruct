@@ -122,7 +122,7 @@ test.describe("touch gestures", () => {
     test(
       "phone rotation keeps focus controls reachable with " +
         (nativeFullscreen ? "native fullscreen" : "CSS fullscreen"),
-      async ({ page, browserName }) => {
+      async ({ page }) => {
         if (!nativeFullscreen)
           await page.addInitScript(() => {
             Object.defineProperty(document, "fullscreenEnabled", {
@@ -148,12 +148,14 @@ test.describe("touch gestures", () => {
           [844, 390],
           [412, 915],
         ] as const) {
-          // Firefox leaves native fullscreen when Playwright resizes its window.
-          // Re-enter via the UI and verify that the open code and step survived.
-          const reenter = browserName === "firefox" && nativeFullscreen;
-          if (reenter) await exit.tap();
+          // Chromium's headless shell refuses to resize a native fullscreen
+          // window. The CSS fallback stays open throughout the rotation.
+          if (nativeFullscreen) {
+            await exit.tap();
+            await expect(button("Focus mode")).toBeVisible();
+          }
           await page.setViewportSize({ width, height });
-          if (reenter) await button("Focus mode").tap();
+          if (nativeFullscreen) await button("Focus mode").tap();
           await expect(frame.locator("pre")).toBeInViewport({ ratio: 0.98 });
           await expect(frame.locator("canvas")).toBeInViewport({ ratio: 0.98 });
           await expect
