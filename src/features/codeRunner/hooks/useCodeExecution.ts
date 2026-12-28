@@ -1,7 +1,7 @@
 "use client";
 
 import { useSnackbar } from "notistack";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { generate } from "short-uuid";
 
@@ -16,6 +16,7 @@ import { throttleWithRAF } from "#/shared/lib";
 import { useAppStore } from "#/store/hooks";
 
 import { reviewedExpectation } from "../lib/checkResult";
+import { pythonRunner } from "../lib/pythonRunner";
 import { useBenchmarkProgressSnackbar } from "./useBenchmarkProgressSnackbar";
 import { useJSCodeRunner } from "./useJSCodeRunner";
 import { usePythonCodeRunner } from "./usePythonCodeRunner";
@@ -195,9 +196,30 @@ export const useCodeExecution = (
     [codeInput, dispatch, handleExecutionError],
   );
 
+  const active = useRef<{
+    controller: AbortController;
+    language: ProgrammingLanguage;
+  } | null>(null);
+  const stop = useCallback(() => {
+    const request = active.current;
+    if (!request) return;
+    active.current = null;
+    request.controller.abort();
+    if (request.language === "python") pythonRunner.release();
+    throttledBenchmarkProgress.cancel();
+    dispatch(benchmarkSlice.actions.clearProgress());
+    dispatch(callstackSlice.actions.removeAll());
+    setIsProcessing(false);
+  }, [dispatch, throttledBenchmarkProgress]);
+  // Stop work on route exit, including Activity hide.
+  useEffect(() => stop, [stop]);
+
   // Core execution wrapper that handles state cleanup, timing, and error handling
   const processTask = useCallback(
-    async (task: () => Promise<ExecutionResult>) => {
+    async (task: (signal: AbortSignal) => Promise<ExecutionResult>) => {
+      if (active.current) return;
+      const controller = new AbortController();
+      active.current = { controller, language };
       setIsProcessing(true);
       let generation: number | undefined;
       try {
@@ -207,27 +229,32 @@ export const useCodeExecution = (
 
         const startTimestamp = performance.now();
         generation = store.getState().callstack.resetVersion;
-        const result = await task();
+        const result = await task(controller.signal);
+        if (controller.signal.aborted) return;
         if (generation !== store.getState().callstack.resetVersion) return;
         handleExecutionResult(result, startTimestamp);
         return result;
       } catch (error) {
+        if (controller.signal.aborted) return;
         if (
           generation === undefined ||
           generation === store.getState().callstack.resetVersion
         )
           handleExecutionError(error, performance.now());
       } finally {
-        setIsProcessing(false);
+        if (active.current?.controller === controller) {
+          active.current = null;
+          setIsProcessing(false);
+        }
       }
     },
-    [dispatch, store, handleExecutionResult, handleExecutionError],
+    [dispatch, store, handleExecutionResult, handleExecutionError, language],
   );
 
   // Executes code based on selected language
   const runCode = useCallback(
     () =>
-      processTask(async () => {
+      processTask(async (signal) => {
         syncSolutionParameterNamesFromCode(dispatch, language, codeInput);
 
         const state = store.getState();
@@ -240,13 +267,17 @@ export const useCodeExecution = (
         if (language === "javascript") {
           const arrayStore = state.arrayStructure;
           const treeStore = state.treeNode;
-          const result = await runJSCode(codeInput, {
-            type: "run",
-            code: codeInput,
-            caseArgs,
-            arrayStore,
-            treeStore,
-          });
+          const result = await runJSCode(
+            codeInput,
+            {
+              type: "run",
+              code: codeInput,
+              caseArgs,
+              arrayStore,
+              treeStore,
+            },
+            signal,
+          );
           return { ...result, expected };
         } else {
           const args = createPythonRuntimeArgs(caseArgs, {
@@ -270,7 +301,7 @@ export const useCodeExecution = (
   // Runs performance benchmark (JavaScript only)
   const runBenchmark = useCallback(
     () =>
-      processTask(async () => {
+      processTask(async (signal) => {
         if (language === "javascript") {
           const state = store.getState();
           const caseArgs = selectCaseArguments(state);
@@ -293,8 +324,10 @@ export const useCodeExecution = (
             const result = await runJSBenchmark(
               codeInput,
               params,
+              signal,
               throttledBenchmarkProgress,
             );
+            if (signal.aborted) return result;
             dispatch(
               benchmarkSlice.actions.setProgress({
                 current: count,
@@ -302,12 +335,14 @@ export const useCodeExecution = (
               }),
             );
             setTimeout(() => {
-              dispatch(benchmarkSlice.actions.clearProgress());
+              if (!signal.aborted && !active.current)
+                dispatch(benchmarkSlice.actions.clearProgress());
             }, BENCHMARK_PROGRESS_COMPLETE_DELAY_MS);
             return result;
           } catch (error) {
             setTimeout(() => {
-              dispatch(benchmarkSlice.actions.clearProgress());
+              if (!signal.aborted && !active.current)
+                dispatch(benchmarkSlice.actions.clearProgress());
             }, BENCHMARK_PROGRESS_COMPLETE_DELAY_MS);
             throw error;
           }
@@ -325,5 +360,5 @@ export const useCodeExecution = (
     ],
   );
 
-  return { isProcessing, runCode, runBenchmark };
+  return { isProcessing, runCode, runBenchmark, stop };
 };

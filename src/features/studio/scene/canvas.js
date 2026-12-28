@@ -375,7 +375,7 @@ export function createCanvasArt(host) {
         reflections.push([x, z, width, color]);
       },
     },
-    label(x, y, z, second, duration) {
+    label(x, y, z, second, duration, _identity = "") {
       labels.push([project(x, y, z), second, duration]);
     },
     dispose() {

@@ -42,6 +42,11 @@ import {
 } from "../hooks";
 import { resetStructuresState } from "../lib";
 
+const LiveStructure = dynamic(() =>
+  import("#/features/studio/LiveStructure").then(
+    (module) => module.LiveStructure,
+  ),
+);
 const ExamplePreview = dynamic(() =>
   import("#/features/studio/ExamplePreview").then(
     (module) => module.ExamplePreview,
@@ -350,6 +355,9 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
             <>
               {overlay}
               {showExample && <ExamplePreview />}
+              {isReady && tabValue === "structure" && (
+                <LiveStructure automatic={showExample} />
+              )}
             </>
           }
         >

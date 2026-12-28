@@ -6,6 +6,24 @@ import {
 } from "#/features/codeRunner/lib/workers/codeExecWorkerInterface";
 
 describe("codeExecWorkerInterface", () => {
+  it("cancels a pending message and ignores late replies", async () => {
+    const worker = Object.assign(new EventTarget(), {
+      postMessage: vi.fn(),
+    }) as unknown as Worker;
+    const controller = new AbortController();
+    const pending = requestWorkerAction(
+      worker,
+      "run",
+      { type: "run", code: "", caseArgs: [], arrayStore: {}, treeStore: {} },
+      controller.signal,
+    );
+    controller.abort();
+    worker.dispatchEvent(
+      new MessageEvent("message", { data: { type: "run" } }),
+    );
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
   describe("requestBenchmarkWithProgress", () => {
     it("should call onProgress for each benchmark-progress message and resolve with final result", async () => {
       const onProgress = vi.fn();
