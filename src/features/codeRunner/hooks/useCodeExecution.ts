@@ -7,10 +7,7 @@ import { generate } from "short-uuid";
 
 import { selectCaseArguments } from "#/entities/argument/model/caseSlice";
 import { callstackSlice } from "#/features/callstack/model/callstackSlice";
-import {
-  createPythonRuntimeArgs,
-  createRawRuntimeArgs,
-} from "#/features/codeRunner/lib";
+import { createPythonRuntimeArgs } from "#/features/codeRunner/lib";
 import { syncSolutionParameterNamesFromCode } from "#/features/codeRunner/lib/syncSolutionParameterNames";
 import type { CodeBenchmarkResponse } from "#/features/codeRunner/lib/workers/codeExec.worker";
 import { benchmarkSlice } from "#/features/codeRunner/model/benchmarkSlice";
@@ -18,6 +15,7 @@ import { resetStructuresState } from "#/features/treeViewer/lib";
 import { throttleWithRAF } from "#/shared/lib";
 import { useAppStore } from "#/store/hooks";
 
+import { reviewedExpectation } from "../lib/checkResult";
 import { useBenchmarkProgressSnackbar } from "./useBenchmarkProgressSnackbar";
 import { useJSCodeRunner } from "./useJSCodeRunner";
 import { usePythonCodeRunner } from "./usePythonCodeRunner";
@@ -40,6 +38,7 @@ export type ProgrammingLanguage = "javascript" | "python";
 // Common interface for execution results across all languages
 export interface ExecutionResult {
   output: string;
+  expected?: string;
   callstack: any[];
   runtime: number;
   startTimestamp: number;
@@ -98,6 +97,7 @@ export const toErrorInfo = (
 export const useCodeExecution = (
   codeInput: string,
   language: ProgrammingLanguage,
+  projectSlug: string,
 ) => {
   const dispatch = useDispatch();
   const store = useAppStore();
@@ -181,6 +181,7 @@ export const useCodeExecution = (
           isReady: true,
           error: null,
           result: String(result.output),
+          expected: result.expected,
           frames: result.callstack,
           runtime: result.runtime,
           startTimestamp: startTimestampForCallstack,
@@ -198,22 +199,29 @@ export const useCodeExecution = (
   const processTask = useCallback(
     async (task: () => Promise<ExecutionResult>) => {
       setIsProcessing(true);
+      let generation: number | undefined;
       try {
         // Clear the callstack before running
         dispatch(callstackSlice.actions.removeAll());
         resetStructuresState(dispatch);
 
         const startTimestamp = performance.now();
+        generation = store.getState().callstack.resetVersion;
         const result = await task();
+        if (generation !== store.getState().callstack.resetVersion) return;
         handleExecutionResult(result, startTimestamp);
         return result;
       } catch (error) {
-        handleExecutionError(error, performance.now());
+        if (
+          generation === undefined ||
+          generation === store.getState().callstack.resetVersion
+        )
+          handleExecutionError(error, performance.now());
       } finally {
         setIsProcessing(false);
       }
     },
-    [dispatch, handleExecutionResult, handleExecutionError],
+    [dispatch, store, handleExecutionResult, handleExecutionError],
   );
 
   // Executes code based on selected language
@@ -222,25 +230,29 @@ export const useCodeExecution = (
       processTask(async () => {
         syncSolutionParameterNamesFromCode(dispatch, language, codeInput);
 
+        const state = store.getState();
+        const caseArgs = selectCaseArguments(state);
+        const expected = reviewedExpectation(
+          projectSlug,
+          caseArgs,
+          state.treeNode,
+        );
         if (language === "javascript") {
-          const state = store.getState();
-          const caseArgs = selectCaseArguments(state);
           const arrayStore = state.arrayStructure;
           const treeStore = state.treeNode;
-          return await runJSCode(codeInput, {
+          const result = await runJSCode(codeInput, {
             type: "run",
             code: codeInput,
             caseArgs,
             arrayStore,
             treeStore,
           });
+          return { ...result, expected };
         } else {
-          const state = store.getState();
-          const caseArgs = selectCaseArguments(state);
           const args = createPythonRuntimeArgs(caseArgs, {
             treeNode: state.treeNode,
           });
-          return await runPythonCode(codeInput, args);
+          return { ...(await runPythonCode(codeInput, args)), expected };
         }
       }),
     [
@@ -248,6 +260,7 @@ export const useCodeExecution = (
       dispatch,
       language,
       processTask,
+      projectSlug,
       runJSCode,
       runPythonCode,
       store,
@@ -260,12 +273,17 @@ export const useCodeExecution = (
       processTask(async () => {
         if (language === "javascript") {
           const state = store.getState();
-          const args = createRawRuntimeArgs(selectCaseArguments(state));
+          const caseArgs = selectCaseArguments(state);
           const count = 128;
           const params = {
             type: "benchmark" as const,
             code: codeInput,
-            input: args,
+            input: [],
+            structures: {
+              caseArgs,
+              treeStore: state.treeNode,
+              arrayStore: state.arrayStructure,
+            },
             count,
           };
           dispatch(

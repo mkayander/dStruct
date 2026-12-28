@@ -11,6 +11,8 @@ import {
 import { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/ui/CookieConsentBannerWithDismissEffect";
 import { useHasMounted } from "#/shared/hooks/useHasMounted";
 
+import { filterTelemetry } from "../lib/filterTelemetry";
+
 type CookieConsentRootProps = {
   children: React.ReactNode;
 };
@@ -41,8 +43,8 @@ export const CookieConsentRoot: React.FC<CookieConsentRootProps> = ({
       ) : null}
       {showConsentChrome && consent.analyticsEnabled ? (
         <>
-          <Analytics />
-          <SpeedInsights />
+          <Analytics beforeSend={filterTelemetry} />
+          <SpeedInsights beforeSend={filterTelemetry} />
         </>
       ) : null}
     </CookieConsentProvider>

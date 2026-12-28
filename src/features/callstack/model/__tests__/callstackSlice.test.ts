@@ -155,7 +155,18 @@ describe("callstackSlice", () => {
         codeModifiedSinceRun: false,
       }),
     );
+    state = callstackSlice.reducer(
+      state,
+      callstackSlice.actions.setFrameIndex(26),
+    );
+    state = callstackSlice.reducer(
+      state,
+      callstackSlice.actions.setIsPlaying(true),
+    );
     state = callstackSlice.reducer(state, callstackSlice.actions.removeAll());
+    expect(state.frameIndex).toBe(-1);
+    expect(state.isPlaying).toBe(false);
+    expect(state.resetVersion).toBe(1);
     expect(state.lastRunCodeSource).toBeNull();
     expect(state.codeModifiedSinceRun).toBe(true);
   });

@@ -1,8 +1,6 @@
 "use client";
 
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
-import { Analytics } from "@vercel/analytics/react";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import React, { type ReactNode } from "react";
 import "symbol-observable";
 
@@ -36,11 +34,7 @@ export const AppRootLayoutClient: React.FC<AppRootLayoutClientProps> = ({
       <RuntimeDeviceHintProvider initialSsrDeviceType={ssrDeviceType}>
         <AppShellProviders ssrDeviceType={ssrDeviceType}>
           <I18nProvider locale={locale} i18n={i18n}>
-            <CookieConsentRoot>
-              {children}
-              <Analytics />
-              <SpeedInsights />
-            </CookieConsentRoot>
+            <CookieConsentRoot>{children}</CookieConsentRoot>
           </I18nProvider>
         </AppShellProviders>
       </RuntimeDeviceHintProvider>

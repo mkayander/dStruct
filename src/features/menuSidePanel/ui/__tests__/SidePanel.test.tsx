@@ -48,6 +48,7 @@ describe("SidePanel", () => {
     } as ReturnType<typeof useSession>);
 
     renderSidePanel();
+    expect(screen.queryByText("LOGOUT")).not.toBeInTheDocument();
 
     expect(
       screen.queryByRole("link", { name: "PROFILE" }),

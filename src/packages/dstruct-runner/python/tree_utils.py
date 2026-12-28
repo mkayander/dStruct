@@ -18,11 +18,16 @@ def binary_tree_to_display_string(root: Optional["TreeNode"]) -> str:
         return "None"
     out: List[str] = []
     queue: List[Optional["TreeNode"]] = [root]
+    seen: Dict[int, int] = {}
     while queue:
         node = queue.pop(0)
         if node is None:
             out.append("null")
             continue
+        if id(node) in seen:
+            out.append(f"Ref to #{seen[id(node)]}")
+            continue
+        seen[id(node)] = len(out)
         data = object.__getattribute__(node, "__dict__")
         val = data.get("val")
         out.append("null" if val is None else str(val))
