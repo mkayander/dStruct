@@ -1,3 +1,4 @@
+import "#/shared/design-system/tokens/tokens.css";
 import "#/shared/fonts/appFonts";
 import {
   appDocumentMetadata,

@@ -1,0 +1,7 @@
+---
+description: Static CSS and client boundaries for interactive dStruct surfaces
+globs: ["src/features/studio/**", "src/features/homePage/ui/studio/**", "src/features/sandbox/**", "src/shared/design-system/**", "src/shared/ui/studio/**"]
+alwaysApply: false
+---
+
+Use semantic HTML, CSS Modules and direct imports as described in [the Studio UI decision](../../vibe-docs/Studio-UI.md). Keep animation and editor dependencies out of shared controls. Run `node scripts/check-ui-boundaries.mjs` after changing an import boundary.

@@ -4,6 +4,12 @@ import reactHooksPlugin from "eslint-plugin-react-hooks";
 import testingLibrary from "eslint-plugin-testing-library";
 import tseslint from "typescript-eslint";
 
+const studioBoundary = {
+  regex:
+    "^(?:@mui|@emotion|@base-ui|@base-ui-components)/|(?:^|/)(?:shared/(?:ui|hooks)|themes)(?:/index)?$",
+  message:
+    "Use CSS Modules and direct, server-safe imports on Studio surfaces. Import controls from #/shared/ui/studio/Controls.",
+};
 const eslintConfig = [
   // Global ignores - must be a separate config object
   {
@@ -116,24 +122,41 @@ const eslintConfig = [
   {
     files: [
       "src/features/studio/**/*.{js,ts,tsx}",
-      "src/shared/ui/studio/**/*.{js,ts,tsx}",
       "src/features/homePage/ui/studio/**/*.{ts,tsx}",
+      "src/features/sandbox/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": ["error", { patterns: [studioBoundary] }],
+    },
+  },
+  {
+    files: [
+      "src/shared/design-system/**/*.{ts,tsx,js}",
+      "src/shared/ui/studio/**/*.{ts,tsx,js}",
     ],
     rules: {
       "no-restricted-imports": [
         "error",
         {
           patterns: [
+            studioBoundary,
             {
               group: [
-                "@mui/*",
-                "@emotion/*",
-                "#/shared/ui",
-                "#/shared/hooks",
-                "#/themes",
+                "#/features/**",
+                "**/features/**",
+                "#/store",
+                "**/store/**",
+                "**/trpc/**",
+                "@trpc/**",
+                "three",
+                "three/**",
+                "@react-three/**",
+                "@monaco-editor/**",
+                "monaco-editor",
+                "next-auth/**",
               ],
               message:
-                "Use CSS Modules and direct, server-safe imports on Studio surfaces.",
+                "Keep shared UI independent of the app, renderer and editor. Pass values as props.",
             },
           ],
         },

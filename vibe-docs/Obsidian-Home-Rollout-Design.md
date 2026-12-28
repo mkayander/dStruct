@@ -1,5 +1,7 @@
 # Obsidian Home Rollout Design
 
+> Historical rollout. See [Studio UI](Studio-UI.md) and [#219](https://github.com/mkayander/dStruct/issues/219) for current Home behavior and release criteria.
+
 ## Executive Summary
 
 This document covers a focused rollout of the Obsidian Monolith design system across the shared dark theme, core app shell surfaces, and the marketing home page.
