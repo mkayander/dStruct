@@ -43,12 +43,12 @@ describe("loadPublicProjectSeoFields", () => {
   });
 });
 
-describe("playgroundProjectSeoCacheTag", () => {
-  it("builds a stable tag per slug", async () => {
-    const { playgroundProjectSeoCacheTag } =
-      await import("#/features/playground/lib/playgroundProjectSeoCache");
-    expect(playgroundProjectSeoCacheTag("two-sum")).toBe(
-      "playground-project-seo:two-sum",
+describe("publicProjectDetailsTag", () => {
+  it("builds a stable tag per project ID", async () => {
+    const { publicProjectDetailsTag } =
+      await import("#/features/playground/lib/playgroundCacheTags");
+    expect(publicProjectDetailsTag("project-id")).toBe(
+      "playground-public-details:project-id",
     );
   });
 });

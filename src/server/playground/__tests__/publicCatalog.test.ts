@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PUBLIC_PROJECTS_BRIEF_CACHE_TAG } from "#/features/playground/lib/playgroundCacheTags";
 import { createCaller } from "#/server/api/root";
 import { db } from "#/server/db/client";
+import { getPlaygroundInitialData } from "#/server/playground/getPlaygroundInitialData";
 import {
   offlineExamples,
   readOfflineExamples,
@@ -18,12 +19,14 @@ import {
 import sitemap from "#/app/sitemap";
 
 const mocks = vi.hoisted(() => ({
+  session: vi.fn(),
   list: vi.fn(),
   detail: vi.fn(),
   editable: vi.fn(),
   getCase: vi.fn(),
   getSolution: vi.fn(),
   edit: vi.fn(),
+  deleteMany: vi.fn(),
   revalidate: vi.fn(),
   life: vi.fn(),
   write: vi.fn(),
@@ -34,6 +37,9 @@ vi.mock("next/cache", () => ({
   revalidateTag: mocks.revalidate,
 }));
 vi.mock("next/server", () => ({ connection: vi.fn() }));
+vi.mock("#/server/auth/getRequestSession", () => ({
+  getRequestSession: mocks.session,
+}));
 vi.mock("@vercel/edge-config", () => ({ getAll: vi.fn(async () => ({})) }));
 vi.mock("#/server/db/client", () => ({
   db: {
@@ -42,6 +48,7 @@ vi.mock("#/server/db/client", () => ({
       findUnique: mocks.detail,
       findUniqueOrThrow: mocks.editable,
       update: mocks.edit,
+      deleteMany: mocks.deleteMany,
     },
     playgroundTestCase: {
       findUniqueOrThrow: mocks.getCase,
@@ -57,11 +64,11 @@ vi.mock("#/server/db/client", () => ({
   },
 }));
 
-const caller = (id?: string) =>
+const caller = (id?: string, isAdmin = false) =>
   createCaller({
     db,
     session: id
-      ? ({ user: { id, isAdmin: false }, expires: "2030-01-01" } as Session)
+      ? ({ user: { id, isAdmin }, expires: "2030-01-01" } as Session)
       : null,
   }).project;
 
@@ -106,6 +113,22 @@ beforeEach(() => {
 });
 
 describe("anonymous reads", () => {
+  it("keeps live results for one day under independent index and detail tags", async () => {
+    await loadPublicProblem({ slug: published.slug });
+    expect(vi.mocked(cacheTag).mock.calls).toEqual([
+      [PUBLIC_PROJECTS_BRIEF_CACHE_TAG],
+      ["playground-public-details:public"],
+    ]);
+    expect(mocks.life).toHaveBeenCalledTimes(2);
+    for (const [policy] of mocks.life.mock.calls)
+      expect(policy).toEqual({ stale: 0, revalidate: 86399, expire: 86400 });
+    mocks.detail.mockResolvedValueOnce(null);
+    expect(await loadPublicProblem({ slug: published.slug })).toBeNull();
+    expect(mocks.life).toHaveBeenLastCalledWith(
+      expect.objectContaining({ expire: 5 }),
+    );
+  });
+
   it("strips enumerable Prisma symbols from cached parents, authors and nested children", async () => {
     const inspect = Symbol.for("nodejs.util.inspect.custom");
     const metadata = { [inspect]: () => "Prisma result" };
@@ -206,27 +229,60 @@ describe("anonymous reads", () => {
     );
   });
 
-  it.each(["owner", "second-user"])(
-    "restricts uncached reads to the current viewer (%s) and public records",
-    async (userId) => {
-      const api = caller(userId);
+  it("hydrates a signed-in reader from public details and their own brief rows", async () => {
+    mocks.session.mockResolvedValue({ user: { id: "reader" } });
+    mocks.list.mockImplementation(({ where }) =>
+      where.userId === "reader"
+        ? [{ ...hidden, userId: "reader", title: "Reader draft" }]
+        : [published],
+    );
+    const data = await getPlaygroundInitialData(
+      "example",
+      "case-1",
+      "solution-1",
+    );
+    expect(data.allBrief.map(({ id }) => id)).toEqual(["public", "private"]);
+    expect(data.projectBySlug?.id).toBe("public");
+    expect(data.caseBySlug?.id).toBe(child.id);
+    expect(data.solutionBySlug?.code).toBe(solution.code);
+    expect(mocks.editable).not.toHaveBeenCalled();
+    expect(mocks.getCase).not.toHaveBeenCalled();
+    expect(mocks.getSolution).not.toHaveBeenCalled();
+    expect(
+      mocks.list.mock.calls.filter(([args]) => args.where.userId),
+    ).toHaveLength(1);
+    expect((await caller().allBrief()).map(({ id }) => id)).toEqual(["public"]);
+  });
+
+  it.each([
+    ["owner", false, "example", "public"],
+    ["owner", false, "hidden", "private"],
+    ["second-user", false, "hidden", "private"],
+    ["admin", true, "hidden", "private"],
+    ["admin", true, "example", "public"],
+  ] as const)(
+    "keeps editable and unpublished reads scoped to %s (admin %s, slug %s)",
+    async (userId, isAdmin, slug, projectId) => {
+      const api = caller(userId, isAdmin);
       mocks.getCase.mockResolvedValue(child);
       mocks.getSolution.mockResolvedValue({
         ...solution,
         project: { category: "ARRAY" },
       });
-      await api.getBySlug("example");
-      await api.getCaseBySlug({ projectId: "public", slug: "case-1" });
-      await api.getSolutionBySlug({ projectId: "public", slug: "solution-1" });
-      const visibility = { OR: [{ isPublic: true }, { userId }] };
+      await api.getBySlug(slug);
+      await api.getCaseBySlug({ projectId, slug: "case-1" });
+      await api.getSolutionBySlug({ projectId, slug: "solution-1" });
+      const visibility = isAdmin
+        ? undefined
+        : { OR: [{ isPublic: true }, { userId }] };
       expect(mocks.editable.mock.calls[0]?.[0].where).toEqual({
-        slug: "example",
+        slug,
         ...visibility,
       });
       for (const read of [mocks.getCase, mocks.getSolution]) {
         expect(read.mock.calls[0]?.[0].where.project).toEqual(visibility);
       }
-      expect(mocks.list).not.toHaveBeenCalled();
+      expect(mocks.detail).not.toHaveBeenCalled();
     },
   );
 
@@ -246,12 +302,24 @@ describe("anonymous reads", () => {
     expect(mocks.write).toHaveBeenCalledTimes(6);
     for (const [args] of mocks.write.mock.calls)
       expect(args.where.projectId).toBe(projectId);
-    const invalidations = mocks.revalidate.mock.calls.filter(
-      ([tag]) => tag === PUBLIC_PROJECTS_BRIEF_CACHE_TAG,
-    );
-    expect(invalidations).toHaveLength(6);
-    for (const [, policy] of invalidations)
-      expect(policy).toEqual({ expire: 0 });
+    expect(mocks.revalidate).toHaveBeenCalledTimes(6);
+    for (const args of mocks.revalidate.mock.calls)
+      expect(args).toEqual(["playground-public-details:public", { expire: 0 }]);
+  });
+
+  it("keeps public entries warm for private and failed child writes", async () => {
+    const api = caller("owner");
+    mocks.editable.mockResolvedValueOnce(hidden);
+    await api.updateCase({
+      projectId: hidden.id,
+      caseId: "case",
+      title: "Personal",
+    });
+    mocks.write.mockRejectedValueOnce(new Error("Failed write"));
+    await expect(
+      api.deleteCase({ projectId: published.id, caseId: "case" }),
+    ).rejects.toThrow();
+    expect(mocks.revalidate).not.toHaveBeenCalled();
   });
 
   it("invalidates old and new names, including on visibility changes", async () => {
@@ -259,21 +327,46 @@ describe("anonymous reads", () => {
     mocks.detail.mockResolvedValue(published);
     mocks.edit.mockResolvedValueOnce({ ...published, slug: "renamed" });
     await api.update({ projectId: published.id, slug: "renamed" });
+    expect(mocks.edit).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: published.id, isPublic: true } }),
+    );
     expect(mocks.revalidate).toHaveBeenCalledWith(
-      "playground-project-seo:example",
+      "playground-public-details:public",
       { expire: 0 },
     );
     expect(mocks.revalidate).toHaveBeenCalledWith(
-      "playground-project-seo:renamed",
+      PUBLIC_PROJECTS_BRIEF_CACHE_TAG,
       { expire: 0 },
     );
     mocks.revalidate.mockClear();
     mocks.edit.mockResolvedValueOnce({ ...published, isPublic: false });
     await api.update({ projectId: published.id, isPublic: false });
     expect(mocks.revalidate).toHaveBeenCalledWith(
+      "playground-public-details:public",
+      { expire: 0 },
+    );
+    expect(mocks.revalidate).toHaveBeenCalledWith(
       PUBLIC_PROJECTS_BRIEF_CACHE_TAG,
       { expire: 0 },
     );
+  });
+
+  it("expires the index once and only the affected public details for bulk deletion", async () => {
+    mocks.list.mockResolvedValueOnce([{ id: "first" }, { id: "second" }]);
+    mocks.deleteMany.mockResolvedValueOnce({ count: 3 });
+    expect(await caller("owner").deleteAll()).toEqual({ count: 3 });
+    expect(mocks.list).toHaveBeenCalledWith({
+      where: { userId: "owner", isPublic: true },
+      select: { id: true },
+    });
+    expect(mocks.deleteMany).toHaveBeenCalledWith({
+      where: { userId: "owner" },
+    });
+    expect(mocks.revalidate.mock.calls).toEqual([
+      [PUBLIC_PROJECTS_BRIEF_CACHE_TAG, { expire: 0 }],
+      ["playground-public-details:first", { expire: 0 }],
+      ["playground-public-details:second", { expire: 0 }],
+    ]);
   });
 });
 
@@ -385,9 +478,27 @@ describe("outage and recovery", () => {
     expect(await loadPublicProblem({ slug: "two-sum" })).toBeNull();
     mocks.list.mockRejectedValueOnce(denied);
     await expect(loadPublicCatalog()).rejects.toBe(denied);
-    mocks.list.mockRejectedValueOnce(unavailable);
+    mocks.list.mockRejectedValue(unavailable);
     await expect(caller("owner").allBrief()).rejects.toMatchObject({
       code: "INTERNAL_SERVER_ERROR",
+    });
+  });
+
+  it("never substitutes a sample for a signed-in editor or viewer during an outage", async () => {
+    mocks.list.mockResolvedValue([{ ...published, slug: "two-sum" }]);
+    mocks.detail.mockRejectedValue(unavailable);
+    mocks.editable.mockRejectedValue(unavailable);
+    for (const id of ["owner", "reader"]) {
+      await expect(caller(id).getBySlug("two-sum")).rejects.toMatchObject({
+        code: "INTERNAL_SERVER_ERROR",
+      });
+    }
+    expect(mocks.detail).toHaveBeenCalledTimes(1);
+    mocks.list.mockImplementation(({ where }) =>
+      where.isPublic ? Promise.reject(unavailable) : [],
+    );
+    await expect(caller("reader").allBrief()).rejects.toMatchObject({
+      code: "SERVICE_UNAVAILABLE",
     });
   });
 });
