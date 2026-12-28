@@ -36,7 +36,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
-      - run: python -m pip install --only-binary=:all: -r scripts/db/requirements.txt
+      - run: |
+          python -m pip install --only-binary=:all: -r scripts/db/requirements.txt
       - run: python scripts/test_compute_windows.py
       - run: python scripts/test_supabase_transfer.py
         env:
