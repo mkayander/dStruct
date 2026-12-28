@@ -3,7 +3,8 @@ import {
   responseSchema,
 } from "../../src/features/sandbox/protocol";
 
-const allowedHost = "http://localhost:3113";
+declare const __RUNNER_PARENT__: string;
+const allowedHost = __RUNNER_PARENT__;
 let active = false;
 window.addEventListener("message", async (event) => {
   if (
