@@ -14,6 +14,28 @@
 
 Keep `DSTRUCT_LOCAL_RUNNER` unset for all hosted app builds. The separate execution host has its own release checks under `scripts/runner`.
 
+## Critical path on every pull request
+
+Run `pnpm test:ci` for the unit, component, worker and harness suites plus the runner build. With a default production build, run the browser checks from the repository root.
+
+```sh
+pnpm exec playwright install --with-deps chromium
+pnpm build
+pnpm test:critical
+```
+
+The dedicated Playwright config starts and stops both servers. Keep ports 3113 and 4174 free. The local lab requires the exact parent `http://localhost:3113` and runner `http://127.0.0.1:4174`. Home uses the numeric loopback address so its local transfer budget applies. The suite uses a clean browser context per test, one worker and zero retries. Use the bundled Chromium by default. Local environments with an existing Chromium binary can set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`.
+
+| Regression | Check |
+| --- | --- |
+| Shifted or invalid colors, blank fallback, lost position | Normalize palette bytes in Vitest. Exercise the mobile gallery without WebGL or audio, then force repeated context loss in a separate WebGL session. |
+| Stale results after edits or failed runs | Delay old worker replies in React tests. In Chromium, use the Monaco editor, cancel or fail a real run, recover and inspect the new result. |
+| Untrusted or incomplete traces | Test handshake, IDs, event schemas, sequence and cumulative limits with deterministic port messages. Run real JS and Pyodide fixtures, remove a Python asset for one attempt and verify retry and draft preservation. |
+| Privacy regression | Intercept the two provider scripts locally. Check initial denial, consent, redaction and withdrawal through the callbacks the SDKs retain. |
+| Broken entry flow or loading too much JS | Enforce the Home budget at two sizes, open the selected tree step, edit a weighted graph and complete a guided replay. |
+
+The browser fixtures use synthetic inputs and static assets. They provide regression coverage only. Keep the separate hosted checks, independent held-out cases and physical-device validation in the [runner release plan](../scripts/runner/README.md).
+
 ## Repeatable checks
 
 Run a production build and start it on loopback. With Chromium installed, set `PLAYWRIGHT_BASE_URL` to that server and run:
