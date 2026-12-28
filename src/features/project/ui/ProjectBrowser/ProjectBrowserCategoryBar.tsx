@@ -1,11 +1,12 @@
 import ExpandLess from "@mui/icons-material/ExpandLess";
 import ExpandMore from "@mui/icons-material/ExpandMore";
-import { alpha, Box, Button, Chip, Typography, useTheme } from "@mui/material";
+import { alpha, Box, Button, Chip, useTheme } from "@mui/material";
 import React, { useMemo, useState } from "react";
 
 import { categoryLabels } from "#/entities/category/model/categoryLabels";
 import type { ProjectCategory } from "#/server/db/generated/enums";
 import type { RouterOutputs } from "#/shared/api";
+import { useI18nContext } from "#/shared/hooks";
 
 import { useProjectBrowserContext } from "./ProjectBrowserContext";
 
@@ -15,13 +16,11 @@ type ProjectBrowserCategoryBarProps = {
   projects: ProjectBrief[] | undefined;
 };
 
-// Max height for collapsed state (slightly taller to peek second row with fade)
-const COLLAPSED_MAX_HEIGHT = 64; // Single row + peek of second
-
 export const ProjectBrowserCategoryBar: React.FC<
   ProjectBrowserCategoryBarProps
 > = ({ projects }) => {
   const theme = useTheme();
+  const { LL } = useI18nContext();
   const { selectedCategories, setSelectedCategories } =
     useProjectBrowserContext();
   const [isExpanded, setIsExpanded] = useState(false);
@@ -91,130 +90,87 @@ export const ProjectBrowserCategoryBar: React.FC<
       role="region"
       aria-label="Category filters"
     >
-      {/* Subheader */}
       <Box
         sx={{
           px: 2,
-          pt: 1.5,
-          pb: 1,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
         }}
       >
-        <Typography
-          variant="subtitle2"
-          component="h3"
-          sx={{
-            fontWeight: 600,
-            color: "text.secondary",
-            fontSize: "0.75rem",
-            textTransform: "uppercase",
-            letterSpacing: "0.5px",
-          }}
+        <Button
+          onClick={() => setIsExpanded(!isExpanded)}
+          endIcon={isExpanded ? <ExpandLess /> : <ExpandMore />}
+          aria-expanded={isExpanded}
+          sx={{ minHeight: 44, textTransform: "none" }}
         >
-          Categories
-        </Typography>
+          {LL.SORT_CATEGORY()} ·{" "}
+          {selectedCategories.length
+            ? selectedCategories.map((key) => categoryLabels[key]).join(", ")
+            : sortedCategories.length}
+        </Button>
+        {selectedCategories.length > 0 && (
+          <Button onClick={() => setSelectedCategories([])}>
+            {LL.SORT_CATEGORY()} ×
+          </Button>
+        )}
       </Box>
-
-      {/* Categories List */}
-      <Box
-        sx={{
-          px: 1.5,
-        }}
-      >
-        <Box sx={{ position: "relative" }}>
-          <Box
-            sx={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 1,
-              maxHeight: isExpanded ? "none" : COLLAPSED_MAX_HEIGHT,
-              overflowY: isExpanded ? "visible" : "hidden",
-              transition: "max-height 0.3s ease-in-out",
-            }}
-          >
-            {sortedCategories.map((category) => {
-              const count = categoryCounts.get(category) || 0;
-              const isSelected = selectedCategories.includes(category);
-              const label = categoryLabels[category] ?? String(category);
-
-              return (
-                <Chip
-                  key={category}
-                  label={`${label}: ${count}`}
-                  onClick={() => handleCategoryClick(category)}
-                  onKeyDown={(ev) => handleKeyDown(ev, category)}
-                  variant="filled"
-                  sx={{
-                    cursor: "pointer",
-                    backgroundColor: isSelected
-                      ? theme.palette.info.main
-                      : alpha(theme.palette.info.main, 0.12),
-                    color: isSelected
-                      ? theme.palette.common.white
-                      : theme.palette.secondary.main,
-                    border: `1px solid ${
-                      isSelected
-                        ? theme.palette.info.main
-                        : alpha(theme.palette.secondary.main, 0.24)
-                    }`,
-                    "&:hover": {
-                      backgroundColor: isSelected
-                        ? alpha(theme.palette.info.main, 0.88)
-                        : alpha(theme.palette.info.main, 0.2),
-                    },
-                    "&:focus-visible": {
-                      outline: "2px solid",
-                      outlineColor: "primary.main",
-                      outlineOffset: 2,
-                    },
-                  }}
-                  tabIndex={0}
-                  aria-pressed={isSelected}
-                  aria-label={`Filter by ${label} category, ${count} projects`}
-                />
-              );
-            })}
-          </Box>
-          {/* Fade overlay when collapsed - hints at more content */}
-          {!isExpanded && (
-            <Box
-              sx={{
-                position: "absolute",
-                bottom: 0,
-                left: 0,
-                right: 0,
-                height: 32,
-                background: (theme) =>
-                  `linear-gradient(to top, ${theme.palette.background.paper}, transparent)`,
-                pointerEvents: "auto",
-              }}
-              aria-hidden
-            />
-          )}
-        </Box>
+      {isExpanded && (
         <Box
           sx={{
+            px: 2,
+            pb: 2,
             display: "flex",
-            justifyContent: "flex-end",
+            flexWrap: "wrap",
+            gap: 1,
+            maxHeight: "24dvh",
+            overflowY: "auto",
           }}
         >
-          <Button
-            onClick={() => setIsExpanded(!isExpanded)}
-            endIcon={isExpanded ? <ExpandLess /> : <ExpandMore />}
-            size="small"
-            sx={{
-              textTransform: "none",
-              minWidth: "auto",
-              px: 1,
-            }}
-            aria-label={
-              isExpanded ? "Collapse categories" : "Expand categories"
-            }
-            aria-expanded={isExpanded}
-          >
-            {isExpanded ? "Collapse" : "Show more"}
-          </Button>
+          {sortedCategories.map((category) => {
+            const count = categoryCounts.get(category) || 0;
+            const isSelected = selectedCategories.includes(category);
+            const label = categoryLabels[category] ?? String(category);
+
+            return (
+              <Chip
+                key={category}
+                label={`${label}: ${count}`}
+                onClick={() => handleCategoryClick(category)}
+                onKeyDown={(ev) => handleKeyDown(ev, category)}
+                variant="filled"
+                sx={{
+                  cursor: "pointer",
+                  backgroundColor: isSelected
+                    ? theme.palette.info.main
+                    : alpha(theme.palette.info.main, 0.12),
+                  color: isSelected
+                    ? theme.palette.common.white
+                    : theme.palette.secondary.main,
+                  border: `1px solid ${
+                    isSelected
+                      ? theme.palette.info.main
+                      : alpha(theme.palette.secondary.main, 0.24)
+                  }`,
+                  "&:hover": {
+                    backgroundColor: isSelected
+                      ? alpha(theme.palette.info.main, 0.88)
+                      : alpha(theme.palette.info.main, 0.2),
+                  },
+                  "&:focus-visible": {
+                    outline: "2px solid",
+                    outlineColor: "primary.main",
+                    outlineOffset: 2,
+                  },
+                }}
+                tabIndex={0}
+                aria-pressed={isSelected}
+                aria-label={`Filter by ${label} category, ${count} projects`}
+              />
+            );
+          })}
         </Box>
-      </Box>
+      )}
     </Box>
   );
 };

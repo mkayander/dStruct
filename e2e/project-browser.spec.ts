@@ -52,3 +52,27 @@ test("shares a filtered project browser URL and closes the restored drawer", asy
       url.searchParams.get("search") === "binary tree",
   );
 });
+
+test("mobile search distinguishes the two list exercises and opens the partial reversal", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    "/playground/practice-v1-invert-binary-tree/case-1/solution-1?view=browse",
+  );
+  await dismissCookieBannerIfVisible(page);
+  const search = page.getByRole("textbox", {
+    name: /Search projects by title/i,
+  });
+  await search.fill("reverse linked");
+  const full = page.getByRole("button", {
+    name: /^Reverse Linked List\s*3 cases/i,
+  });
+  const partial = page.getByRole("button", {
+    name: /^Reverse Linked List II\s*3 cases/i,
+  });
+  await expect(full).toBeVisible();
+  await expect(partial).toBeVisible();
+  await partial.click();
+  await expect(page).toHaveURL(/practice-v1-reverse-linked-list-ii/);
+});

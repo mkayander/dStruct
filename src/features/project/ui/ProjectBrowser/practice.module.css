@@ -1,0 +1,30 @@
+.practice {
+  padding: 4px 12px;
+  border-bottom: 1px solid #8794aa55;
+}
+.practice button {
+  display: flex;
+  align-items: center;
+  text-align: start;
+  justify-content: space-between;
+  width: 100%;
+  gap: 8px;
+  cursor: pointer;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  border: 0;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px;
+}
+.practice button:hover {
+  background: #8794aa22;
+}
+.practice button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.practice small {
+  white-space: nowrap;
+  opacity: 0.85;
+}

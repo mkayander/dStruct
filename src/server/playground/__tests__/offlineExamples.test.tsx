@@ -10,8 +10,13 @@ import { describe, expect, it, vi } from "vitest";
 import { argumentObjectValidator } from "#/entities/argument/lib/argumentObjectValidator";
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import { caseSlice } from "#/entities/argument/model/caseSlice";
+import {
+  matchesExpectedSequence,
+  reviewedExpectation,
+} from "#/features/codeRunner/lib/checkResult";
 import { requestWorkerAction } from "#/features/codeRunner/lib/workers/codeExecWorkerInterface";
 import { scenes } from "#/features/studio/manifest";
+import { practice } from "#/features/studio/practice";
 import { fixture } from "#/features/studio/recording";
 import { useArgumentsParsing } from "#/features/treeViewer/hooks/useArgumentsParsing";
 import { ProjectCategory } from "#/server/db/generated/enums";
@@ -20,9 +25,54 @@ import { rootReducer } from "#/store/rootReducer";
 
 import { authoredExercises } from "../authoredExercises";
 import { offlineExamples, readOfflineExamples } from "../offlineExamples";
+import { practiceExamples } from "../practiceExamples";
 import { studioProblem } from "../studioExamples";
 
+const reviews = practiceExamples.flatMap(
+  ({ project, cases, solutions }, index) =>
+    cases.map(({ args }, number) => ({
+      example: {
+        slug: project.slug,
+        code: solutions[0]!.code,
+        pythonCode: solutions[0]!.pythonCode,
+        args,
+      },
+      expected: practice[index]!.cases[number]![1],
+    })),
+);
+const maze = studioProblem({ slug: scenes[2].slug })!;
+const mazeChecks = [
+  {
+    input: [
+      [0, 1],
+      [1, 0],
+    ],
+    expected: [],
+  },
+  {
+    input: [
+      [0, 0],
+      [1, 0],
+      [0, 1],
+      [0, 0],
+    ],
+    expected: [],
+  },
+  { input: [[0], [0]], expected: [0, 1] },
+].map(({ input, expected }) => ({
+  example: {
+    slug: scenes[2].slug,
+    code: maze.solutions[0]!.code,
+    pythonCode: maze.solutions[0]!.pythonCode,
+    args: {
+      maze: { ...maze.cases[0]!.args.maze!, input: JSON.stringify(input) },
+    },
+  },
+  expected,
+}));
 const verified = [
+  ...reviews,
+  ...mazeChecks,
   ...authoredExercises,
   ...scenes.map((scene) => {
     const item = studioProblem({ slug: scene.slug })!;
@@ -122,6 +172,19 @@ const python = ["python", "python3"].find(
   (binary) => spawnSync(binary, ["-c", "pass"]).status === 0,
 );
 describe("authored exercise answers", () => {
+  it("verifies three independently specified cases for each of ten practice exercises", () => {
+    expect(practiceExamples).toHaveLength(10);
+    expect(reviews).toHaveLength(30);
+    for (const item of practiceExamples) {
+      expect(item.cases.map((entry) => entry.slug)).toEqual([
+        "case-1",
+        "case-2",
+        "case-3",
+      ]);
+      expect(studioProblem({ id: item.project.id })).toBe(item);
+      expect(studioProblem({ slug: item.project.slug })).toBe(item);
+    }
+  });
   it.skipIf(!python)(
     "runs every Python solution with the tracked Python harness",
     () => {
@@ -146,6 +209,10 @@ for exercise in json.load(sys.stdin):
         print(exercise["slug"],result["error"]["message"])
         continue
     output = result["output"]
+    if "reverse-linked-list" in exercise["slug"]:
+        output = "[" + output.replace(" -> ", ",") + "]"
+    if "invert-binary-tree" in exercise["slug"]:
+        output = output.replace("null", "None")
     try:
         actual = ast.literal_eval(output)
     except (SyntaxError, ValueError):
@@ -208,12 +275,40 @@ for exercise in json.load(sys.stdin):
           arrayStore: structuredClone(state.arrayStructure),
           treeStore: structuredClone(state.treeNode),
         }).catch((error: Error) => ({ output: error.message }));
+        if ("callstack" in response) {
+          expect(
+            () => structuredClone(response.callstack),
+            example.slug,
+          ).not.toThrow();
+        }
+        if (example.slug.startsWith("practice-v1-")) {
+          const checked = reviewedExpectation(
+            example.slug,
+            caseArgs,
+            state.treeNode,
+          );
+          expect.soft(checked, example.slug).toBe(JSON.stringify(expected));
+          expect
+            .soft(
+              matchesExpectedSequence(
+                response.output ?? "",
+                JSON.stringify(expected),
+                example.slug,
+              ),
+              example.slug,
+            )
+            .toBe(true);
+        }
         expect
           .soft(response.output, example.slug)
           .toBe(
-            example.slug === scenes[1].slug
-              ? "Binary Tree " + JSON.stringify(expected)
-              : safeStringify(expected),
+            example.slug.includes("reverse-linked-list") &&
+              Array.isArray(expected)
+              ? "[" + expected.join(" -> ") + "]"
+              : example.slug === scenes[1].slug ||
+                  example.slug === "practice-v1-invert-binary-tree"
+                ? "Binary Tree " + JSON.stringify(expected)
+                : safeStringify(expected),
           );
       }
     } finally {

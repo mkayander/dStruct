@@ -1,6 +1,5 @@
 import {
   Avatar,
-  Box,
   Chip,
   Stack,
   Tooltip,
@@ -24,12 +23,14 @@ type ProjectBrief =
 type ProjectBrowserItemProps = {
   project: ProjectBrief;
   isSelected: boolean;
+  hideCategory?: boolean;
   onClick: () => void;
 };
 
 const ProjectBrowserItemComponent: React.FC<ProjectBrowserItemProps> = ({
   project,
   isSelected,
+  hideCategory,
   onClick,
 }) => {
   const theme = useTheme();
@@ -59,8 +60,8 @@ const ProjectBrowserItemComponent: React.FC<ProjectBrowserItemProps> = ({
         justifyContent: "space-between",
         alignItems: "center",
         height: 76,
-        p: 1.75,
-        px: 2,
+        py: 0.75,
+        px: { xs: 1, sm: 2 },
         cursor: "pointer",
         borderRadius: 1.5,
 
@@ -96,21 +97,6 @@ const ProjectBrowserItemComponent: React.FC<ProjectBrowserItemProps> = ({
           minWidth: 0,
         }}
       >
-        {/* Completion status placeholder - can be added when data is available */}
-        <Box
-          sx={{
-            width: 20,
-            height: 20,
-            flexShrink: 0,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-          }}
-          aria-label="Completion status"
-        >
-          {/* Placeholder for checkmark icon when completion data is available */}
-        </Box>
-
         <Stack
           direction="column"
           spacing={0.5}
@@ -119,31 +105,37 @@ const ProjectBrowserItemComponent: React.FC<ProjectBrowserItemProps> = ({
             minWidth: 0,
           }}
         >
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-              flexWrap: "nowrap",
-            }}
-          >
-            <Typography
-              variant="body1"
+          {!hideCategory && (
+            <Stack
+              direction="row"
+              spacing={1}
               sx={{
-                fontWeight: isSelected ? 600 : 500,
-                fontSize: "0.95rem",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-                color: isSelected
-                  ? theme.palette.text.primary
-                  : theme.palette.text.primary,
+                alignItems: "center",
+                flexWrap: "nowrap",
               }}
             >
-              {project.title}
-            </Typography>
-            {project.isNew && <NewLabel createdAt={project.createdAt} />}
-          </Stack>
+              <Typography
+                variant="body1"
+                sx={{
+                  fontWeight: isSelected ? 600 : 500,
+                  fontSize: "0.95rem",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  display: "-webkit-box",
+                  WebkitBoxOrient: "vertical",
+                  WebkitLineClamp: { xs: 2, sm: 1 },
+                  lineHeight: 1.35,
+                  overflowWrap: "anywhere",
+                  color: isSelected
+                    ? theme.palette.text.primary
+                    : theme.palette.text.primary,
+                }}
+              >
+                {project.title}
+              </Typography>
+              {project.isNew && <NewLabel createdAt={project.createdAt} />}
+            </Stack>
+          )}
           <Stack
             direction="row"
             spacing={1}
@@ -225,6 +217,7 @@ export const ProjectBrowserItem = React.memo(
     return (
       prevProps.project.id === nextProps.project.id &&
       prevProps.isSelected === nextProps.isSelected &&
+      prevProps.hideCategory === nextProps.hideCategory &&
       prevProps.onClick === nextProps.onClick &&
       prevProps.project.slug === nextProps.project.slug &&
       prevProps.project.title === nextProps.project.title &&

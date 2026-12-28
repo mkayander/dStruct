@@ -94,13 +94,14 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
         >
           <ProjectBrowserItem
             project={project}
+            hideCategory={selectedCategories.length === 1}
             isSelected={project.slug === selectedProjectSlug}
             onClick={handleClick}
           />
         </Box>
       );
     },
-    [selectedProjectSlug, onSelectProject],
+    [selectedProjectSlug, onSelectProject, selectedCategories.length],
   );
 
   // Footer: loading indicator + blank spacer for nav bar overlap (mobile)

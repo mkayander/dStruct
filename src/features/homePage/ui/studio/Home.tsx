@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { scenes, studioHref } from "#/features/studio/manifest";
+import { practice, practiceHref } from "#/features/studio/practice";
 import { RouteStory } from "#/features/studio/RouteStory";
 import { StudioHero } from "#/features/studio/Studio";
 import type { Locales, TranslationFunctions } from "#/i18n/i18n-types";
@@ -71,10 +72,7 @@ export function Home({
               {LL.HOME_DEMO_TREE()} ↗
             </Link>
             <Link
-              href={localePathForPage(
-                locale,
-                "/playground/get-middle-node-in-linked-list?view=code",
-              )}
+              href={practiceHref(locale, "reverse-linked-list")}
               prefetch={false}
             >
               <samp>1 → 2 → 3</samp>Linked list ↗
@@ -82,14 +80,26 @@ export function Home({
             <Link
               href={localePathForPage(
                 locale,
-                "/playground/replace-words?view=code",
+                "/playground/studio-prefix-v1/case-1/solution-1?view=code",
               )}
               prefetch={false}
             >
-              <samp>ca → [t, r]</samp>
+              <samp>runner → run</samp>
               {LL.HOME_DEMO_TRIE()} ↗
             </Link>
           </div>
+          <details className={styles.practice}>
+            <summary>{LL.STUDIO_PRACTICE()}</summary>
+            {practice.map(({ title, slug }) => (
+              <Link
+                key={slug}
+                href={practiceHref(locale, slug)}
+                prefetch={false}
+              >
+                {title} ↗
+              </Link>
+            ))}
+          </details>
           <Link
             href={localePathForPage(locale, "/playground?view=browse")}
             prefetch={false}

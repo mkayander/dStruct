@@ -266,6 +266,13 @@ const en: BaseTranslation = {
   YOU_NEED_TO_BE_AUTHED_TO_SAVE_CODE: "You need to be authed to save code",
   YOU_NEED_TO_RUN_THE_CODE_FIRST: "You need to run the code first",
 
+  STUDIO_PRACTICE:"10 practice problems · 3 checked cases each",
+  DAILY_EXACT:"Open in Playground",
+  DAILY_RELATED:"Practice a related problem",
+  DAILY_EXTERNAL:"View on LeetCode ↗",
+  DAILY_MISSING:"Today’s question is unavailable. Try a practice problem while you wait.",
+  DAILY_STATS:"Acceptance",
+  DAILY_VOTES:"votes",
   STUDIO_EDIT:"Edit this example",
   STUDIO_RECORDING:"Example replay",
   STUDIO_FOCUS:"Focus mode",
