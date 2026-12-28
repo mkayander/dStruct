@@ -31,6 +31,7 @@
     "runner:build": "node scripts/runner/build.mjs",
     "test:watch": "cross-env SKIP_ENV_VALIDATION=true vitest",
     "test:e2e": "playwright test",
+    "test:critical": "playwright test --config playwright.critical.config.ts",
     "preview-smoke": "tsx src/scripts/previewSmoke.ts",
     "start": "next start",
     "semantic-release": "semantic-release",
