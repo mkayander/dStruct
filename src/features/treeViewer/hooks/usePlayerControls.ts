@@ -5,6 +5,7 @@ import {
   selectCallstack,
   selectCallstackIsPlaying,
 } from "#/features/callstack/model/callstackSlice";
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import {
   editorSlice,
   selectIsEditingNodes,
@@ -37,6 +38,7 @@ export const usePlayerControls = () => {
     const callstack = selectCallstack(store.getState());
     const frameIndex = callstack.frameIndex;
     if (frameIndex === -1) return;
+    recordJourney("inspect");
 
     dispatch(
       callstackSlice.actions.setFrameIndex(
@@ -66,6 +68,7 @@ export const usePlayerControls = () => {
       frameIndex,
     );
     if (nextFrameIndex === -1) return;
+    recordJourney("inspect");
 
     dispatch(callstackSlice.actions.setFrameIndex(nextFrameIndex));
   }, [dispatch, store]);

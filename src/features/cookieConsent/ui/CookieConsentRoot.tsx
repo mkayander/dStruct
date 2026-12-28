@@ -2,7 +2,7 @@
 
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   CookieConsentProvider,
@@ -12,6 +12,7 @@ import { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/u
 import { useHasMounted } from "#/shared/hooks/useHasMounted";
 
 import { filterTelemetry } from "../lib/filterTelemetry";
+import { recordJourney, resetJourney } from "../lib/journey";
 
 type CookieConsentRootProps = {
   children: React.ReactNode;
@@ -23,6 +24,11 @@ export const CookieConsentRoot: React.FC<CookieConsentRootProps> = ({
   const hasMounted = useHasMounted();
   const consent = useCookieConsentController();
   const [isDismissAnimating, setIsDismissAnimating] = useState(false);
+  // Do not retain visit state when consent is revoked or storage is cleared.
+  useEffect(() => {
+    if (consent.analyticsEnabled) recordJourney("entry");
+    else resetJourney();
+  }, [consent.analyticsEnabled]);
   const showConsentChrome = hasMounted;
   const showBanner = consent.showBanner || isDismissAnimating;
 

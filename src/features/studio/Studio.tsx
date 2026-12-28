@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import type { Locales } from "#/i18n/i18n-types";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
@@ -64,6 +65,7 @@ export function StudioHero({
       <div className={styles.actions}>
         <Link
           data-testid="cta-to-playground"
+          onClick={() => recordJourney("open")}
           prefetch={false}
           href={studioHref(locale, scene, step)}
           className={ui.primary}
@@ -256,7 +258,11 @@ export function Player({
           <b>{operation.stats[1]}</b>
         </span>
       </div>
-      <div className={styles.transport}>
+      <div
+        className={styles.transport}
+        onClickCapture={() => recordJourney("demo")}
+        onInputCapture={() => recordJourney("demo")}
+      >
         <Control
           disabled={!ready || step === 0}
           aria-label={LL.HOME_PREVIEW_STEP_BACK()}
