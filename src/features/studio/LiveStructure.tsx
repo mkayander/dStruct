@@ -45,7 +45,12 @@ export function LiveStructure({ automatic }: { automatic: boolean }) {
   return (
     <div className={styles.layer + " " + ui.theme} data-active={enabled}>
       {enabled && (
-        <Surface snapshot={snapshot} nodeId={active} fail={fallback} />
+        <Surface
+          interactive
+          snapshot={snapshot}
+          nodeId={active}
+          fail={fallback}
+        />
       )}
       <div className={styles.tools}>
         <Control aria-pressed={enabled} onClick={() => setEnabled(!enabled)}>

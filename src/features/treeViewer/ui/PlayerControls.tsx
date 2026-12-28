@@ -12,6 +12,7 @@ import {
   Slider,
   Stack,
   Typography,
+  useMediaQuery,
   useTheme,
 } from "@mui/material";
 import { useMemo } from "react";
@@ -57,6 +58,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
 }) => {
   const { LL } = useI18nContext();
   const theme = useTheme();
+  const compact = useMediaQuery("(max-height:540px)");
   const callstackLength = useAppSelector(selectCallstackLength);
   const dispatch = useAppDispatch();
   const frames = useAppSelector(callstackSelectors.selectAll);
@@ -95,14 +97,18 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
       onMouseDown={(event: React.MouseEvent) => event.stopPropagation()}
       sx={{
         py: 1,
-        px: 2,
+        px: compact ? 1 : 2,
         alignItems: "center",
         justifyContent: "flex-end",
       }}
     >
       <Box
         sx={{
-          width: "100%",
+          flex: 1,
+          minWidth: 0,
+          display: compact ? "flex" : "block",
+          alignItems: "center",
+          gap: 1,
         }}
       >
         {groups.length > 0 && (
@@ -115,7 +121,8 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             disabled={disabled}
             style={{
               width: "100%",
-              height: 20,
+              height: compact ? 36 : 20,
+              minWidth: 0,
               margin: 0,
               accentColor: theme.palette.primary.main,
               display: "block",
@@ -130,7 +137,12 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             }}
           />
         )}
-        <Typography id="input-slider" variant="caption" gutterBottom>
+        <Typography
+          sx={{ display: compact ? "none" : "block" }}
+          id="input-slider"
+          variant="caption"
+          gutterBottom
+        >
           {LL.PLAYBACK_INTERVAL()}
         </Typography>
         <Grid
@@ -140,10 +152,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             alignItems: "center",
           }}
         >
-          <Grid>
+          <Grid sx={{ display: compact ? "none" : "block" }}>
             <Speed />
           </Grid>
-          <Grid size="grow">
+          <Grid size="grow" sx={{ display: compact ? "none" : "block" }}>
             <Slider
               disabled={disabled}
               value={sliderValue}
