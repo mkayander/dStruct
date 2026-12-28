@@ -9,8 +9,8 @@ env:
   GITHUB_TOKEN: ${{ github.token }}
   HUSKY: 0
   SKIP_ENV_VALIDATION: true
-  PRISMA_FIELD_ENCRYPTION_KEY: ${{ secrets.PRISMA_FIELD_ENCRYPTION_KEY }}
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  PRISMA_FIELD_ENCRYPTION_KEY: synthetic-ci-only
+  DATABASE_URL: postgresql://fixture@127.0.0.1:1/dstruct_test
 
 on:
   push:
@@ -19,7 +19,33 @@ on:
     branches: ["main"]
 
 jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: local-rehearsal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --only-binary=:all: -r scripts/db/requirements.txt
+      - run: python scripts/test_compute_windows.py
+      - run: python scripts/test_supabase_transfer.py
+        env:
+          DSTRUCT_TEST_PORT: "5432"
+          PGUSER: postgres
+          PGPASSWORD: local-rehearsal
+
   release:
+    needs: transfer
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -63,6 +89,11 @@ jobs:
 
       - name: Run tests
         run: pnpm run test:ci
+
+      - name: Build and test the standalone effect
+        run: |
+          pnpm --filter thanos-disintegrate build
+          pnpm --filter thanos-disintegrate test
 
       - name: Build Project
         run: pnpm build

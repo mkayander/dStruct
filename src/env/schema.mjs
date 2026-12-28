@@ -7,6 +7,8 @@ import { z } from "zod";
  */
 export const serverSchema = z.object({
   DATABASE_URL: z.string().url(),
+  PREVIEW_DATABASE_URL: z.string().url().optional(),
+  SUPABASE_DB_CA: z.string().min(1).optional(),
   PRISMA_FIELD_ENCRYPTION_KEY: z.string(),
 
   NODE_ENV: z.enum(["development", "test", "production"]),

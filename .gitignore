@@ -55,3 +55,8 @@ yarn-error.log*
 /dumps
 
 /dist
+
+/packages/*/dist/
+__pycache__/
+*.pyc
+/packages/*/node_modules/
