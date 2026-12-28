@@ -135,6 +135,13 @@ async function withCacheFallback<TResult>(
   }
 }
 
+// Prisma result proxies expose an enumerable inspect symbol even after a spread.
+// The selected fields contain only JSON values and ISO dates. Normalize nested
+// relations and argument objects before Next serializes either cache entry.
+function plainPublicData<TData>(data: TData): TData {
+  return JSON.parse(JSON.stringify(data)) as TData;
+}
+
 async function queryCatalog() {
   const projects = await db.playgroundProject.findMany({
     where: { isPublic: true },
@@ -156,13 +163,14 @@ async function queryCatalog() {
     orderBy: [{ category: "asc" }, { title: "asc" }],
   });
   const margin = await getNewProjectMarginMs();
-  return projects
-    .filter((project) => project.isPublic)
-    .map((project) => ({
-      ...project,
-      author: project.author ? { ...project.author } : null,
-      isNew: calculateIsNew(project.createdAt, margin),
-    }));
+  return plainPublicData(
+    projects
+      .filter((project) => project.isPublic)
+      .map((project) => ({
+        ...project,
+        isNew: calculateIsNew(project.createdAt, margin),
+      })),
+  );
 }
 type PublishedProject = Awaited<ReturnType<typeof queryCatalog>>[number];
 
@@ -243,14 +251,12 @@ async function queryChildren(projectId: string, slug: string) {
     },
   });
   if (!result) return null;
-  return {
-    cases: result.cases
-      .filter((child) => child.projectId === projectId)
-      .map((child) => ({ ...child })),
-    solutions: result.solutions
-      .filter((child) => child.projectId === projectId)
-      .map((child) => ({ ...child })),
-  };
+  return plainPublicData({
+    cases: result.cases.filter((child) => child.projectId === projectId),
+    solutions: result.solutions.filter(
+      (child) => child.projectId === projectId,
+    ),
+  });
 }
 
 async function cachedChildren(projectId: string, slug: string) {
