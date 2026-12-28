@@ -105,6 +105,7 @@ export function Player({
     sound: false,
     fallback: false,
   });
+  const [adjusted, setAdjusted] = useState<boolean>();
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
@@ -132,6 +133,7 @@ export function Player({
       void import("./scene/runtime")
         .then(({ mountStage }) => {
           if (cancelled) return;
+          setAdjusted(undefined);
           stage.current = mountStage(
             host,
             trace,
@@ -142,6 +144,7 @@ export function Player({
               setStatus(state);
               onStep?.(state.step);
             },
+            setAdjusted,
           );
           setReady(true);
         })
@@ -197,7 +200,7 @@ export function Player({
           <h2>{LL.HOME_PILLAR_REPLAY_TITLE()}</h2>
           <span>
             {LL.STUDIO_RECORDING()}
-            {fallback ? " · 2D" : ""}
+            {ready && (fallback ? " · 2D" : " · 3D")}
           </span>
         </div>
         <Control
@@ -230,15 +233,37 @@ export function Player({
         </Control>
       </div>
       <div className={styles.view}>
-        <div
-          className={styles.world}
-          role="img"
-          aria-label={scene.title + " · " + operation.reason}
-        >
+        <div className={styles.world}>
           {!ready && (
             <Image fill unoptimized priority src={scene.poster} alt="" />
           )}
-          <div ref={mount} className={styles.mount} />
+          <div
+            ref={mount}
+            className={styles.mount}
+            role="img"
+            aria-label={scene.title + " · " + operation.reason}
+            aria-description={ready ? LL.STUDIO_KEYS() : undefined}
+            tabIndex={ready ? 0 : undefined}
+          />
+          {ready && adjusted === undefined && (
+            <div className={styles.hint} aria-hidden="true">
+              <span>{LL.STUDIO_CAMERA()}</span>
+              <span>{LL.STUDIO_TOUCH()}</span>
+            </div>
+          )}
+          {ready && adjusted && (
+            <Control
+              className={styles.reset}
+              title={LL.STUDIO_RESET()}
+              aria-label={LL.STUDIO_RESET()}
+              onClick={() => {
+                mount.current?.focus({ preventScroll: true });
+                stage.current?.resetView();
+              }}
+            >
+              <Glyph name="reset" />
+            </Control>
+          )}
         </div>
         {code && (
           <pre tabIndex={0} aria-label={trace.meta[3]}>
@@ -277,7 +302,7 @@ export function Player({
         <Control
           disabled={!ready || step === 0}
           aria-label={LL.HOME_PREVIEW_STEP_BACK()}
-          onClick={() => stage.current?.seek(step - 1)}
+          onClick={() => stage.current?.step(-1)}
         >
           <Glyph name="back" />
         </Control>
@@ -296,7 +321,7 @@ export function Player({
         <Control
           disabled={!ready || step === last}
           aria-label={LL.HOME_PREVIEW_STEP_FORWARD()}
-          onClick={() => stage.current?.seek(step + 1)}
+          onClick={() => stage.current?.step(1)}
         >
           <Glyph name="next" />
         </Control>
