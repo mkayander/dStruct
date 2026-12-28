@@ -1,3 +1,10 @@
+# [1.394.0](https://github.com/mkayander/dStruct/compare/v1.393.2...v1.394.0) (2026-12-28)
+
+
+### Features
+
+* bring three playable 3D scenes, graph stories and editable starters to Home ([49191c8](https://github.com/mkayander/dStruct/commit/49191c88cccfd9b0394c9af59605bc6a901291db))
+
 ## [1.393.2](https://github.com/mkayander/dStruct/compare/v1.393.1...v1.393.2) (2026-12-28)
 
 
