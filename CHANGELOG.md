@@ -1,3 +1,10 @@
+# [1.400.0](https://github.com/mkayander/dStruct/compare/v1.399.0...v1.400.0) (2026-12-28)
+
+
+### Features
+
+* explore editable networks with reversible 3D graph search ([03a5224](https://github.com/mkayander/dStruct/commit/03a5224f4a0d3cceb4cbc89ed242871f6d5fd2aa))
+
 # [1.399.0](https://github.com/mkayander/dStruct/compare/v1.398.1...v1.399.0) (2026-12-28)
 
 
