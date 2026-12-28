@@ -1,0 +1,104 @@
+import { scenes } from "#/features/studio/manifest";
+import { fixture } from "#/features/studio/recording";
+
+import { createBundledProblem } from "./offlineExamples";
+
+const starters = [
+  {
+    category: "ARRAY",
+    name: "values",
+    type: "array",
+    description:
+      "Sort the 60 bars in ascending order using the middle value as pivot. Return the sorted array.",
+    pythonCode: `def run(values):
+    def sort(lo, hi):
+        if lo >= hi:
+            return
+        pivot = values[(lo + hi) // 2]
+        i, j = lo, hi
+        while i <= j:
+            while values[i] < pivot:
+                i += 1
+            while values[j] > pivot:
+                j -= 1
+            if i <= j:
+                if i < j:
+                    values[i], values[j] = values[j], values[i]
+                i += 1
+                j -= 1
+        sort(lo, j)
+        sort(i, hi)
+    sort(0, len(values) - 1)
+    return values`,
+  },
+  {
+    category: "BINARY_TREE",
+    name: "root",
+    type: "binaryTree",
+    description:
+      "Visit each subtree before swapping the children. Return the root of the mirrored tree.",
+    pythonCode: `def run(root):
+    if root is None:
+        return None
+    run(root.left)
+    run(root.right)
+    root.left, root.right = root.right, root.left
+    return root`,
+  },
+  {
+    category: "GRID",
+    name: "maze",
+    type: "matrix",
+    description:
+      "Return a shortest path from top left to bottom right as zero-based row-major cell IDs. Zero is open. Visit right, down, left, up. Return [] when blocked.",
+    pythonCode: `def run(maze):
+    from collections import deque
+    width = len(maze[0])
+    goal = len(maze) * width - 1
+    if maze[0][0] or maze[-1][-1]:
+        return []
+    queue = deque([0])
+    prev = {0: None}
+    while queue:
+        cell = queue.popleft()
+        if cell == goal:
+            path = []
+            while cell is not None:
+                path.append(cell)
+                cell = prev[cell]
+            return path[::-1]
+        for other in (cell + 1, cell + width, cell - 1, cell - width):
+            if 0 <= other <= goal and abs(other % width - cell % width) <= 1:
+                if other not in prev and not maze[other // width][other % width]:
+                    prev[other] = cell
+                    queue.append(other)
+    return []`,
+  },
+] as const;
+
+const examples = scenes.map((scene) => {
+  const { src, input } = fixture(scene);
+  const { name, type, category, description, pythonCode } =
+    starters[scene.mode];
+  return createBundledProblem(
+    {
+      slug: scene.slug,
+      title: scene.title,
+      category,
+      description,
+      pythonCode,
+      code: src,
+      args: { [name]: { name, type, input: JSON.stringify(input), order: 0 } },
+      isPublic: true,
+      offlinePublication: true,
+    },
+    "studio:" + scene.id,
+    "2026-12-28T00:00:00.000Z",
+  );
+});
+
+export function studioProblem(key: { id: string } | { slug: string }) {
+  return examples.find(({ project }) =>
+    "id" in key ? key.id === project.id : key.slug === project.slug,
+  );
+}

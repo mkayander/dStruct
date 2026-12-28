@@ -9,6 +9,7 @@ import type { TRPCContext } from "#/server/api/context";
 import { ProjectCategory } from "#/server/db/generated/enums";
 
 import { loadPublicCatalog, loadPublicProblem, toBrief } from "./publicCatalog";
+import { studioProblem } from "./studioExamples";
 
 type CatalogProject = Awaited<
   ReturnType<typeof loadPublicCatalog>
@@ -110,6 +111,8 @@ export async function readOnlyProblem(
   viewer: Session["user"] | undefined,
   key: { id: string } | { slug: string },
 ) {
+  const starter = studioProblem(key);
+  if (starter) return starter;
   if (!viewer) return loadPublicProblem(key);
   if (!viewer.id) throw new TRPCError({ code: "UNAUTHORIZED" });
   if (viewer.isAdmin) return undefined;

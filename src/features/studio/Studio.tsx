@@ -1,0 +1,318 @@
+"use client";
+import Image from "next/image";
+import Link from "next/link";
+import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+
+import type { Locales } from "#/i18n/i18n-types";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
+
+import { type Scene, scenes, studioHref } from "./manifest";
+import { recording } from "./recording";
+import type { Stage, StageState } from "./scene/runtime";
+import styles from "./studio.module.css";
+
+export function StudioHero({
+  children,
+  locale,
+}: {
+  children: ReactNode;
+  locale: Locales;
+}) {
+  const [scene, setScene] = useState<Scene>(scenes[0]);
+  const [step, setStep] = useState(0);
+  const { LL } = useI18nContext();
+  return (
+    <section className={styles.hero}>
+      <div className={styles.lead}>{children}</div>
+      <div className={styles.gallery}>
+        <div
+          className={styles.tabs}
+          role="group"
+          aria-label={LL.HOME_SECTION_TRY_DEMOS()}
+        >
+          {scenes.map((item) => (
+            <Control
+              key={item.id}
+              aria-pressed={item === scene}
+              onClick={() => {
+                if (item !== scene) {
+                  setStep(0);
+                  setScene(item);
+                }
+              }}
+            >
+              <Image
+                src={item.poster}
+                width={68}
+                height={42}
+                unoptimized
+                alt=""
+              />
+              {item.name}
+            </Control>
+          ))}
+        </div>
+        <Player
+          key={scene.id}
+          scene={scene}
+          intro={scene.mode === 0}
+          onStep={setStep}
+        />
+      </div>
+      <div className={styles.actions}>
+        <Link
+          prefetch={false}
+          href={studioHref(locale, scene, step)}
+          className={ui.primary}
+        >
+          {LL.STUDIO_EDIT()}
+          <Glyph name="arrow" />
+        </Link>
+        <span>{scene.title} · JavaScript</span>
+      </div>
+    </section>
+  );
+}
+
+type PlayerProps = {
+  scene: Scene;
+  initial?: number;
+  intro?: boolean;
+  onStep?: (step: number) => void;
+};
+
+export function Player({
+  scene,
+  intro = false,
+  initial = 0,
+  onStep,
+}: PlayerProps) {
+  const { LL } = useI18nContext();
+  const trace = useMemo(() => recording(scene), [scene]);
+  const mount = useRef<HTMLDivElement>(null);
+  const stage = useRef<Stage | null>(null);
+  const [status, setStatus] = useState<StageState>({
+    step: initial,
+    playing: false,
+    sound: false,
+    fallback: false,
+  });
+  const [ready, setReady] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [audioFailed, setAudioFailed] = useState(false);
+  const [code, setCode] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const codeLine = useRef<HTMLElement>(null);
+  const frame = useRef<HTMLDivElement>(null);
+  const { playing, step, sound, fallback } = status;
+  const operation = trace.steps[step]!;
+  const last = trace.steps.length - 1;
+  // Keep the stage outside the React tree. Discard imports that finish after navigation.
+  useEffect(() => {
+    const host = mount.current;
+    if (!host) return;
+    let cancelled = false;
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      void import("./scene/runtime")
+        .then(({ mountStage }) => {
+          if (cancelled) return;
+          stage.current = mountStage(host, trace, initial, intro, (state) => {
+            setStatus(state);
+            onStep?.(state.step);
+          });
+          setReady(true);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            host.replaceChildren();
+            setFailed(true);
+          }
+        });
+    });
+    observer.observe(host);
+    return () => {
+      cancelled = true;
+      observer.disconnect();
+      stage.current?.dispose();
+      stage.current = null;
+    };
+  }, [trace, initial, intro, onStep]);
+  // Scroll only the snippet, keeping page scroll and keyboard focus unchanged.
+  useEffect(() => {
+    const line = codeLine.current;
+    const panel = line?.parentElement;
+    if (line && panel)
+      panel.scrollTop = line.offsetTop - panel.clientHeight / 2;
+  }, [code, operation.line]);
+  // Follow the browser when Escape or the system Back gesture exits fullscreen.
+  useEffect(() => {
+    function update() {
+      setFocus(!!frame.current && document.fullscreenElement === frame.current);
+    }
+    document.addEventListener("fullscreenchange", update);
+    return () => document.removeEventListener("fullscreenchange", update);
+  }, []);
+  function toggleFocus() {
+    if (document.fullscreenElement === frame.current) {
+      void document.exitFullscreen();
+      return;
+    }
+    if (document.fullscreenEnabled) {
+      void frame.current?.requestFullscreen().catch(() => setFocus(true));
+      return;
+    }
+    setFocus(!focus);
+  }
+  const content = (
+    <>
+      <div className={styles.top}>
+        <div>
+          <h2>{LL.HOME_PILLAR_REPLAY_TITLE()}</h2>
+          <span>
+            {LL.STUDIO_RECORDING()}
+            {fallback ? " · 2D" : ""}
+          </span>
+        </div>
+        <Control
+          aria-expanded={code}
+          onClick={() => setCode(!code)}
+          aria-label={LL.STUDIO_CODE()}
+        >
+          <Glyph name="code" />
+          <span>{LL.STUDIO_CODE()}</span>
+        </Control>
+        <Control
+          aria-label={LL.STUDIO_SOUND()}
+          aria-pressed={sound}
+          disabled={!ready || audioFailed}
+          onClick={() =>
+            void stage.current?.audio().catch(() => setAudioFailed(true))
+          }
+        >
+          <Glyph name={sound ? "sound" : "muted"} />
+        </Control>
+        <Control
+          aria-label={focus ? LL.STUDIO_EXIT() : LL.STUDIO_FOCUS()}
+          onClick={toggleFocus}
+        >
+          <Glyph name={focus ? "close" : "expand"} />
+        </Control>
+      </div>
+      <div className={styles.view}>
+        <div
+          className={styles.world}
+          role="img"
+          aria-label={scene.title + " · " + operation.reason}
+        >
+          {!ready && (
+            <Image fill unoptimized priority src={scene.poster} alt="" />
+          )}
+          <div ref={mount} className={styles.mount} />
+        </div>
+        {code && (
+          <pre tabIndex={0} aria-label={trace.meta[3]}>
+            {trace.src.split("\n").map((line, index) => {
+              const active = index + 1 === operation.line;
+              return (
+                <code
+                  key={index}
+                  ref={active ? codeLine : null}
+                  aria-current={active ? "step" : undefined}
+                >
+                  <span>{index + 1}</span> {line}
+                  {"\n"}
+                </code>
+              );
+            })}
+          </pre>
+        )}
+      </div>
+      {failed && <p role="status">{LL.HOME_LANDING_PREVIEW_LOAD_FAILED()}</p>}
+      {audioFailed && <p role="status">{LL.STUDIO_AUDIO_ERROR()}</p>}
+      <div className={styles.readout}>
+        <strong aria-live={playing ? "off" : "polite"}>
+          {operation.event.replace(/<\/?b>/g, "")}
+        </strong>
+        <span>
+          {trace.meta[1]} <b>{operation.stats[0]}</b> · {trace.meta[2]}{" "}
+          <b>{operation.stats[1]}</b>
+        </span>
+      </div>
+      <div className={styles.transport}>
+        <Control
+          disabled={!ready || step === 0}
+          aria-label={LL.HOME_PREVIEW_STEP_BACK()}
+          onClick={() => stage.current?.seek(step - 1)}
+        >
+          <Glyph name="back" />
+        </Control>
+        <Control
+          data-primary="true"
+          disabled={!ready}
+          aria-label={
+            playing
+              ? LL.HOME_LANDING_PREVIEW_PAUSE()
+              : LL.HOME_LANDING_PREVIEW_PLAY()
+          }
+          onClick={() => stage.current?.toggle()}
+        >
+          <Glyph name={playing ? "pause" : "play"} />
+        </Control>
+        <Control
+          disabled={!ready || step === last}
+          aria-label={LL.HOME_PREVIEW_STEP_FORWARD()}
+          onClick={() => stage.current?.seek(step + 1)}
+        >
+          <Glyph name="next" />
+        </Control>
+        <input
+          type="range"
+          min="0"
+          max={last}
+          value={step}
+          disabled={!ready}
+          aria-label={LL.HOME_PILLAR_REPLAY_TITLE()}
+          aria-valuetext={LL.HOME_PREVIEW_STEP_PROGRESS({
+            step: step + 1,
+            total: last + 1,
+          })}
+          onChange={(event) => stage.current?.seek(+event.target.value)}
+        />
+        <span>
+          {step + 1}/{last + 1}
+        </span>
+        <select
+          disabled={!ready}
+          defaultValue="1"
+          aria-label={LL.STUDIO_SPEED()}
+          onChange={(event) => stage.current?.rate(+event.target.value)}
+        >
+          {[0.25, 0.5, 1, 1.5, 2].map((speed) => (
+            <option key={speed} value={speed}>
+              {speed}×
+            </option>
+          ))}
+        </select>
+      </div>
+      {code && <p className={styles.reason}>{operation.reason}</p>}
+    </>
+  );
+  return (
+    <div className={ui.theme + " " + styles.player}>
+      <div
+        ref={frame}
+        className={styles.frame}
+        data-focus={focus}
+        onKeyDown={(event) => {
+          if (event.key === "Escape" && focus) toggleFocus();
+        }}
+      >
+        {content}
+      </div>
+    </div>
+  );
+}

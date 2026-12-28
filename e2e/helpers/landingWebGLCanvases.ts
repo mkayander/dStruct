@@ -6,7 +6,7 @@ export type WebGLCanvasState = {
   contextLost: boolean;
 };
 
-/** Decorative landing canvases are R3F WebGL (not 2d/metrics). */
+/** Count only WebGL canvases after the first successful frame. */
 export async function readLandingWebGLCanvasStates(
   page: Page,
 ): Promise<WebGLCanvasState[]> {
@@ -47,10 +47,10 @@ export async function countActiveLandingWebGLCanvases(
   return states.filter(isActiveLandingCanvas).length;
 }
 
-/** Home mounts two decorative models (hero tree + Python section). */
+/** Home owns one interactive stage across all three scenes. */
 export async function waitForActiveLandingWebGLCanvases(
   page: Page,
-  expectedMin = 2,
+  expectedMin = 1,
   timeoutMs = 20_000,
 ): Promise<WebGLCanvasState[]> {
   await expect

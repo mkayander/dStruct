@@ -35,7 +35,7 @@ test.describe("home landing WebGL canvases", () => {
     await page.waitForURL((url) => url.pathname === "/");
 
     const activeCanvases = await waitForActiveLandingWebGLCanvases(page);
-    expect(activeCanvases.length).toBeGreaterThanOrEqual(2);
+    expect(activeCanvases.length).toBe(1);
     expect(contextLostAfterReturn).toEqual([]);
   });
 
@@ -44,16 +44,12 @@ test.describe("home landing WebGL canvases", () => {
   }) => {
     await page.goto("/");
     await dismissCookieBannerIfVisible(page);
-    // Python decor lives below the fold; scroll so both models mount WebGL canvases.
-    await page.evaluate(() => {
-      window.scrollTo(0, document.body.scrollHeight);
-    });
-    await waitForActiveLandingWebGLCanvases(page, 2, 30_000);
+    await waitForActiveLandingWebGLCanvases(page, 1, 30_000);
 
     const lostCount = await forceLoseActiveLandingWebGLContexts(page);
-    expect(lostCount).toBeGreaterThanOrEqual(2);
+    expect(lostCount).toBe(1);
 
-    const recovered = await waitForActiveLandingWebGLCanvases(page, 2, 30_000);
-    expect(recovered.length).toBeGreaterThanOrEqual(2);
+    const recovered = await waitForActiveLandingWebGLCanvases(page, 1, 30_000);
+    expect(recovered.length).toBe(1);
   });
 });

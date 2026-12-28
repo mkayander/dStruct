@@ -69,6 +69,7 @@ export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   if (pathname === "/api/config") {
+    if (!process.env.EDGE_CONFIG) return NextResponse.json({});
     const config = await getAll();
     return NextResponse.json(config ?? {});
   }

@@ -1,0 +1,65 @@
+.story {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 6%;
+  align-items: center;
+  padding-block: 64px;
+}
+.story p,
+.story details {
+  color: var(--quiet);
+  font-size: 1rem;
+}
+.story details {
+  margin-top: 14px;
+}
+.story summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+.switches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.map {
+  background: radial-gradient(ellipse at 50% 30%, #162845, #080f20);
+  border-radius: 24px;
+  padding: 5%;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+.map svg {
+  width: 100%;
+  overflow: visible;
+}
+.map output {
+  display: block;
+  color: var(--ink);
+  font: 600 clamp(0.875rem, 1.3vw, 1.15rem)/1.6 var(--mono);
+  padding-top: 14px;
+}
+.route {
+  filter: drop-shadow(0 0 8px #48dec0);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .route {
+    stroke-dasharray: 1;
+    animation: draw 0.2s ease-out both;
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (max-width: 760px) {
+  .story {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-block: 40px;
+  }
+}
