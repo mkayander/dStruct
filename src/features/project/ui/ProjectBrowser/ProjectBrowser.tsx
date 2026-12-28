@@ -2,6 +2,7 @@ import Close from "@mui/icons-material/Close";
 import {
   alpha,
   Box,
+  Button,
   Divider,
   Drawer,
   IconButton,
@@ -9,8 +10,10 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
+import Link from "next/link";
 import React, { useCallback, useEffect, useRef } from "react";
 
+import { localePathForPage } from "#/i18n/localePathForPage";
 import { useI18nContext, usePlaygroundSlugs } from "#/shared/hooks";
 
 import { ProjectBrowserContent } from "./ProjectBrowserContent";
@@ -23,7 +26,7 @@ type ProjectBrowserProps = {
 export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
   onSelectProject,
 }) => {
-  const { LL } = useI18nContext();
+  const { LL, locale } = useI18nContext();
   const theme = useTheme();
 
   const { isOpen, closeBrowser } = useProjectBrowserContext();
@@ -82,7 +85,7 @@ export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
             width: { xs: "100%", md: "800px" },
             maxWidth: { xs: "100vw", md: "90vw" },
             minWidth: { md: 300 }, // Minimum width for usability
-            background: alpha(theme.palette.background.paper, 0.68),
+            background: alpha(theme.appDesign.surfaceLow, 0.9),
             backdropFilter: "blur(18px)",
           },
         },
@@ -111,6 +114,14 @@ export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
           <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>
             {LL.PROJECT_BROWSER()}
           </Typography>
+          <Button
+            size="small"
+            sx={{ ml: "auto", mr: 1 }}
+            component={Link}
+            href={localePathForPage(locale, "/projects")}
+          >
+            {LL.HOME_SECTION_TRY_DEMOS()}
+          </Button>
           <IconButton
             onClick={handleClose}
             size="small"

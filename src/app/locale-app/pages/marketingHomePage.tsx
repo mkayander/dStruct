@@ -5,6 +5,10 @@ import {
   createDefaultLocaleRouteMetadata,
   createLangRouteMetadata,
 } from "#/app/locale-app/createLocaleRouteMetadata";
+import {
+  loadMarketingCopy,
+  type MarketingPageProps,
+} from "#/app/locale-app/loadMarketingCopy";
 
 /** Marketing home — instant client navigations to sibling routes (L5). */
 export const instant = true;
@@ -22,6 +26,7 @@ export const generateLangHomeMetadata = createLangRouteMetadata(
   pickHomeCopy,
 );
 
-export function MarketingHomePage() {
-  return <MarketingHomeView />;
+export async function MarketingHomePage({ params }: MarketingPageProps) {
+  const { locale, LL } = await loadMarketingCopy({ params });
+  return <MarketingHomeView LL={LL} locale={locale} />;
 }

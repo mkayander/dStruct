@@ -26,13 +26,20 @@ export const GraphNode: React.FC<GraphNodeProps> = ({
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
   const { nodeColor, shadowColor } = useNodeColors(color);
 
-  const handleMouseDown: React.MouseEventHandler<HTMLDivElement> = (ev) => {
-    if (!isEditingNodes) return;
+  const handlePointerDown: React.PointerEventHandler<HTMLDivElement> = (ev) => {
+    if (!isEditingNodes || !ev.isPrimary || ev.button !== 0) return;
+    ev.preventDefault();
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    const scale =
+      ev.currentTarget.getBoundingClientRect().width /
+      ev.currentTarget.offsetWidth;
 
     ev.stopPropagation();
     dispatch(
       editorSlice.actions.startDrag({
         treeName: props.treeName,
+        scale: Number.isFinite(scale) && scale > 0 ? scale : 1,
+        pointerId: ev.pointerId,
         nodeId: props.id,
         startX: props.x,
         startY: props.y,
@@ -46,7 +53,10 @@ export const GraphNode: React.FC<GraphNodeProps> = ({
     <NodeBase
       nodeColor={nodeColor}
       shadowColor={shadowColor}
-      onMouseDown={handleMouseDown}
+      onPointerDown={handlePointerDown}
+      onTouchStart={
+        isEditingNodes ? (event) => event.stopPropagation() : undefined
+      }
       cursor={isEditingNodes ? "grab" : "pointer"}
       animation={isEditingNodes ? "pulse" : animation}
       animationCount={isEditingNodes ? 1 : animationCount}

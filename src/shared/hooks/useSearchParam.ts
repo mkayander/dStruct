@@ -8,6 +8,8 @@ import {
 import { startTransition, useCallback, useEffect, useState } from "react";
 
 export type SearchParamOptions<T extends string = string> = {
+  /** Only for client-owned state on the same path. */
+  shallow?: boolean;
   defaultValue: T;
   validate: (value: unknown) => value is T;
 };
@@ -31,7 +33,7 @@ export const useSearchParam = <T extends string = string>(
     validate: (value): value is T => typeof value === "string",
   },
 ) => {
-  const { defaultValue, validate } = options;
+  const { defaultValue, validate, shallow } = options;
   const pathname = usePathname();
   const appRouter = useAppRouter();
   const searchParams = useSearchParams();
@@ -44,6 +46,7 @@ export const useSearchParam = <T extends string = string>(
     return defaultValue;
   });
 
+  // Restore filters on history navigation and when callers clear several keys at once.
   useEffect(() => {
     const paramValue = searchParams?.get(param) ?? undefined;
     startTransition(() => {
@@ -66,22 +69,31 @@ export const useSearchParam = <T extends string = string>(
         return;
       }
 
-      const nextParams = new URLSearchParams(searchParams?.toString());
+      const targetPath = options.pathName ?? pathname;
+      // Merge rapid changes against the live URL before App Router propagates its next snapshot.
+      const local = shallow && targetPath === window.location.pathname;
+      const nextParams = new URLSearchParams(
+        local ? window.location.search : searchParams?.toString(),
+      );
       if (value === "") {
         nextParams.delete(param);
       } else {
         nextParams.set(param, value);
       }
       const queryString = nextParams.toString();
-      const targetPath = options.pathName ?? pathname;
       const href = queryString ? `${targetPath}?${queryString}` : targetPath;
+      if (local) {
+        const method = options.replace ? "replaceState" : "pushState";
+        window.history[method](null, "", href + window.location.hash);
+        return;
+      }
       if (options.replace) {
         void appRouter.replace(href, { scroll: false });
       } else {
         void appRouter.push(href, { scroll: false });
       }
     },
-    [appRouter, param, pathname, searchParams, validate],
+    [appRouter, param, pathname, searchParams, shallow, validate],
   );
 
   return [state, updateParam] as const;

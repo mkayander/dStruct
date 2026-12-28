@@ -1,23 +1,17 @@
-import { cacheLife, cacheTag } from "next/cache";
+import { loadPublicCatalog } from "#/server/playground/publicCatalog";
 
-import { playgroundProjectSeoCacheTag } from "#/features/playground/lib/playgroundProjectSeoCache";
-import {
-  type PublicProjectSeoFields,
-  queryPublicProjectSeoFields,
-} from "#/features/playground/lib/queryPublicProjectSeoFields";
+export type PublicProjectSeoFields = {
+  title: string;
+  description: string | null;
+};
 
-export type { PublicProjectSeoFields };
-
-/**
- * Cached public project fields for playground `<title>` / meta description.
- * Invalidated via {@link revalidatePlaygroundProjectSeo} on project mutations.
- */
+/** Metadata shares the public index with routing, tRPC and the sitemap. */
 export async function loadPublicProjectSeoFields(
   slug: string,
 ): Promise<PublicProjectSeoFields | null> {
-  "use cache";
-  cacheLife("hours");
-  cacheTag(playgroundProjectSeoCacheTag(slug));
-
-  return queryPublicProjectSeoFields(slug);
+  const { projects } = await loadPublicCatalog();
+  const project = projects.find((row) => row.slug === slug);
+  return project
+    ? { title: project.title, description: project.description }
+    : null;
 }

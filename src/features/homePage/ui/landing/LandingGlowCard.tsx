@@ -1,3 +1,5 @@
+"use client";
+
 import {
   alpha,
   Box,
@@ -60,16 +62,8 @@ export const LandingGlowCard: React.FC<LandingGlowCardProps> = ({
   const accent = theme.appDesign.accentSoft;
   const accentCore = theme.appDesign.accent;
 
-  // Align glow wrapper with `MuiCard` theme override (cards use 8px, not `theme.shape.borderRadius`).
-  const muiCardRoot = theme.components?.MuiCard?.styleOverrides?.root;
-  const cardBorderRadius =
-    muiCardRoot &&
-    typeof muiCardRoot === "object" &&
-    "borderRadius" in muiCardRoot &&
-    (typeof muiCardRoot.borderRadius === "number" ||
-      typeof muiCardRoot.borderRadius === "string")
-      ? muiCardRoot.borderRadius
-      : 8;
+  // Explicit units keep MUI sx from multiplying the intended corner radius.
+  const cardBorderRadius = "4px";
 
   return (
     <Box ref={revealRef} sx={[{ height: "100%" }, revealSx] as SxProps<Theme>}>
@@ -107,8 +101,8 @@ export const LandingGlowCard: React.FC<LandingGlowCardProps> = ({
               : {}),
             borderRadius: cardBorderRadius,
             overflow: "hidden",
-            border: `1px solid ${alpha(theme.appDesign.outline, 0.14)}`,
-            bgcolor: alpha(theme.appDesign.surface, 0.62),
+            border: `1px solid ${alpha(theme.appDesign.outline, interactive ? 0.2 : 0.08)}`,
+            bgcolor: alpha(theme.appDesign.surface, 0.86),
             backdropFilter: "blur(14px) saturate(160%)",
             boxShadow: `0 0 0 1px ${alpha(theme.appDesign.surfaceHigh, 0.06)} inset,
             0 18px 42px ${alpha(theme.appDesign.background, 0.35)}`,

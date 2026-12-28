@@ -8,6 +8,22 @@ from exec import safe_exec
 
 
 class TestSafeExec(unittest.TestCase):
+    def test_browser_console_separates_timed_prints_from_return_value(self) -> None:
+        code = """
+def solve():
+    print("depth", 2, sep="=")
+    return 3
+"""
+        result = safe_exec(code, separate_console=True)
+        self.assertIsNone(result["error"])
+        self.assertEqual(result["output"], "3")
+        logs = [frame for frame in result["callstack"] if frame["name"] == "consoleLog"]
+        self.assertEqual(len(logs), 1)
+        self.assertEqual(logs[0]["args"], ["depth=2"])
+        self.assertGreaterEqual(logs[0]["timestamp"], result["startTimestamp"])
+        self.assertEqual(logs[0]["source"]["line"], 3)
+        self.assertEqual(safe_exec(code)["output"], "depth=2\n3")
+
     def test_recursive_entry_function_is_callable(self) -> None:
         code = """
 def run(root):

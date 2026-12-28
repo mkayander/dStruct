@@ -25,6 +25,8 @@ import React, {
   useState,
 } from "react";
 
+import { ArgumentType } from "#/entities/argument/model/argumentObject";
+import { selectCaseArguments } from "#/entities/argument/model/caseSlice";
 import {
   callstackSlice,
   selectCallstackError,
@@ -125,6 +127,15 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   const serverInitialData = usePlaygroundInitialData();
   const isEditable = useAppSelector(selectIsEditable);
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
+  const isParsingTrees = useAppSelector((state) =>
+    selectCaseArguments(state).some(
+      (arg) =>
+        arg.type === ArgumentType.BINARY_TREE &&
+        !state.testCase.info[arg.name]?.isParsed,
+    ),
+  );
+  const runDisabled =
+    isEditingNodes || (runMode === "structure" && isParsingTrees);
   const error = useAppSelector(selectCallstackError);
   const playbackSourceLine = useAppSelector(selectPlaybackSourceLine);
   const store = useAppStore();
@@ -238,7 +249,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     if (!error) {
       monacoInstance.editor.setModelMarkers(
         textModel,
-        "javascript",
+        "dstruct-runtime",
         [], // clear markers
       );
       return;
@@ -271,7 +282,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     }
 
     if (!textModel.isDisposed()) {
-      monacoInstance.editor.setModelMarkers(textModel, "javascript", [
+      monacoInstance.editor.setModelMarkers(textModel, "dstruct-runtime", [
         {
           severity: monacoInstance.MarkerSeverity.Error,
           message: `${error.name}: ${error.message}`,
@@ -333,6 +344,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   };
 
   const handleRunCode = async () => {
+    if (runDisabled) return;
     const run = runMode === "benchmark" ? runBenchmark : runCode;
     const result = await run();
     if (runMode === "benchmark") {
@@ -354,6 +366,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       projectSlug &&
       solutionSlug &&
       isEditable &&
+      !currentSolution.data?.projectId.startsWith("offline:") &&
       currentSolution.data
     ) {
       setEditorState(EditorState.PENDING_CHANGES);
@@ -391,6 +404,10 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     value: string | undefined,
     ev: monaco.editor.IModelContentChangedEvent,
   ) => {
+    // Execution errors describe the previous buffer. Keep Monaco's own diagnostics.
+    if (error && monacoInstance && textModel && !textModel.isDisposed()) {
+      monacoInstance.editor.setModelMarkers(textModel, "dstruct-runtime", []);
+    }
     setCodeInput(value ?? "");
     if (!isFormattingAvailable) setIsFormattingAvailable(true);
 
@@ -531,7 +548,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
               variant="text"
               color="success"
               title={LL.RUN_CODE()}
-              disabled={isEditingNodes}
+              disabled={runDisabled}
               endIcon={<PlayArrow />}
               loading={isProcessing}
               loadingPosition="end"

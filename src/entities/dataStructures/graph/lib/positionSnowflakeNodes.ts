@@ -41,6 +41,8 @@ export const positionSnowflakeNodes = (
   startingNode: number,
   centerX: number,
   centerY: number,
+  visited = new Set<number>(),
+  saved: Record<string, { x: number; y: number }> = {},
 ) => {
   let queue: QueueItem[] = [
     {
@@ -52,7 +54,7 @@ export const positionSnowflakeNodes = (
   ];
 
   let level = 0;
-  const visited = new Set<number>([startingNode]);
+  visited.add(startingNode);
 
   while (queue.length > 0) {
     level++;
@@ -79,15 +81,15 @@ export const positionSnowflakeNodes = (
         const childY = parentY + radius * Math.sin(angle);
 
         const childData = nodeMap.get(child);
-        if (childData && childData.x === 0 && childData.y === 0) {
+        if (childData && !saved[child]) {
           childData.x = childX;
           childData.y = childY;
         }
 
         nextQueue.push({
           node: child,
-          parentX: childX,
-          parentY: childY,
+          parentX: childData?.x ?? childX,
+          parentY: childData?.y ?? childY,
           parentAngle: angle,
         });
       });

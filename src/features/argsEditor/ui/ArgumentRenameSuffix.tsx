@@ -50,6 +50,7 @@ export const ArgumentRenameSuffix: React.FC<ArgumentRenameSuffixProps> = ({
     [argumentId, dispatch],
   );
 
+  // Debounce open-popover edits and flush on close so the last keystroke is saved.
   useEffect(() => {
     if (!anchorEl) return;
 
@@ -118,6 +119,7 @@ export const ArgumentRenameSuffix: React.FC<ArgumentRenameSuffixProps> = ({
         </Typography>
         <TextField
           autoFocus
+          slotProps={{ htmlInput: { "aria-labelledby": titleId } }}
           size="small"
           fullWidth
           value={localDraft}

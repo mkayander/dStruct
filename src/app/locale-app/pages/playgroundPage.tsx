@@ -7,6 +7,7 @@ import { PlaygroundInitialDataProvider } from "#/features/playground/context/Pla
 import { resolvePlaygroundPageSeo } from "#/features/playground/lib/resolvePlaygroundPageSeo";
 import { PlaygroundPageView } from "#/features/playground/ui/PlaygroundPageView";
 import { baseLocale } from "#/i18n/i18n-util";
+import { getRequestSession } from "#/server/auth/getRequestSession";
 import { getPlaygroundInitialData } from "#/server/playground/getPlaygroundInitialData";
 import { resolveCanonicalPlaygroundRedirect } from "#/server/playground/resolveCanonicalPlaygroundRedirect";
 import { serializePlaygroundInitialData } from "#/server/playground/serializePlaygroundInitialData";
@@ -109,12 +110,16 @@ export async function PlaygroundPage({
   }
 
   const [projectSlug, caseSlug, solutionSlug] = slug ?? [];
-  const initialData = serializePlaygroundInitialData(
+  const { initialData, fetchedAt } = serializePlaygroundInitialData(
     await getPlaygroundInitialData(projectSlug, caseSlug, solutionSlug),
   );
 
   return (
-    <PlaygroundInitialDataProvider initialData={initialData}>
+    <PlaygroundInitialDataProvider
+      initialData={initialData}
+      viewerId={(await getRequestSession())?.user.id ?? null}
+      fetchedAt={fetchedAt}
+    >
       <PlaygroundPageView />
     </PlaygroundInitialDataProvider>
   );

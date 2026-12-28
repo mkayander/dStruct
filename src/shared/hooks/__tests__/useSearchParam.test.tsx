@@ -95,6 +95,33 @@ describe("useSearchParam", () => {
     });
   });
 
+  it("keeps the active view and hash when filters change before the router snapshot updates", () => {
+    const initial = window.location.href;
+    window.history.replaceState(
+      null,
+      "",
+      "/playground/two-sum?view=code#editor",
+    );
+    const options = {
+      defaultValue: "",
+      shallow: true,
+      validate: (value: unknown): value is string => typeof value === "string",
+    };
+    const { result } = renderHook(() => ({
+      view: useSearchParam("view", options),
+      owner: useSearchParam("mine", options),
+    }));
+    act(() => {
+      result.current.view[1]("browse", { replace: true });
+      result.current.owner[1]("true");
+    });
+    expect(window.location.search).toBe("?view=browse&mine=true");
+    expect(window.location.hash).toBe("#editor");
+    expect(mockReplace).not.toHaveBeenCalled();
+    expect(mockPush).not.toHaveBeenCalled();
+    window.history.replaceState(null, "", initial);
+  });
+
   it("updateParam with replace uses router.replace", () => {
     const { result } = renderHook(() => useSearchParam("view"));
 

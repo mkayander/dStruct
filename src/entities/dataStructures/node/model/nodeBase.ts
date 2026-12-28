@@ -103,11 +103,13 @@ export abstract class NodeBase<T extends number | string> {
 
   public setInfo(info: Record<string, any>) {
     const prevInfo = this.meta.info;
-    this.meta.info = info;
+    // A caller can reuse a mutable label object across several playback steps.
+    const snapshot = { ...info };
+    this.meta.info = snapshot;
     this.callstack.addOne({
       ...this.getDispatchBase(),
       name: "setInfo",
-      args: { info },
+      args: { info: snapshot },
       prevArgs: { info: prevInfo },
     });
   }

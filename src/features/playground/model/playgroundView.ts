@@ -11,6 +11,7 @@ export const PLAYGROUND_VIEW_PARAM_OPTIONS: SearchParamOptions<
   PlaygroundView | ""
 > = {
   defaultValue: "",
+  shallow: true,
   validate: (rawView): rawView is PlaygroundView | "" =>
     rawView === "" || isPlaygroundView(rawView),
 };

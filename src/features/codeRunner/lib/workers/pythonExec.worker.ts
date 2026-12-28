@@ -187,7 +187,7 @@ async function handleRun(
     const resultJson: string = await pyodide.runPythonAsync(`
 import json as _json
 _user_args = _json.loads(__user_args_json__)
-_result = safe_exec(__user_code__, _user_args)
+_result = safe_exec(__user_code__, _user_args, separate_console=True)
 _json.dumps(_result)
 `);
 

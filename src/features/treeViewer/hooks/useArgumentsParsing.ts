@@ -32,6 +32,10 @@ import {
   positionSnowflakeNodes,
 } from "#/entities/dataStructures/graph/lib";
 import {
+  type GraphInput,
+  parseEdges,
+} from "#/entities/dataStructures/graph/lib/graphInput";
+import {
   type EdgeData,
   getEdgeId,
   treeDataSelector,
@@ -45,111 +49,14 @@ import { safeStringify } from "#/shared/lib/stringifySolutionResult";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 import { type AppDispatch } from "#/store/makeStore";
 
-export type TreeInput = (number | null)[];
-export type GraphInput = Array<[number, number, number]>;
+import {
+  createNodeData,
+  type TreeInput,
+  type TreeParsingResult,
+} from "../lib/parseBinaryTree";
+import { parseBinaryTrees } from "../lib/parseBinaryTrees";
 
-const createNodeData = (
-  map: Record<string, TreeNodeData>,
-  value: number | undefined | null,
-  depth: number,
-  argType: ArgumentTreeType,
-) => {
-  if (!isNumber(value)) return;
-
-  const newId = generate();
-  map[newId] = {
-    id: newId,
-    value: value,
-    argType,
-    depth,
-    x: 0,
-    y: 0,
-    childrenIds: [],
-  };
-
-  return map[newId];
-};
-
-type TreeParsingResult =
-  | {
-      maxDepth: number;
-      nodesMap: Record<string, TreeNodeData>;
-      edgesMap: Record<string, EdgeData>;
-    }
-  | undefined;
-
-const parseBinaryTreeArgument = (rawInput: string): TreeParsingResult => {
-  const type = ArgumentType.BINARY_TREE;
-  let input: TreeInput | null = null;
-  try {
-    input = JSON.parse(rawInput);
-  } catch (error) {
-    console.warn(error);
-  }
-
-  if (!input || input.length === 0) return;
-
-  const nodesMap: Record<string, TreeNodeData> = {};
-  const edgesMap: Record<string, EdgeData> = {};
-
-  const rootNum = input[0];
-  if (!isNumber(rootNum)) return;
-
-  const rootData = createNodeData(nodesMap, rootNum, 0, type);
-  if (!rootData) return;
-
-  const queue: TreeNodeData[] = [rootData];
-
-  let maxDepth = 0;
-
-  let inputIndex = 1;
-
-  while (queue.length > 0 && inputIndex < input.length) {
-    const current = queue.shift();
-    if (!current) break;
-
-    const newDepth = current.depth + 1;
-
-    maxDepth = newDepth;
-
-    const newLeft = createNodeData(nodesMap, input[inputIndex], newDepth, type);
-    if (newLeft) {
-      current.childrenIds[0] = newLeft.id;
-
-      const leftEdge = getEdgeId(current.id, newLeft.id);
-      edgesMap[leftEdge] = {
-        id: leftEdge,
-        sourceId: current.id,
-        targetId: newLeft.id,
-        isDirected: false,
-      };
-      queue.push(newLeft);
-    }
-    inputIndex++;
-
-    const newRight = createNodeData(
-      nodesMap,
-      input[inputIndex],
-      newDepth,
-      type,
-    );
-    if (newRight) {
-      current.childrenIds[1] = newRight.id;
-
-      const rightEdge = getEdgeId(current.id, newRight.id);
-      edgesMap[rightEdge] = {
-        id: rightEdge,
-        sourceId: current.id,
-        targetId: newRight.id,
-        isDirected: false,
-      };
-      queue.push(newRight);
-    }
-    inputIndex++;
-  }
-
-  return { maxDepth, nodesMap, edgesMap };
-};
+export type { TreeInput, GraphInput };
 
 const parseLinkedListArgument = (rawInput: string): TreeParsingResult => {
   let input: TreeInput | null = null;
@@ -159,7 +66,7 @@ const parseLinkedListArgument = (rawInput: string): TreeParsingResult => {
     console.warn(error);
   }
 
-  if (!input || input.length === 0) return;
+  if (!Array.isArray(input) || input.length === 0) return;
 
   const nodesMap: Record<string, TreeNodeData> = {};
   const edgesMap: Record<string, EdgeData> = {};
@@ -200,15 +107,8 @@ const parseLinkedListArgument = (rawInput: string): TreeParsingResult => {
 const parseGraphArgument = (
   arg: ArgumentObject<ArgumentTreeType>,
 ): TreeParsingResult => {
-  const rawInput = arg.input;
-  let input: GraphInput | null = null;
-  try {
-    input = JSON.parse(rawInput);
-  } catch (error) {
-    console.warn(error);
-  }
-
-  if (!input || input.length === 0) return;
+  const input = parseEdges(arg.input);
+  if (!input?.length) return;
 
   const savedData = arg.nodeData ?? {};
   const nodesMap: Record<string, TreeNodeData> = {};
@@ -217,7 +117,8 @@ const parseGraphArgument = (
   const adjacencyList = new Map<number, number[]>();
 
   const initNode = (value: number): TreeNodeData => {
-    if (idMap.get(value)) return idMap.get(value)!;
+    const existing = idMap.get(value);
+    if (existing) return existing;
 
     const newNode = createNodeData(nodesMap, value, 0, ArgumentType.GRAPH);
     if (!newNode) {
@@ -238,7 +139,7 @@ const parseGraphArgument = (
     toId: string,
     label?: string | number,
   ): EdgeData => {
-    const id = getEdgeId(fromId, toId);
+    const id = JSON.stringify([fromId, toId]);
     if (edgesMap[id]) return edgesMap[id];
 
     if (label !== undefined) {
@@ -256,9 +157,7 @@ const parseGraphArgument = (
   };
 
   for (const value of input) {
-    if (!Array.isArray(value)) continue;
     const [from, to, weight] = value;
-    if (!isNumber(from) || !isNumber(to)) continue;
 
     const fromNode = initNode(from);
     const toNode = initNode(to);
@@ -270,24 +169,29 @@ const parseGraphArgument = (
   }
 
   const centroid = findCentroid(adjacencyList);
-  if (!centroid) return;
+  if (centroid === null) return;
 
-  const centroidData = idMap.get(centroid);
-  if (centroidData) {
-    if (!centroidData.x && !centroidData.y) {
-      centroidData.x = 300;
-      centroidData.y = 300;
+  // Anchor each disconnected component separately. (0, 0) is a saved position too.
+  const visited = new Set<number>();
+  let nextCenter = 300;
+  for (const root of [centroid, ...idMap.keys()]) {
+    const node = idMap.get(root);
+    if (!node || visited.has(root)) continue;
+    if (!savedData[root]) {
+      node.x = nextCenter;
+      node.y = 300;
     }
-
     positionSnowflakeNodes(
       adjacencyList,
       idMap,
-      centroid,
-      centroidData.x,
-      centroidData.y,
+      root,
+      node.x,
+      node.y,
+      visited,
+      savedData,
     );
+    nextCenter += 420;
   }
-
   return { maxDepth: 0, nodesMap, edgesMap };
 };
 
@@ -308,8 +212,7 @@ const parseTreeArgument = (
   let parsed: TreeParsingResult;
   switch (arg.type) {
     case ArgumentType.BINARY_TREE:
-      parsed = parseBinaryTreeArgument(arg.input);
-      break;
+      return;
     case ArgumentType.LINKED_LIST:
       parsed = parseLinkedListArgument(arg.input);
       break;
@@ -317,8 +220,23 @@ const parseTreeArgument = (
       parsed = parseGraphArgument(arg);
       break;
   }
-  if (!parsed) return;
+  installTree(arg, parsed, dispatch);
+};
 
+const installTree = (
+  arg: ArgumentObject<ArgumentTreeType>,
+  parsed: TreeParsingResult,
+  dispatch: AppDispatch,
+) => {
+  if (!parsed) {
+    dispatch(
+      caseSlice.actions.updateArgumentInfo({
+        name: arg.name,
+        data: { isParsed: true },
+      }),
+    );
+    return;
+  }
   dispatch(
     treeNodeSlice.actions.init({
       name: arg.name,
@@ -393,6 +311,21 @@ const parseArrayArgument = (
   }
 
   let newItems: ArrayItemData[] | null = null;
+  if (arg.type === ArgumentType.OBJECT) {
+    try {
+      const record: unknown = JSON.parse(arg.input);
+      if (record && typeof record === "object" && !Array.isArray(record)) {
+        newItems = Object.entries(record).map(([key, value], index) => ({
+          id: generate(),
+          index,
+          key,
+          value: safeStringify(value),
+        }));
+      }
+    } catch {
+      // The input can contain an incomplete object while the user is typing.
+    }
+  }
   if (array) {
     newItems = [];
     for (let i = 0; i < array.length; i++) {
@@ -458,8 +391,6 @@ export const useArgumentsParsing = () => {
 
   // Keep structure captions in sync when the user renames solution parameters in code.
   useEffect(() => {
-    if (!parameterNames) return;
-
     for (const arg of args) {
       if (!isArgumentArrayType(arg) || arg.parentName) continue;
 
@@ -476,12 +407,36 @@ export const useArgumentsParsing = () => {
     }
   }, [args, arrayData, dispatch, parameterNames]);
 
+  // Each batch belongs to one case revision. Cancel outstanding work on edit or navigation.
+  useEffect(() => {
+    const pending = args.filter(
+      (arg): arg is ArgumentObject<ArgumentType.BINARY_TREE> =>
+        arg.type === ArgumentType.BINARY_TREE && !argsInfo[arg.name]?.isParsed,
+    );
+    if (!pending.length) return;
+    for (const arg of pending) {
+      dispatch(
+        treeNodeSlice.actions.clear({ name: arg.name, data: undefined }),
+      );
+    }
+    return parseBinaryTrees(
+      pending.map((arg) => arg.input),
+      (results) => {
+        pending.forEach((arg, index) =>
+          installTree(arg, results[index], dispatch),
+        );
+      },
+    );
+  }, [args, argsInfo, dispatch, projectId, caseId]);
+
+  // Keep the remaining structures in sync and reset playback on actual argument edits.
   useEffect(() => {
     const removedTreeNames = new Set(Object.keys(treeData));
     const removedArrayNames = new Set(Object.keys(arrayData));
     for (const arg of args) {
       if (isArgumentTreeType(arg)) {
-        parseTreeArgument(arg, argsInfo, dispatch);
+        if (arg.type !== ArgumentType.BINARY_TREE)
+          parseTreeArgument(arg, argsInfo, dispatch);
         removedTreeNames.delete(arg.name);
       } else if (isArgumentArrayType(arg)) {
         const childNames =

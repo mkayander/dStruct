@@ -37,14 +37,14 @@ export async function LocaleAppLayout({
     ) ?? "desktop";
 
   return (
-    <AppRootLayoutClient
-      i18n={i18n}
-      locale={locale}
-      ssrDeviceType={ssrDeviceType}
-    >
-      <SessionGate session={session}>
+    <SessionGate session={session}>
+      <AppRootLayoutClient
+        i18n={i18n}
+        locale={locale}
+        ssrDeviceType={ssrDeviceType}
+      >
         <LocaleAppPageShell>{children}</LocaleAppPageShell>
-      </SessionGate>
-    </AppRootLayoutClient>
+      </AppRootLayoutClient>
+    </SessionGate>
   );
 }

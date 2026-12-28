@@ -101,53 +101,18 @@
 ## Testing Coverage Goals
 
 - [ ] Unit tests: >80% coverage for URL sync hook
-- [ ] Integration tests: URL sharing flow, state persistence
+- [x] Integration tests for URL sharing and state persistence in `e2e/project-browser.spec.ts`
 - [ ] Manual testing: All edge cases covered
 
-## Notes
+## Current App Router behavior
 
-- **URL Query Parameter Format:**
-  - `browser` - boolean (true/false or 1/0) - controls drawer open/close
-  - `search` - string - search query (URL-encoded)
-  - `categories` - comma-separated array (e.g., `ARRAY,HEAP,STACK`)
-  - `difficulties` - comma-separated array (e.g., `EASY,MEDIUM`)
-  - `new` - boolean - showOnlyNew flag
-  - `sortBy` - string - sort field (`title`, `difficulty`, `date`, `category`)
-  - `sortOrder` - string - sort order (`asc`, `desc`)
+- `view=browse` opens the desktop drawer or mobile browse pane. Outside the playground the app bar navigates to the playground with this view. Closing the drawer leaves browse mode and preserves filters.
+- `search` is debounced for 200 ms. `categories` and `difficulties` use comma-separated enum values. `sort` combines field and direction, for example `titleAsc`. The boolean filters are `new` and `mine`.
+- `mine=true` resolves against the current session. A shared URL never specifies an owner. The signed-out browser hides the control and ignores the flag. Changing viewer or filters resets accumulated results to page one. The server independently derives ownership from the session.
+- View and filter changes use the App Router native history integration on the current path. Clearing filters updates the URL atomically. This preserves unrelated query parameters and avoids competing router pushes.
+- `/projects` and its localized equivalents offer a gallery with static WebP screenshots of four curated public examples. Each image shows a successful JavaScript run in a signed-out local fixture. No screenshot is captured from a private workspace. The gallery links to the full live browser and each localizable demo route.
+- The mobile gallery spec checks all four images load. The desktop drawer spec covers the header button, search, difficulty filter, reload and close. The signed-in browser smoke uses two synthetic NextAuth database sessions with one private project per owner and checks isolation before and after reload.
 
-- **Debouncing:** Not needed - `useSearchParam` hook handles updates efficiently with shallow routing
+## Reproduce the signed-in smoke
 
-- **Shallow Routing:** `useSearchParam` hook automatically uses shallow routing via `router.push({ query }, undefined, { shallow: true })`
-
-- **Backward Compatibility:** Keep Redux API unchanged, URL sync is additive
-
-- **i18n:** No new translation keys needed - `PROJECT_BROWSER` already exists and is used for the tooltip
-
-## Implementation Status
-
-✅ **Completed:**
-
-- Phase 1: URL Synchronization (all implementation tasks)
-  - ✅ Refactored to use Context + URL pattern (single source of truth)
-  - ✅ Combined sortBy and sortOrder into single `sort` parameter (e.g., "titleAsc")
-  - ✅ Optimized category/difficulty parsing with O(1) lookups using categoryLabels/difficultyLabels
-  - ✅ Comprehensive unit tests for all helper functions (52 tests passing)
-- Phase 2: Global Component Placement (all implementation tasks)
-- Phase 3: Header Button Integration (all implementation tasks)
-- Phase 5: Documentation & Polish
-  - ✅ Added comprehensive JSDoc comments to all functions and types
-  - ✅ Code cleanup and optimization
-  - ✅ Type safety improvements
-
-⏳ **Pending:**
-
-- Phase 4: Testing & Edge Cases (manual and integration testing)
-  - ✅ Unit tests completed (52 tests, all passing)
-  - ⏳ Manual testing checklist
-  - ⏳ Integration testing of URL sharing flow
-
-**Next Steps:**
-
-1. Manual testing of all features (open browser, apply filters, share URLs)
-2. Integration testing of URL sharing flow
-3. Verify browser back/forward button behavior with URL state
+Start the local app backed by a disposable, seeded `dstruct_dev` or `dstruct_test` database. Set `DSTRUCT_BROWSER_TEST_DATABASE_URL` to the same loopback database URL without URL options and `PLAYWRIGHT_BASE_URL` to the local HTTP server. Run `pnpm exec tsx src/scripts/checkProjectBrowserOwner.ts` with Playwright Chromium installed. The script creates temporary users, projects and sessions, opens independent browser contexts, tests each owner, and removes only those fixtures in its cleanup block.

@@ -13,6 +13,7 @@ import {
 // Create mock functions that will be used in tests
 const mockFindMany = vi.fn();
 const mockCount = vi.fn();
+vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 
 // Mock the db import - factory function must be self-contained
 vi.mock("#/server/db/client", () => {
@@ -61,8 +62,9 @@ const createMockContext = async (userId?: string) => {
   return ctx;
 };
 
-const caller = async (userId?: string) => {
-  const ctx = await createMockContext(userId);
+// Authenticated browsing keeps DB-side filtering, anonymous browsing uses the catalog.
+const caller = async (userId: string | null = "signed-in-viewer") => {
+  const ctx = await createMockContext(userId ?? undefined);
   return appRouter.createCaller(ctx);
 };
 
@@ -345,22 +347,19 @@ describe("project.browseProjects", () => {
     });
 
     it("should not filter by userId when user is not authenticated", async () => {
-      mockFindMany.mockResolvedValue([]);
-      mockCount.mockResolvedValue(0);
+      const { db } = await import("#/server/db/client");
+      vi.mocked(db.playgroundProject.findMany).mockResolvedValue([]);
 
       await (
-        await caller()
+        await caller(null)
       ).project.browseProjects({
         showOnlyMine: true,
       });
 
-      const callArgs = mockFindMany.mock.calls[0]?.[0];
-      const whereConditions = callArgs?.where?.AND || [];
-      const hasUserIdFilter = whereConditions.some(
-        (condition: any) => condition.userId,
+      expect(db.playgroundProject.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { isPublic: true } }),
       );
-
-      expect(hasUserIdFilter).toBe(false);
+      expect(mockFindMany).not.toHaveBeenCalled();
     });
   });
 
@@ -477,21 +476,12 @@ describe("project.browseProjects", () => {
 
   describe("visibility filter", () => {
     it("should filter by isPublic when user is not authenticated", async () => {
-      const mockProjects = createMockDbProjects(5);
-      mockFindMany.mockResolvedValue(mockProjects);
-      mockCount.mockResolvedValue(5);
-
-      await (await caller()).project.browseProjects({});
-
-      expect(mockFindMany).toHaveBeenCalledWith(
+      const { db } = await import("#/server/db/client");
+      vi.mocked(db.playgroundProject.findMany).mockResolvedValue([]);
+      await (await caller(null)).project.browseProjects({});
+      expect(db.playgroundProject.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: expect.objectContaining({
-            AND: expect.arrayContaining([
-              expect.objectContaining({
-                OR: [{ isPublic: true }],
-              }),
-            ]),
-          }),
+          where: { isPublic: true },
         }),
       );
     });

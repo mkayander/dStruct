@@ -37,9 +37,9 @@
 
 | Item | Effort | Notes |
 |------|--------|-------|
-| Split `MarketingHomeView` into RSC sections + client islands | Medium | Hero copy, FAQ, sections as server; 3D preview + scroll hooks client |
-| `DailyPageView` shell as RSC | Medium | Server prefetch done; interactive bits remain client |
-| Remove duplicate locale loads in page modules | Small | Prefer `loadI18nForLocale` / layout-passed `LL` everywhere |
+| Split `MarketingHomeView` into RSC sections + client islands | Medium | Done. Hero copy, FAQ and capabilities render on the server. Preview, 3D and scroll hooks are client islands. |
+| `DailyPageView` shell as RSC | Medium | Done. The localized shell streams results under Suspense. |
+| Remove duplicate locale loads in page modules | Small | Marketing pages and metadata share the layout's cached `loadI18nForLocale`. |
 
 **Success criteria:** `/` and `/daily` ship meaningful HTML without waiting for client hydration; WebGL/Monaco remain client-only.
 
@@ -52,7 +52,7 @@
 | Extract `MainAppBarProfileImageSync` (lazy, session-gated) | Small | Isolates tRPC mutation; does **not** remove `TrpcProvider` while signed-in users browse marketing |
 | Server Action for profile image upload | Medium | Would allow dropping tRPC from marketing for signed-out users |
 | tRPC RSC / `createCaller` prefetch helpers | Medium | Replace ad-hoc `getPlaygroundInitialData` with shared `prefetchProjectQueries` |
-| Consolidate profile on tRPC **or** GraphQL (not both) | Large | Profile uses GraphQL; playground uses tRPC |
+| Consolidate profile on tRPC **or** GraphQL (not both) | Large | [Decision and staged implementation](Profile-Data-Consolidation.md) |
 
 **Success criteria:** Marketing routes mount fewer client providers when signed out; one server-fetch path per feature.
 

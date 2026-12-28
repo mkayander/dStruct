@@ -1,4 +1,8 @@
 import sys
+import time
+import uuid
+
+from execution_location import snapshot_for_frame
 
 def tracked_print(*args, **kwargs):
     """
@@ -16,8 +20,19 @@ def tracked_print(*args, **kwargs):
     # Join all arguments with the separator
     output = sep.join(str(arg) for arg in args) + end
     
-    # Append to the global stdout buffer
-    globals_dict['__stdout__'] += output
+    if globals_dict.get("__separate_console__"):
+        event = {
+            "id": str(uuid.uuid4()),
+            "timestamp": int(time.time() * 1000),
+            "name": "consoleLog",
+            "args": [output.removesuffix("\n")],
+        }
+        source = snapshot_for_frame()
+        if source is not None:
+            event["source"] = source
+        globals_dict["__callstack__"].append(event)
+    else:
+        globals_dict['__stdout__'] += output
 
 def get_output():
     """Get the current output buffer and clear it."""

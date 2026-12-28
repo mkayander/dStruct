@@ -178,12 +178,17 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
         color={"transparent"}
         sx={{
           paddingTop: "env(safe-area-inset-top, 0px)",
-          transition: "all .2s",
-          backdropFilter: isScrolled ? "blur(20px)" : "blur(0px)",
-          backgroundColor: "transparent",
+          transition: "background-color .2s, backdrop-filter .2s",
+          backdropFilter: isScrolled
+            ? "blur(20px) saturate(145%)"
+            : "blur(12px)",
+          backgroundColor: alpha(
+            theme.appDesign.background,
+            isScrolled ? 0.86 : 0.58,
+          ),
           boxShadow: "none",
           borderBottom: isScrolled
-            ? `1px solid ${alpha(theme.appDesign.outline, 0.18)}`
+            ? `1px solid ${alpha(theme.appDesign.outline, 0.12)}`
             : "1px solid transparent",
           color: theme.palette.text.primary,
         }}

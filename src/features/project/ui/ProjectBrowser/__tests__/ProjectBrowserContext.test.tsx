@@ -31,6 +31,10 @@ import {
   resetAllMocks,
 } from "./testUtils";
 
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({ data: null, status: "unauthenticated" }),
+}));
+
 // Setup mocks at top level (vi.mock() must be hoisted)
 vi.mock("#/shared/hooks", async (importOriginal) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-imports
@@ -413,18 +417,19 @@ describe("ProjectBrowserContext - Provider", () => {
     expect(mockSetSortParam).toHaveBeenCalledWith("difficultyDesc");
   });
 
-  it("should call all setters when resetFilters is called", () => {
+  it("clears every filter atomically and preserves the active view and unrelated params", () => {
+    const oldUrl = window.location.href;
+    window.history.replaceState(
+      null,
+      "",
+      "/playground?view=browse&search=tree&new=true&mine=true&difficulties=EASY&sort=dateDesc&categories=ARRAY&other=1",
+    );
     const { result } = renderHook(() => useProjectBrowserContext(), {
       wrapper,
     });
-
     result.current.resetFilters();
-
-    expect(mockSetSearchParam).toHaveBeenCalledWith("");
-    expect(mockSetCategoriesParam).toHaveBeenCalledWith("");
-    expect(mockSetDifficultiesParam).toHaveBeenCalledWith("");
-    expect(mockSetNewParam).toHaveBeenCalledWith("");
-    expect(mockSetSortParam).toHaveBeenCalledWith("");
+    expect(window.location.search).toBe("?view=browse&other=1");
+    window.history.replaceState(null, "", oldUrl);
   });
 });
 

@@ -38,8 +38,14 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
   searchInputRef,
 }) => {
   const { LL } = useI18nContext();
-  const { sortBy, sortOrder, setSort, selectedDifficulties, showOnlyNew } =
-    useProjectBrowserContext();
+  const {
+    sortBy,
+    sortOrder,
+    setSort,
+    selectedDifficulties,
+    showOnlyNew,
+    showOnlyMine,
+  } = useProjectBrowserContext();
   const [sortMenuAnchor, setSortMenuAnchor] = useState<null | HTMLElement>(
     null,
   );
@@ -129,7 +135,8 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
       ? currentSortOption?.ascLabel
       : currentSortOption?.descLabel;
 
-  const hasActiveFilters = selectedDifficulties.length > 0 || showOnlyNew;
+  const hasActiveFilters =
+    selectedDifficulties.length > 0 || showOnlyNew || showOnlyMine;
 
   return (
     <Box

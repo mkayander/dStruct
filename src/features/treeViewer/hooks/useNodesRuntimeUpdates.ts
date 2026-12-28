@@ -277,6 +277,10 @@ export const useNodesRuntimeUpdates = (playbackInterval: number) => {
           }
           break;
 
+        case "setInfo":
+          applyFrame({ ...frame, args: frame.prevArgs ?? {} });
+          break;
+
         case "setVal": {
           if (frame.prevArgs) {
             applyFrame({
