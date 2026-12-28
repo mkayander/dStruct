@@ -2,7 +2,6 @@
 
 import React, { type ReactNode, useEffect } from "react";
 
-import { usePlaygroundPyodideWarmup } from "#/features/playground/hooks/usePlaygroundPyodideWarmup";
 import { usePlaygroundRuntimeRelease } from "#/features/playground/hooks/usePlaygroundRuntimeRelease";
 import { PlaygroundPageShell } from "#/features/playground/ui/PlaygroundPageShell";
 import { ProjectBrowserProvider } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
@@ -16,7 +15,6 @@ type PlaygroundLayoutClientProps = {
 
 const PlaygroundRouteEffects: React.FC = () => {
   usePlaygroundRuntimeRelease();
-  usePlaygroundPyodideWarmup();
 
   useEffect(() => {
     void prefetchSplitPanelsLayout();

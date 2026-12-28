@@ -125,6 +125,11 @@ test.describe("phone playground", () => {
     browserName,
   }) => {
     test.setTimeout(105000);
+    const pythonDownloads: string[] = [];
+    page.context().on("request", (request) => {
+      if (request.url().includes("/pyodide/"))
+        pythonDownloads.push(request.url());
+    });
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
     const { run } = await openTreeEditor(page);
@@ -232,10 +237,14 @@ test.describe("phone playground", () => {
       await button("Reset view").tap();
       await expect(button("Reset view")).toHaveCount(0);
     }
+    const flatNode = results.getByTitle("15", { exact: true });
+    await expect(flatNode).toBeHidden();
     await button("2D").tap();
     await expect(canvas).toHaveCount(0);
+    await expect(flatNode).toBeVisible();
     await button("3D").tap();
     await expect(canvas).toBeVisible();
+    await expect(flatNode).toBeHidden();
     await page.setViewportSize({ width: 320, height: 568 });
     await button("Expand output").tap();
     await expect(
@@ -244,6 +253,7 @@ test.describe("phone playground", () => {
     await tab("Code").tap();
     await expect(editor).toContainText("rotation-check");
     await expect(run).toBeInViewport({ ratio: 0.99 });
+    expect(pythonDownloads).toEqual([]);
     expect(errors).toEqual([]);
   });
 });

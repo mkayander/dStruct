@@ -9,6 +9,11 @@
   background: #060d1b;
   pointer-events: auto;
 }
+/* Keep the runtime mounted for stepping but skip painting its animated
+   2D nodes behind the opaque live scene. Restore them immediately in 2D. */
+.layer[data-active="true"] ~ * .flatViewer {
+  display: none;
+}
 .tools {
   position: absolute;
   top: 8px;
