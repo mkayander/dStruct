@@ -1,3 +1,10 @@
+## [1.393.2](https://github.com/mkayander/dStruct/compare/v1.393.1...v1.393.2) (2026-12-28)
+
+
+### Bug Fixes
+
+* isolate benchmark iterations, reset stale replays and guard analytics consent ([75b6a8a](https://github.com/mkayander/dStruct/commit/75b6a8ade9bae94190caa98706da0f7b68bf1838))
+
 ## [1.393.1](https://github.com/mkayander/dStruct/compare/v1.393.0...v1.393.1) (2026-12-28)
 
 
