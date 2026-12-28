@@ -268,3 +268,28 @@ test("dStruct helpers record an index and remain confined to an opted-in job", a
     timeout: 15000,
   });
 });
+
+test("the same keyboard seek updates the replay after rerunning unchanged code", async ({
+  page,
+}) => {
+  const slider = page.getByRole("slider", { name: "Step" });
+  const replay = page.getByRole("region", { name: "Replay" });
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole("button", { name: "Run", exact: true }).click();
+    await expect(page.locator("output")).toHaveText(
+      "Result · [1, 2, 4, 5, 8]",
+      { timeout: 30000 },
+    );
+    const last = Number(await slider.getAttribute("max"));
+    expect(last).toBeGreaterThan(0);
+    await expect(slider).toHaveValue("0");
+    await slider.press("End");
+    await expect(slider).toHaveValue(String(last));
+    await expect(
+      replay.getByText(last + 1 + " / " + (last + 1), { exact: true }),
+    ).toBeVisible();
+    await expect(
+      replay.getByText("sort · return", { exact: true }),
+    ).toBeVisible();
+  }
+});

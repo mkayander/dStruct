@@ -462,7 +462,9 @@ export function Sandbox({ release = lab }: { release?: Release }) {
             max={Math.max(0, last)}
             value={index}
             disabled={last < 1}
-            onChange={(event) => seek(Number(event.target.value))}
+            // A rerun temporarily clamps max to zero. React's change tracker
+            // can still remember the previous value and swallow the same seek.
+            onInput={(event) => seek(Number(event.currentTarget.value))}
           />
           <div className={styles.row}>
             <Control

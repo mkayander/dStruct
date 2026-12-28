@@ -43,7 +43,7 @@ Deployment needs a separately controlled, credential-free site with verified par
 
 With ports 3113 and 4174 free and Playwright Chromium installed, run `node scripts/runner/matrix.mjs`. Use `--list` to print the frozen sample digest without execution. The script selects the first ordered solution and test for each public project with JSON-compatible arguments and both languages, then takes 50 projects sorted by the SHA-256 of their IDs. It runs both versions with recording off and on, in fresh browser workers. It reports counts and milliseconds without logging source, input, returned values or errors.
 
-The sample is historical and visible to developers. Matching bounded previews against the same interpreter cannot certify correctness or replace held-out examples. Changed bindings are a heuristic, not evidence that a learner saw an accurate visualization. Report truncated results, failures, missing changes and traces hitting the cap separately. Times exclude UI paint and playback.
+This deliberately freezes the previous JSON diagnostic, including its limitations. The numeric-looking string in case 25 becomes a number, case 9 lacks the external grid API, and case 35 lacks a tree argument. Keep these failures in the denominator. The sample is historical and visible to developers. Matching bounded previews against the same interpreter cannot certify correctness or replace held-out examples. Changed bindings are a heuristic, not evidence that a learner saw an accurate visualization. Report truncated results, failures, missing changes and traces hitting the cap separately. Times exclude UI paint and playback.
 
 ## Separate Vercel project
 
