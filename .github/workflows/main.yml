@@ -48,6 +48,18 @@ jobs:
   release:
     needs: transfer
     runs-on: ubuntu-latest
+    services:
+      catalog:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: local-fixture
+          POSTGRES_DB: dstruct_test
+        ports:
+          - 127.0.0.1:54839:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d dstruct_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -107,6 +119,19 @@ jobs:
           NEXTAUTH_URL: http://127.0.0.1:3113
         run: |
           pnpm exec playwright install --with-deps chromium
+          pnpm run test:critical
+
+      - name: Verify private, published and revoked projects on disposable PostgreSQL
+        timeout-minutes: 4
+        env:
+          GITHUB_TOKEN: ""
+          NEXTAUTH_SECRET: synthetic-browser-fixture
+          NEXTAUTH_URL: http://127.0.0.1:3113
+          DATABASE_URL: postgresql://fixture:local-fixture@127.0.0.1:54839/dstruct_test
+          DIRECT_DATABASE_URL: postgresql://fixture:local-fixture@127.0.0.1:54839/dstruct_test
+          PLAYGROUND_CACHE_FIXTURE: "true"
+        run: |
+          pnpm exec prisma db push
           pnpm run test:critical
 
       - name: ES Guard

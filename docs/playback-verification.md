@@ -32,7 +32,11 @@ The dedicated Playwright config starts and stops both servers. Keep ports 3113 a
 | Stale results after edits or failed runs | Delay old worker replies in React tests. In Chromium, use the Monaco editor, cancel or fail a real run, recover and inspect the new result. |
 | Untrusted or incomplete traces | Test handshake, IDs, event schemas, sequence and cumulative limits with deterministic port messages. Run real JS and Pyodide fixtures, remove a Python asset for one attempt and verify retry and draft preservation. |
 | Privacy regression | Intercept the two provider scripts locally. Check initial denial, consent, redaction and withdrawal through the callbacks the SDKs retain. |
+| Database outage | Force an unavailable loopback database and check the bundled catalog, localized deep links and execution of sample code. |
+| Project visibility | Start a new app process with a disposable PostgreSQL service. Check reads before publication, after edits and after revocation for the owner, another user and anonymous visitors. |
 | Broken entry flow or loading too much JS | Enforce the Home budget at two sizes, open the selected tree step, edit a weighted graph and complete a guided replay. |
+
+The default run intentionally disconnects PostgreSQL. Main CI then runs `pnpm test:critical` again with `PLAYGROUND_CACHE_FIXTURE=true` to select only the catalog test. This second mode writes synthetic projects to a disposable database. Use it only with a fresh local `dstruct_test` database, with `DATABASE_URL` and `DIRECT_DATABASE_URL` both set to that database. Initialize it with `pnpm exec prisma db push`. The catalog test checks the loopback addresses before creating fixtures. Neither mode needs production credentials.
 
 The browser fixtures use synthetic inputs and static assets. They provide regression coverage only. Keep the separate hosted checks, independent held-out cases and physical-device validation in the [runner release plan](../scripts/runner/README.md).
 
