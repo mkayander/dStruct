@@ -5,60 +5,245 @@ import {
   responseSchema,
 } from "./protocol";
 
-const origin = "http://127.0.0.1:4174";
+const local = "http://localhost:3113";
+const production = "https://dstruct.pro";
+
+type Permission = {
+  version?: number;
+  languages?: string[];
+  tracing?: boolean;
+  graphics?: boolean;
+};
+let lease: { release: Permission; until: number } | undefined;
+
+// Read only release switches, in parallel with a blank VM. No source, inputs,
+// job ID or results are included. No round trip when a warm VM is claimed.
+async function admission(signal: AbortSignal) {
+  if (lease && lease.until > Date.now() + 30000) return lease;
+  const until = Date.now() + 60000;
+  const response = await fetch("/api/sandbox/availability", {
+    cache: "no-store",
+    credentials: "omit",
+    referrerPolicy: "no-referrer",
+    redirect: "error",
+    signal,
+  });
+  const release: Permission = response.ok ? await response.json() : {};
+  const result = { release, until };
+  if (
+    !signal.aborted &&
+    release?.version === 2 &&
+    Array.isArray(release.languages)
+  )
+    lease = result;
+  return result;
+}
+
+// Preparation starts one empty VM. A frame is never returned to a pool.
+export function prepare(
+  language: Job["language"],
+  notify?: (message: string) => void,
+) {
+  if (location.origin !== local && location.origin !== production)
+    throw Error("The isolated host is unavailable here.");
+  const origin =
+    location.origin === local
+      ? "http://127.0.0.1:4174"
+      : "https://dstruct-runner.vercel.app";
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
+  frame.title = "Isolated execution";
+  frame.referrerPolicy = "no-referrer";
+  frame.hidden = true;
+  frame.src = origin + "/#" + language;
+  const permission = new AbortController();
+  const check =
+    location.origin === production
+      ? admission(permission.signal).catch(() => null)
+      : null;
+  let release: Permission | undefined;
+  let expires = Infinity;
+  let initialized = false,
+    closed = false,
+    claimed = false;
+  let onReady: (() => void) | undefined;
+  let onFailure: ((message: string) => void) | undefined;
+  let timer = setTimeout(
+    () => fail("The isolated runner did not respond."),
+    30000,
+  );
+  function close() {
+    closed = true;
+    permission.abort();
+    clearTimeout(timer);
+    window.removeEventListener("message", ready);
+    window.removeEventListener("pagehide", leave);
+    frame.remove();
+  }
+  function fail(message: string) {
+    if (closed) return;
+    close();
+    if (onFailure) onFailure(message);
+    else notify?.(message);
+  }
+  function leave() {
+    fail("Stopped");
+  }
+  async function ready(event: MessageEvent) {
+    if (
+      event.source !== frame.contentWindow ||
+      event.origin !== origin ||
+      closed
+    )
+      return;
+    if (event.data?.type === "unavailable") {
+      fail("Runtime unavailable. Retry or switch languages.");
+      return;
+    }
+    if (
+      event.data?.type !== "ready" ||
+      event.data.version !== 2 ||
+      event.data.language !== language
+    ) {
+      fail("Incompatible runner.");
+      return;
+    }
+    window.removeEventListener("message", ready);
+    if (check) {
+      const approval = await check;
+      if (closed) return;
+      if (
+        !approval ||
+        approval.release?.version !== 2 ||
+        !Array.isArray(approval.release.languages) ||
+        !approval.release.languages.includes(language) ||
+        approval.until <= Date.now()
+      ) {
+        fail("Sandbox settings changed. Reload before running.");
+        return;
+      }
+      release = approval.release;
+      expires = approval.until;
+    }
+    initialized = true;
+    clearTimeout(timer);
+    timer = setTimeout(
+      () => fail("Prepared runtime expired."),
+      Math.min(75000, expires - Date.now()),
+    );
+    if (onReady) onReady();
+    else notify?.("Ready");
+  }
+  window.addEventListener("message", ready);
+  window.addEventListener("pagehide", leave, { once: true });
+  document.body.append(frame);
+  return {
+    close,
+    language,
+    get available() {
+      return !closed && !claimed && Date.now() < expires;
+    },
+    claim(start: () => void, reject: (message: string) => void) {
+      if (closed || claimed) {
+        reject("Runtime unavailable.");
+        return;
+      }
+      claimed = true;
+      onFailure = reject;
+      onReady = () => {
+        clearTimeout(timer);
+        start();
+      };
+      if (initialized) onReady();
+    },
+    allows(job: Job, graphics: boolean) {
+      return (
+        !check ||
+        (Date.now() < expires &&
+          !!release &&
+          (job.trace === false || release.tracing === true) &&
+          (!graphics || release.graphics === true))
+      );
+    },
+    send(job: Job, port: MessagePort) {
+      if (
+        closed ||
+        !initialized ||
+        !claimed ||
+        !frame.contentWindow ||
+        job.language !== language
+      )
+        throw Error("Runtime unavailable.");
+      frame.contentWindow.postMessage(job, origin, [port]);
+    },
+  };
+}
+
+type Options = {
+  prepared?: ReturnType<typeof prepare>;
+  graphics?: boolean;
+  onStart?: () => void;
+};
 export function execute(
   input: Job,
   signal: AbortSignal,
   onBatch: (events: Observation[]) => void,
+  options: Options = {},
 ) {
-  return new Promise<{ value: string; limited: boolean }>((resolve, reject) => {
-    if (window.location.origin !== "http://localhost:3113")
-      throw Error("The isolated test host is unavailable here.");
+  return new Promise<{
+    value: string;
+    argumentsAfter: string;
+    limited: boolean;
+  }>((resolve, reject) => {
     const job = requestSchema.parse(input);
+    if (signal.aborted) throw Error("Stopped");
     const channel = new MessageChannel();
-    const frame = document.createElement("iframe");
-    frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
-    frame.title = "Isolated execution";
-    frame.referrerPolicy = "no-referrer";
-    frame.hidden = true;
-    frame.src = origin;
-    let received = 0;
-    let sent = false;
-    const timer = setTimeout(
-      () => fail("The isolated runner did not respond."),
-      30000,
-    );
+    const prepared = options.prepared;
+    const runtime =
+      prepared?.available && prepared.language === job.language
+        ? prepared
+        : prepare(job.language);
+
+    let received = 0,
+      sent = false,
+      finished = false;
+    let timer: ReturnType<typeof setTimeout>;
     function cleanup() {
+      finished = true;
       clearTimeout(timer);
+
       signal.removeEventListener("abort", cancel);
-      window.removeEventListener("message", ready);
       channel.port1.close();
       if (!sent) channel.port2.close();
-      frame.remove();
+      runtime.close();
     }
     function fail(message: string) {
+      if (finished) return;
       cleanup();
       reject(new Error(message));
     }
     function cancel() {
-      channel.port1.postMessage({ type: "cancel" });
+      if (sent) channel.port1.postMessage({ type: "cancel" });
       fail("Stopped");
     }
-    function ready(event: MessageEvent) {
-      if (
-        event.source !== frame.contentWindow ||
-        event.origin !== origin ||
-        sent
-      )
-        return;
-      if (event.data?.type !== "ready" || event.data.version !== 1) {
-        fail("Incompatible runner.");
-        return;
+    function send() {
+      try {
+        if (!runtime.allows(job, !!options.graphics)) {
+          fail("Sandbox settings changed. Reload before running.");
+          return;
+        }
+        if (finished) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => fail("Execution timed out."), 6000);
+        runtime.send(job, channel.port2);
+        sent = true;
+        options.onStart?.();
+      } catch {
+        fail("Runtime unavailable. Please retry.");
       }
-      sent = true;
-      frame.contentWindow?.postMessage(job, origin, [channel.port2]);
     }
     channel.port1.onmessage = (message) => {
+      if (finished || !sent) return;
       const response = responseSchema.safeParse(message.data);
       if (!response.success || response.data.id !== job.id) {
         fail("Invalid runner message.");
@@ -70,7 +255,11 @@ export function execute(
         return;
       }
       if (data.type === "batch") {
-        if (data.start !== received || received + data.events.length > 256) {
+        if (
+          job.trace === false ||
+          data.start !== received ||
+          received + data.events.length > 256
+        ) {
           fail("Invalid trace sequence.");
           return;
         }
@@ -79,15 +268,14 @@ export function execute(
         return;
       }
       cleanup();
-      resolve({ value: data.value, limited: data.limited });
+      resolve({
+        value: data.value,
+        argumentsAfter: data.argumentsAfter,
+        limited: data.limited,
+      });
     };
-    if (signal.aborted) {
-      cancel();
-      return;
-    }
     channel.port1.onmessageerror = () => fail("Unreadable runner message.");
     signal.addEventListener("abort", cancel, { once: true });
-    window.addEventListener("message", ready);
-    document.body.append(frame);
+    runtime.claim(send, fail);
   });
 }

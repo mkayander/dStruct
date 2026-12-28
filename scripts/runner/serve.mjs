@@ -6,7 +6,7 @@ import { runnerAssets } from "./assets.mjs";
 const address = "127.0.0.1:4174";
 const host = "http://localhost:3113";
 const { files, framePolicy } = await runnerAssets(host);
-createServer((request, response) => {
+export const server = createServer((request, response) => {
   const item = files.get(request.url);
   if (
     !item ||

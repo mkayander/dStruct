@@ -171,11 +171,17 @@ for (const language of ["JavaScript", "Python"] as const) {
           await expect(editor).toHaveValue(source);
           await expect(slider).toBeEnabled();
           await slider.press("Home");
-          const start = await page.locator("pre").first().innerText();
+          const start = await page
+            .getByRole("region", { name: "Replay" })
+            .locator("pre")
+            .first()
+            .innerText();
           await slider.press("End");
           await slider.press("Home");
           await expect(slider).toHaveValue("0");
-          await expect(page.locator("pre").first()).toHaveText(start);
+          await expect(
+            page.getByRole("region", { name: "Replay" }).locator("pre").first(),
+          ).toHaveText(start);
           await expect(
             page.locator('iframe[title="Isolated execution"]'),
           ).toHaveCount(0);

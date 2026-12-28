@@ -7,14 +7,14 @@ import type { Job, Observation } from "../protocol";
 const runner = "http://127.0.0.1:4174";
 const job: Job = {
   id: "0891f829-e816-44a8-a20a-2de37d75c642",
-  version: 1,
+  version: 2,
   language: "javascript",
   code: "function total() { return 12 }",
   entry: "total",
   input: "[]",
   stdin: "",
 };
-const header = { id: job.id, version: 1 };
+const header = { id: job.id, version: 2 };
 const observation: Observation = {
   line: 1,
   scope: "total",
@@ -22,8 +22,14 @@ const observation: Observation = {
   value: "12",
 };
 const batch = { ...header, type: "batch", start: 0, events: [observation] };
-const done = { ...header, type: "done", value: "12", limited: false };
-const ready = { type: "ready", version: 1 };
+const done = {
+  ...header,
+  type: "done",
+  value: "12",
+  argumentsAfter: "[]",
+  limited: false,
+};
+const ready = { type: "ready", version: 2, language: "javascript" };
 
 // Exercise the real frame, origin checks, schema and deadlines. Deliver port
 // replies synchronously so even a 256-observation trace needs no real timers.
@@ -87,7 +93,11 @@ it("hands source to the expected window and origin once, then forwards ordered b
   run.deliver(batch);
   run.deliver({ ...batch, start: 1 });
   run.deliver(done);
-  await expect(run.result).resolves.toEqual({ value: "12", limited: false });
+  await expect(run.result).resolves.toEqual({
+    value: "12",
+    argumentsAfter: "[]",
+    limited: false,
+  });
   expect(run.output).toHaveBeenCalledTimes(2);
   expect(run.output).toHaveBeenCalledWith([observation]);
   expect(run.frame.isConnected).toBe(false);
@@ -98,7 +108,7 @@ it("hands source to the expected window and origin once, then forwards ordered b
 
 it.each([
   ["a reply for a different run", { ...done, id: crypto.randomUUID() }],
-  ["an unknown version", { ...done, version: 2 }],
+  ["an unknown version", { ...done, version: 3 }],
   ["unexpected fields", { ...batch, source: "untrusted" }],
   ["an empty batch", { ...batch, events: [] }],
   ["an oversized batch", { ...batch, events: Array(5).fill(observation) }],
@@ -170,4 +180,23 @@ it("cancels a transferred job and disarms the deadline immediately", async () =>
   expect(run.frame.isConnected).toBe(false);
   vi.advanceTimersByTime(30000);
   expect(run.local.close).toHaveBeenCalledOnce();
+});
+
+it("refuses a different interpreter before transferring any source", async () => {
+  const run = start();
+  run.handshake({ ...ready, language: "python" });
+  await expect(run.result).rejects.toThrow("Incompatible");
+  expect(run.send).not.toHaveBeenCalled();
+});
+it("starts a separate execution watchdog after a slow boot", async () => {
+  const run = start();
+  vi.advanceTimersByTime(28000);
+  run.handshake();
+  vi.advanceTimersByTime(5999);
+  expect(run.frame.isConnected).toBe(true);
+  vi.advanceTimersByTime(1);
+  await expect(run.result).rejects.toThrow("timed out");
+  run.deliver(batch);
+  expect(run.output).not.toHaveBeenCalled();
+  expect(run.frame.isConnected).toBe(false);
 });

@@ -27,7 +27,9 @@ for (const name of ["JavaScript", "Python"]) {
       );
       await expect(page.locator("section canvas")).toBeVisible();
       await page.getByRole("button", { name: "Next" }).click();
-      await expect(page.locator("pre").first()).toContainText("Line");
+      await expect(
+        page.getByRole("region", { name: "Replay" }).locator("pre").first(),
+      ).toContainText("Line");
       await page.getByRole("button", { name: "3D" }).click();
       await expect(page.locator("section canvas")).toHaveCount(0);
       await page.getByLabel("Arguments").fill("bad");
@@ -116,4 +118,123 @@ test("failed Python bootstrap preserves the draft and a retry starts cleanly", a
   await expect(result).toHaveText("Result · 42", { timeout: 30000 });
   await expect(frame).toHaveCount(0);
   await expect(page.getByRole("slider", { name: "Step" })).toBeEnabled();
+});
+
+test("preparation never runs the draft and a warm VM is used exactly once", async ({
+  page,
+}) => {
+  const frame = page.locator('iframe[title="Isolated execution"]');
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await page
+    .getByLabel("Source code")
+    .fill(
+      "function sort(xs){ globalThis.marker=1; xs.reverse(); return xs.length }",
+    );
+  await page.getByText("Inputs, limits and runtime").click();
+  await page.getByRole("button", { name: "Prepare next run" }).click();
+  await expect(page.getByText("Ready", { exact: true })).toBeVisible({
+    timeout: 15000,
+  });
+  await expect(page.locator("output")).toBeEmpty();
+  await expect(frame).toHaveCount(1);
+  await page.getByRole("button", { name: "Record steps" }).click();
+  await run.click();
+  await expect(page.locator("output")).toHaveText("Result · 5");
+  await expect(frame).toHaveCount(0);
+  await expect(page.getByLabel("Step", { exact: true })).toBeDisabled();
+  await page.getByText("Arguments after execution").click();
+  await expect(
+    page.getByText("[[4, 1, 8, 2, 5]]", { exact: true }),
+  ).toBeVisible();
+  await page
+    .getByLabel("Source code")
+    .fill(
+      "function sort(){ return [typeof marker,typeof fetch,typeof indexedDB,typeof caches,typeof postMessage,typeof Worker,typeof WebAssembly].every(value=>value==='undefined') }",
+    );
+  await run.click();
+  await expect(page.locator("output")).toHaveText("Result · true");
+});
+
+for (const name of ["JavaScript", "Python"]) {
+  const js = name === "JavaScript";
+  test(
+    name +
+      " stops active work, enforces deadlines, reports errors and recovers",
+    async ({ page }) => {
+      test.setTimeout(120000);
+      const run = page.getByRole("button", { name: "Run", exact: true });
+      const result = page.locator("output");
+      const draft = page.getByLabel("Source code");
+      const frame = page.locator('iframe[title="Isolated execution"]');
+      await page.getByRole("button", { name, exact: true }).click();
+      await page.getByLabel("Entry point").fill("");
+      const loop = js ? "while(true){let value=1}" : "while True:\n    value=1";
+      await draft.fill(loop);
+      await run.click();
+      await expect(page.getByRole("slider", { name: "Step" })).toBeEnabled({
+        timeout: 30000,
+      });
+      await page.getByRole("button", { name: "Stop", exact: true }).click();
+      await expect(result).toHaveText("Stopped");
+      await expect(frame).toHaveCount(0);
+      await expect(draft).toHaveValue(loop);
+      await run.click();
+      await expect(result).toHaveText(/timed out|interrupted|budget/i, {
+        timeout: 35000,
+      });
+      await expect(frame).toHaveCount(0);
+      for (const source of [
+        js ? "function bad(" : "def bad(",
+        js
+          ? "function recur(){return recur()} recur()"
+          : "def recur():\n    recur()\nrecur()",
+      ]) {
+        await draft.fill(source);
+        await run.click();
+        await expect(run).toBeVisible({ timeout: 35000 });
+        await expect(result).not.toBeEmpty();
+        await expect(result).not.toContainText("Result ·");
+        await expect(frame).toHaveCount(0);
+      }
+      await draft.fill(
+        js
+          ? "function total(xs){return xs[0]+xs[1]}"
+          : "def total(xs):\n    return xs[0]+xs[1]",
+      );
+      await page.getByLabel("Entry point").fill("total");
+      await run.click();
+      await expect(result).toHaveText("Result · 7", { timeout: 35000 });
+      await expect(frame).toHaveCount(0);
+    },
+  );
+}
+
+test("code, inputs and results stay in the browser", async ({ page }) => {
+  const leaks: string[] = [];
+  const files: string[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (
+      /guestMarker|privateArgument|localResult/.test(
+        url.href + (request.postData() ?? ""),
+      )
+    )
+      leaks.push("submission in request");
+    if (url.origin === "http://127.0.0.1:4174") {
+      if (request.method() !== "GET" || url.search || request.postData())
+        leaks.push("unexpected runner request");
+      files.push(url.pathname);
+    }
+  });
+  await page
+    .getByLabel("Source code")
+    .fill('function guestMarker(value){return value+"localResult"}');
+  await page.getByLabel("Entry point").fill("guestMarker");
+  await page.getByLabel("Arguments").fill('["privateArgument"]');
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.locator("output")).toHaveText(
+    "Result · privateArgumentlocalResult",
+  );
+  expect(leaks).toEqual([]);
+  expect(files.sort()).toEqual(["/", "/frame.js", "/javascript.js"]);
 });

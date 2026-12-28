@@ -1,228 +1,100 @@
-import { parse } from "@babel/parser";
-import type { Node, Statement } from "@babel/types";
+import variant from "@jitl/quickjs-singlefile-cjs-release-sync";
+import {
+  newQuickJSWASMModuleFromVariant,
+  type QuickJSWASMModule,
+} from "quickjs-emscripten-core";
+import { z } from "zod";
 
-import { channel, type Start } from "./channel";
+import { eventSchema, type Job } from "../../src/features/sandbox/protocol";
+import { channel, listen } from "./channel";
+import { instrument } from "./instrument";
 
-// Insert observations only at statement-list boundaries. No rewriting expressions,
-// evaluating getters or wrapping original statements in a new lexical scope.
-function instrument(code: string, entry: string, hook: string) {
-  const ast = parse(code, {
-    sourceType: "script",
-    allowReturnOutsideFunction: true,
-  });
-  const changes: { at: number; text: string }[] = [];
-  const names = new Set<string>();
-  const top = ast.program.body;
-  for (const node of top) {
-    if (node.type === "FunctionDeclaration" && node.id) names.add(node.id.name);
-    if (node.type === "VariableDeclaration")
-      for (const item of node.declarations) {
-        if (
-          item.id.type === "Identifier" &&
-          (item.init?.type === "ArrowFunctionExpression" ||
-            item.init?.type === "FunctionExpression")
-        )
-          names.add(item.id.name);
-      }
-  }
-  const returned = top.some((node) => node.type === "ReturnStatement");
-  if (entry && !names.has(entry))
-    throw Error(
-      "Choose a top-level function or leave the entry blank for a script.",
-    );
-  function walk(node: Node, scope: string, params: string[]) {
-    if (
-      node.type === "FunctionDeclaration" ||
-      node.type === "FunctionExpression" ||
-      node.type === "ArrowFunctionExpression"
-    ) {
-      const title =
-        node.type === "ArrowFunctionExpression"
-          ? "arrow"
-          : (node.id?.name ?? "function");
-      walk(
-        node.body,
-        title,
-        node.params.flatMap((item) =>
-          item.type === "Identifier" ? [item.name] : [],
-        ),
-      );
-      return;
-    }
-    if (node.type === "Program" || node.type === "BlockStatement") {
-      const locals = new Set(params);
-      for (const statement of node.body as Statement[]) {
-        if (statement.type === "FunctionDeclaration") {
-          walk(statement, scope, []);
-          continue;
-        }
-        const line = statement.loc?.start.line ?? 0;
-        const bindings = Array.from(locals)
-          .slice(0, 16)
-          .map((name) => JSON.stringify(name) + ":()=>" + name)
-          .join(",");
-        changes.push({
-          at: statement.start!,
-          text:
-            ";" +
-            hook +
-            "(" +
-            line +
-            "," +
-            JSON.stringify(scope) +
-            ",{" +
-            bindings +
-            "});",
-        });
-        walk(statement, scope, Array.from(locals));
-        if (statement.type === "VariableDeclaration")
-          for (const item of statement.declarations)
-            if (item.id.type === "Identifier") locals.add(item.id.name);
-      }
-      return;
-    }
-    for (const child of Object.values(node)) {
-      for (const part of Array.isArray(child) ? child : [child]) {
-        if (
-          part &&
-          typeof part === "object" &&
-          typeof part.type === "string" &&
-          typeof part.start === "number"
-        )
-          walk(part as Node, scope, params);
-      }
-    }
-  }
-  walk(ast.program, "script", []);
-  let result = code;
-  for (const change of changes.sort((left, right) => right.at - left.at)) {
-    result = result.slice(0, change.at) + change.text + result.slice(change.at);
-  }
-  return {
-    source: result + (entry ? "\nreturn " + entry + ";" : ""),
-    invoke: !!entry || returned,
-  };
-}
+declare const __GUEST__: string;
+const outcome = z.union([
+  z.strictObject({
+    value: z.string().max(4096),
+    argumentsAfter: z.string().max(4096),
+  }),
+  z.strictObject({ error: z.string().max(1000) }),
+]);
 
-function encoder() {
-  const ids = new WeakMap<object, number>();
-  let nextId = 0;
-  return function encode(value: unknown) {
-    const seen = new Set<object>();
-    let budget = 64;
-    function visit(item: unknown, depth: number): unknown {
-      if (--budget < 0 || depth > 5) return { $cut: true };
-      if (typeof item === "string") return item.slice(0, 180);
-      if (
-        item === null ||
-        typeof item === "boolean" ||
-        (typeof item === "number" && Number.isFinite(item))
-      )
-        return item;
-      if (typeof item !== "object")
-        return {
-          $type: typeof item,
-          value:
-            typeof item === "function"
-              ? "function"
-              : String(item).slice(0, 100),
-        };
-      if (!ids.has(item)) ids.set(item, ++nextId);
-      const id = ids.get(item);
-      if (seen.has(item)) return { $ref: id };
-      seen.add(item);
-      const fields: Record<string, unknown> = Object.create(null);
-      if (item instanceof Map || item instanceof Set) {
-        let index = 0;
-        for (const entry of item) {
-          if (index >= 16 || budget < 1) break;
-          fields[index++] = visit(entry, depth + 1);
-        }
-        return {
-          $id: id,
-          kind: item instanceof Map ? "map" : "set",
-          fields,
-          more: item.size > index,
-        };
-      }
-      let count = 0;
-      for (const key in item) {
-        if (!Object.hasOwn(item, key)) continue;
-        if (++count > 16 || budget < 1) break;
-        const desc = Object.getOwnPropertyDescriptor(item, key);
-        fields[key.slice(0, 80)] =
-          desc && "value" in desc
-            ? visit(desc.value, depth + 1)
-            : { $accessor: true };
-      }
-      return {
-        $id: id,
-        kind: Array.isArray(item) ? "array" : "object",
-        fields,
-        more:
-          count > 16 ||
-          budget < 1 ||
-          (Array.isArray(item) && item.length !== count),
-      };
-    }
-    const text = JSON.stringify(visit(value, 0));
-    return text.length > 1999 ? '{"$cut":true}' : text;
-  };
-}
-
-globalThis.onmessage = async ({ data: { request } }: MessageEvent<Start>) => {
-  const output = channel(request);
+function execute(engine: QuickJSWASMModule, job: Job) {
+  const output = channel(job);
+  const hook = "__observe" + job.id.replaceAll("-", "");
+  const trace = job.trace !== false;
+  const compiled = instrument(job.code, job.entry, hook, trace);
+  const vm = engine.newContext();
   try {
-    const args: unknown = JSON.parse(request.input);
-    if (!Array.isArray(args)) throw Error("Arguments must be a JSON array.");
-    const hook = "__observe" + request.id.replaceAll("-", "");
-    const { source, invoke } = instrument(request.code, request.entry, hook);
-    const encode = encoder();
-    function observe(
-      line: number,
-      scope: string,
-      bindings: Record<string, () => unknown>,
-    ) {
-      if (output.full) return;
-      const values: Record<string, unknown> = Object.create(null);
-      for (const [name, get] of Object.entries(bindings)) {
-        try {
-          values[name] = get();
-        } catch {
-          continue;
-        }
-      }
-      output.record({ kind: "line", line, scope, value: encode(values) });
-    }
-    const lines = request.stdin.split("\n");
-    const log = (...values: unknown[]) => {
-      if (!output.full)
-        output.record({
-          kind: "output",
-          line: 0,
-          scope: "console",
-          value: encode(values),
-        });
-    };
-    const compile = new Function(hook, "console", "readLine", source);
-    const fn = compile(
-      observe,
-      { log, warn: log, error: log },
-      () => lines.shift() ?? "",
-    );
-    if (request.entry && typeof fn !== "function")
-      throw Error("Expected an entry function.");
-    const result =
-      invoke && typeof fn === "function" ? await fn(...args) : await fn;
-    const value = encode(result);
-    output.record({
-      kind: "return",
-      line: 0,
-      scope: request.entry || "script",
-      value,
+    const deadline = performance.now() + 4900;
+    vm.runtime.setMemoryLimit(32 * 1024 * 1024);
+    vm.runtime.setMaxStackSize(512 * 1024);
+    vm.runtime.setInterruptHandler(() => performance.now() >= deadline);
+    // The guest can only emit bounded strings. Never convert a guest object
+    // to a host object or pass a browser reference into the VM.
+    const emit = vm.newFunction("emit", (value) => {
+      if (!trace || output.full || !value || vm.typeof(value) !== "string")
+        return vm.false;
+      const text = vm.getString(value);
+      if (text.length > 14000) return vm.false;
+      const event = eventSchema.safeParse(JSON.parse(text));
+      if (!event.success) return vm.false;
+      output.record(event.data);
+      return vm.true;
     });
-    output.done(value);
-  } catch (error) {
-    output.fail(error);
+    vm.setProp(vm.global, "emit", emit);
+    emit.dispose();
+    const plan = vm.newString(
+      JSON.stringify({
+        ...compiled,
+        hook,
+        input: job.input,
+        entry: job.entry,
+        stdin: job.stdin,
+        trace,
+      }),
+    );
+    vm.setProp(vm.global, "plan", plan);
+    plan.dispose();
+    const result = vm.evalCode(
+      __GUEST__ +
+        "\n((config,send)=>{delete globalThis.emit;delete globalThis.plan;return guest.run(JSON.parse(config),send)})(plan,emit)",
+      "guest.js",
+    );
+    if (result.error) {
+      result.error.dispose();
+      throw Error("JavaScript exceeded its time, memory or stack budget.");
+    }
+    const promise = result.value;
+    try {
+      const jobs = vm.runtime.executePendingJobs();
+      if (jobs.error) {
+        jobs.error.dispose();
+        throw Error("JavaScript exceeded its execution budget.");
+      }
+      const state = vm.getPromiseState(promise);
+      if (state.type === "pending")
+        throw Error("Promise did not settle. External events are unavailable.");
+      if (state.type === "rejected") {
+        state.error.dispose();
+        throw Error("JavaScript failed or exceeded its execution budget.");
+      }
+      try {
+        if (vm.typeof(state.value) !== "string") throw Error("Missing result");
+        const parsed = outcome.parse(JSON.parse(vm.getString(state.value)));
+        if ("error" in parsed) output.fail(parsed.error);
+        else output.done(parsed.value, parsed.argumentsAfter);
+      } finally {
+        state.value.dispose();
+      }
+    } finally {
+      promise.dispose();
+    }
+  } finally {
+    vm.dispose();
   }
-};
+}
+
+listen(async () => {
+  const engine = await newQuickJSWASMModuleFromVariant(variant);
+  return (job) => execute(engine, job);
+});

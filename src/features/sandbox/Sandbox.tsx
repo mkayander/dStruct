@@ -5,7 +5,7 @@ import { Surface } from "#/features/studio/LiveStructure";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
-import { execute } from "./client";
+import { execute, prepare } from "./client";
 import { choices, mapGraph, type Mapping } from "./mapping";
 import type { Job, Observation } from "./protocol";
 import styles from "./sandbox.module.css";
@@ -45,9 +45,30 @@ const initial = {
 };
 
 type Language = Job["language"];
-export function Sandbox() {
+type Release = { languages: Language[]; tracing: boolean; graphics: boolean };
+const lab: Release = {
+  languages: ["javascript", "python"],
+  tracing: true,
+  graphics: true,
+};
+export function Sandbox({ release = lab }: { release?: Release }) {
+  const [record, setRecord] = useState(release.tracing);
+  const [started, setStarted] = useState(false);
+  const [after, setAfter] = useState("");
+  const [preparation, setPreparation] = useState("");
+  const prepared = useRef<ReturnType<typeof prepare> | null>(null);
+  function discard() {
+    prepared.current?.close();
+    prepared.current = null;
+    setPreparation("");
+  }
+  function warm() {
+    discard();
+    setPreparation("Preparing…");
+    prepared.current = prepare(language, setPreparation);
+  }
   const [drafts, setDrafts] = useState(initial);
-  const [language, setLanguage] = useState<Language>("javascript");
+  const [language, setLanguage] = useState<Language>(release.languages[0]!);
   const [frames, setFrames] = useState<Observation[]>([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -55,8 +76,8 @@ export function Sandbox() {
   const [message, setMessage] = useState("");
   const [watch, setWatch] = useState<{ name: string; scope: string }>();
   const [mapping, setMapping] = useState<Mapping>();
-  const [flat, setFlat] = useState(false);
-  const fallback = useCallback(() => setFlat(true), []);
+  const [flat, setFlat] = useState(!release.graphics);
+  const fallback = useCallback(() => setFlat(true), [setFlat]);
   const runRef = useRef<AbortController | null>(null);
   const draft = drafts[language];
   const frame = frames[index];
@@ -106,6 +127,7 @@ export function Sandbox() {
   // Dispose the cross-origin frame even when navigating during a run.
   useEffect(
     () => () => {
+      prepared.current?.close();
       runRef.current?.abort();
     },
     [],
@@ -129,6 +151,8 @@ export function Sandbox() {
     setBusy(false);
     seek(0);
     setMessage("");
+    setAfter("");
+    setStarted(false);
     setFrames([]);
     pin();
   }
@@ -148,17 +172,38 @@ export function Sandbox() {
     runRef.current = controller;
     setBusy(true);
     const steps: Observation[] = [];
+    const runtime = prepared.current;
+    setPreparation("");
+    let paint = 0;
+    function publish() {
+      paint = 0;
+      if (!controller.signal.aborted) setFrames([...steps]);
+    }
     try {
       const result = await execute(
-        { ...draft, language, id: crypto.randomUUID(), version: 1 },
+        {
+          ...draft,
+          language,
+          id: crypto.randomUUID(),
+          version: 2,
+          trace: record,
+        },
         controller.signal,
         (batch) => {
           if (controller.signal.aborted) return;
+          const first = !steps.length;
           steps.push(...batch);
-          setFrames([...steps]);
+          if (first) publish();
+          else if (!paint) paint = requestAnimationFrame(publish);
+        },
+        {
+          prepared: runtime ?? undefined,
+          graphics: release.graphics,
+          onStart: () => setStarted(true),
         },
       );
       if (controller.signal.aborted) return;
+      setAfter(display(unpack(result.argumentsAfter)));
       const start = steps.findIndex((item) =>
         inspect(item.value).some(
           (local) => visual(local.value) || choices(local.value),
@@ -166,7 +211,9 @@ export function Sandbox() {
       );
       setIndex(Math.max(0, start));
       setMessage(
-        (result.limited ? "First 256 observations only. " : "") +
+        (result.limited
+          ? "First " + steps.length + " observations only. "
+          : "") +
           "Result · " +
           display(unpack(result.value)),
       );
@@ -178,6 +225,12 @@ export function Sandbox() {
             : "Check the entry name and input sizes.",
         );
     } finally {
+      if (paint) {
+        cancelAnimationFrame(paint);
+        publish();
+      }
+      runtime?.close();
+      if (prepared.current === runtime) prepared.current = null;
       if (!controller.signal.aborted) {
         runRef.current = null;
         setBusy(false);
@@ -187,23 +240,27 @@ export function Sandbox() {
   return (
     <main className={ui.theme + " " + styles.shell}>
       <header>
-        <span className={ui.label}>dStruct / Local sandbox</span>
+        <span className={ui.label}>
+          dStruct / {release === lab ? "Local sandbox" : "Code sandbox"}
+        </span>
         <h1>Trace your code</h1>
         <p>
-          Run the sort or paste a function. Change its inputs, step through each
-          line and watch the values move.
+          Run the sort or paste a function. Match the entry point to its name
+          and pass one JSON array of arguments.
+          {record && " Step through recorded lines to watch values change."}
         </p>
       </header>
       <div className={styles.grid}>
         <section>
           <div className={styles.row}>
-            {(["javascript", "python"] as const).map((key) => (
+            {release.languages.map((key) => (
               <Control
                 key={key}
                 aria-pressed={language === key}
                 onClick={() => {
                   if (key !== language) {
                     clear();
+                    discard();
                     setLanguage(key);
                   }
                 }}
@@ -244,7 +301,19 @@ export function Sandbox() {
             </label>
           </div>
           <details>
-            <summary>Standard input and script mode</summary>
+            <summary>Inputs, limits and runtime</summary>
+            <p>
+              Each run uses a fresh interpreter on this device. Preparation
+              downloads the runtime without sending your code. Execution has a
+              five-second limit. Recording keeps up to 256 observations and
+              bounded previews. Avoid secrets.
+            </p>
+            <div className={styles.row}>
+              <Control disabled={busy} onClick={warm}>
+                Prepare next run
+              </Control>
+              {preparation && <span aria-live="polite">{preparation}</span>}
+            </div>
             <p>
               Leave the entry blank for a script.{" "}
               {language === "python"
@@ -260,6 +329,18 @@ export function Sandbox() {
             />
           </details>
           <div className={styles.row}>
+            {release.tracing && (
+              <Control
+                disabled={busy}
+                aria-pressed={record}
+                onClick={() => {
+                  clear();
+                  setRecord(!record);
+                }}
+              >
+                Record steps
+              </Control>
+            )}
             {busy ? (
               <Control
                 onClick={() => {
@@ -280,14 +361,21 @@ export function Sandbox() {
               </Control>
             )}
             <output>{busy ? "Running…" : message}</output>
+            {busy && !started && <span>Starting interpreter…</span>}
           </div>
+          {after && (
+            <details>
+              <summary>Arguments after execution</summary>
+              <code>{after}</code>
+            </details>
+          )}
         </section>
         <section aria-label="Replay">
           <div className={styles.row}>
             <span className={ui.label}>
               {frame ? frame.scope + " · " + frame.kind : "Ready to run"}
             </span>
-            {snapshot && (
+            {snapshot && release.graphics && (
               <Control aria-pressed={!flat} onClick={() => setFlat(!flat)}>
                 3D
               </Control>
@@ -305,7 +393,9 @@ export function Sandbox() {
                       ? selected.text
                       : frame
                         ? "No visible locals at this step"
-                        : "Your replay will appear here"))}
+                        : record
+                          ? "Your replay will appear here"
+                          : "Recording is off"))}
               </strong>
             )}
             {selected && snapshot && !flat && (
