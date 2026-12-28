@@ -9,6 +9,7 @@ import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
+import { useHomeStage } from "./HomeStage";
 import { type Scene, scenes, studioHref } from "./manifest";
 import { recording } from "./recording";
 import type { Stage, StageState } from "./scene/runtime";
@@ -96,6 +97,8 @@ export function Player({
   const trace = useMemo(() => recording(scene), [scene]);
   const mount = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
+  const showingGraph = useHomeStage()?.graph ?? false;
+  const resume = useRef<number | null>(null);
   const [status, setStatus] = useState<StageState>({
     step: initial,
     playing: false,
@@ -116,6 +119,7 @@ export function Player({
   useEffect(() => {
     const host = mount.current;
     if (
+      showingGraph ||
       !host ||
       typeof IntersectionObserver === "undefined" ||
       process.env.NEXT_PUBLIC_DSTRUCT_RENDERER === "poster"
@@ -128,10 +132,17 @@ export function Player({
       void import("./scene/runtime")
         .then(({ mountStage }) => {
           if (cancelled) return;
-          stage.current = mountStage(host, trace, initial, intro, (state) => {
-            setStatus(state);
-            onStep?.(state.step);
-          });
+          stage.current = mountStage(
+            host,
+            trace,
+            resume.current ?? initial,
+            intro && resume.current === null,
+            (state) => {
+              resume.current = state.step;
+              setStatus(state);
+              onStep?.(state.step);
+            },
+          );
           setReady(true);
         })
         .catch(() => {
@@ -148,7 +159,7 @@ export function Player({
       stage.current?.dispose();
       stage.current = null;
     };
-  }, [trace, initial, intro, onStep]);
+  }, [trace, initial, intro, onStep, showingGraph]);
   // Scroll only the snippet, keeping page scroll and keyboard focus unchanged.
   useEffect(() => {
     const line = codeLine.current;
