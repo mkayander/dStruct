@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { lessonSlug } from "#/features/studio/lesson";
 import { scenes, studioHref } from "#/features/studio/manifest";
 import { practice, practiceHref } from "#/features/studio/practice";
 import { RouteStory } from "#/features/studio/RouteStory";
@@ -88,6 +89,18 @@ export function Home({
               {LL.HOME_DEMO_TRIE()} ↗
             </Link>
           </div>
+          <Link
+            className={styles.lesson}
+            prefetch={false}
+            href={
+              localePathForPage(
+                locale,
+                "/playground/" + lessonSlug + "/case-1/solution-1",
+              ) + "?view=code&demo=debug"
+            }
+          >
+            {LL.LESSON_CTA()} →
+          </Link>
           <details className={styles.practice}>
             <summary>{LL.STUDIO_PRACTICE()}</summary>
             {practice.map(({ title, slug }) => (

@@ -137,3 +137,9 @@
   margin: 0 24px 12px 0;
   padding: 8px 0;
 }
+.lesson {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-bottom: 12px;
+}
