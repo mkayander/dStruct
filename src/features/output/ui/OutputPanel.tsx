@@ -19,6 +19,7 @@ import {
   selectConsoleLogs,
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
+import { matchesExpectedTree } from "#/features/codeRunner/lib/checkResult";
 import { useI18nContext } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
@@ -166,6 +167,10 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   const isReady = useAppSelector(selectCallstackIsReady);
   const runtime = useAppSelector(selectCallstackRuntime);
   const result = useAppSelector(selectCallstackResult);
+  const expected = useAppSelector((state) => state.callstack.expected);
+  const benchmark = useAppSelector((state) => state.callstack.benchmarkResults);
+  const checked = expected !== undefined && !benchmark;
+  const matches = checked && matchesExpectedTree(String(result), expected);
   const error = useAppSelector(selectCallstackError);
 
   const tabBar = (
@@ -247,10 +252,20 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
                   <Typography
                     variant="h5"
                     sx={{
-                      color: "success.main",
+                      color: checked
+                        ? matches
+                          ? "success.main"
+                          : "warning.main"
+                        : "text.primary",
                     }}
                   >
-                    {LL.SUCCESS()}
+                    {benchmark
+                      ? LL.TIMING_ONLY()
+                      : !checked
+                        ? LL.RAN_UNCHECKED()
+                        : matches
+                          ? LL.RESULT_MATCH()
+                          : LL.RESULT_DIFF()}
                   </Typography>
                   {typeof runtime === "number" && (
                     <Typography
@@ -264,6 +279,11 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
                     </Typography>
                   )}
                 </Stack>
+                {checked && !matches && (
+                  <Typography component="div" color="warning.main">
+                    {LL.EXPECTED_RESULT()} <code>{expected}</code>
+                  </Typography>
+                )}
                 <ConsoleOutput />
                 <ResultData result={result} />
               </Stack>

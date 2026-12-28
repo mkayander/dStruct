@@ -28,6 +28,7 @@ export const useJSCodeRunner = () => {
         code: codeInput,
         input: params.input,
         count: params.count,
+        structures: params.structures,
       };
 
       const result = onProgress

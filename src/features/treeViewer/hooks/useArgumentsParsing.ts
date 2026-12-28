@@ -419,14 +419,21 @@ export const useArgumentsParsing = () => {
         treeNodeSlice.actions.clear({ name: arg.name, data: undefined }),
       );
     }
-    return parseBinaryTrees(
-      pending.map((arg) => arg.input),
-      (results) => {
-        pending.forEach((arg, index) =>
-          installTree(arg, results[index], dispatch),
-        );
-      },
-    );
+    // Coalesce same-turn edits and Strict Mode remounts before starting a worker.
+    const controller = new AbortController();
+    queueMicrotask(() => {
+      if (controller.signal.aborted) return;
+      const cancel = parseBinaryTrees(
+        pending.map((arg) => arg.input),
+        (results) => {
+          pending.forEach((arg, index) =>
+            installTree(arg, results[index], dispatch),
+          );
+        },
+      );
+      controller.signal.addEventListener("abort", cancel, { once: true });
+    });
+    return () => controller.abort();
   }, [args, argsInfo, dispatch, projectId, caseId]);
 
   // Keep the remaining structures in sync and reset playback on actual argument edits.

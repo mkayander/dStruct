@@ -888,6 +888,26 @@ type RootTranslation = {
 	 */
 	SUBMIT: string
 	/**
+	 * R​a​n​ ​·​ ​u​n​c​h​e​c​k​e​d
+	 */
+	RAN_UNCHECKED: string
+	/**
+	 * B​e​n​c​h​m​a​r​k​ ​·​ ​t​i​m​i​n​g​ ​o​n​l​y
+	 */
+	TIMING_ONLY: string
+	/**
+	 * M​a​t​c​h​e​s​ ​t​h​i​s​ ​c​a​s​e
+	 */
+	RESULT_MATCH: string
+	/**
+	 * D​i​f​f​e​r​s​ ​o​n​ ​t​h​i​s​ ​c​a​s​e
+	 */
+	RESULT_DIFF: string
+	/**
+	 * E​x​p​e​c​t​e​d
+	 */
+	EXPECTED_RESULT: string
+	/**
 	 * S​u​c​c​e​s​s
 	 */
 	SUCCESS: string
@@ -2179,6 +2199,26 @@ export type TranslationFunctions = {
 	 * Submit
 	 */
 	SUBMIT: () => LocalizedString
+	/**
+	 * Ran · unchecked
+	 */
+	RAN_UNCHECKED: () => LocalizedString
+	/**
+	 * Benchmark · timing only
+	 */
+	TIMING_ONLY: () => LocalizedString
+	/**
+	 * Matches this case
+	 */
+	RESULT_MATCH: () => LocalizedString
+	/**
+	 * Differs on this case
+	 */
+	RESULT_DIFF: () => LocalizedString
+	/**
+	 * Expected
+	 */
+	EXPECTED_RESULT: () => LocalizedString
 	/**
 	 * Success
 	 */
