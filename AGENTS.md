@@ -24,7 +24,9 @@ Cursor rules to apply (see each file for full wording):
 
 **Project rules:** See **`.cursorrules`** for stack, architecture, tRPC/Redux boundaries, styling (CSS Modules for new UI, MUI + Emotion for existing components, no Tailwind), testing conventions, and feature workflow. **`.cursor/rules/*.mdc`** adds always-on style rules (React hook imports, type imports, `useEffect` comments).
 
-### Instant Navigations (Next.js 16.3)
+For new interface work, follow the [Studio UI decision](vibe-docs/Studio-UI.md) and [#72](https://github.com/mkayander/dStruct/issues/72). The Next.js guidance above remains authoritative for the installed version.
+
+### Instant Navigations (Next.js 16.4)
 
 dStruct is **100% App Router** (`src/app/`). **`cacheComponents` + `partialPrefetching`** are enabled. Legacy `/internal-marketing/*` and `/en/*` URLs **308 redirect** to public App routes (L3b).
 

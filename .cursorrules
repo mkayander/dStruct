@@ -73,7 +73,7 @@ Store in Redux only **derived UI** or **IDs/selections** that queries should not
 
 ## Styling
 
-1. For new Home, Studio and redesigned Playground surfaces use semantic HTML and static CSS Modules. Share custom properties and controls from src/shared/ui/studio. Use logical properties, visible focus, reduced motion and keyboard support. Keep the static shell server-renderable.
+1. For new Home, Studio and redesigned Playground surfaces use semantic HTML and static CSS Modules. Use the roles in src/shared/design-system/tokens and controls in src/shared/ui/studio. See vibe-docs/Studio-UI.md and #72. Use logical properties, visible focus, reduced motion and keyboard support. Keep the static shell server-renderable.
 2. Keep existing MUI and Emotion components in place until their feature is redesigned. Isolate interop in the legacy component. Do not import MUI, Emotion, global feature barrels or editors into Studio primitives.
 3. Lazy-load Three.js inside the interactive stage. Keep the animation clock and dynamic geometry outside React and Redux. Update React on operation changes only.
 4. Use **clsx** for conditional class names.

@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
+import { spectrumStops, tokens } from "#/shared/design-system/tokens/tokens";
+
 import { createCanvasArt } from "./canvas.js";
 import { clamp, mix, PI, randgen, TAU } from "./math.js";
 
@@ -15,20 +17,13 @@ export const ramp = (values, time) => {
     k = Math.min(values.length - 2, Math.floor(first));
   return blend(values[k], values[k + 1], first - k);
 };
-export const pearl = rgb("fff1b1"),
-  hot = rgb("ff9846"),
-  aqua = rgb("42ffdf"),
-  blue = rgb("77caff"),
-  violet = rgb("bd91ff");
-const cold = [
-  "00b9ab",
-  "15fcd2",
-  "26dcff",
-  "358cff",
-  "6b64ff",
-  "ad59ff",
-  "ed7cff",
-].map(rgb);
+// The shader and Canvas paths both consume normalized sRGB components.
+export const pearl = rgb(tokens.path),
+  hot = rgb(tokens.change),
+  aqua = rgb(tokens.frontier),
+  blue = rgb(tokens["depth-near"]),
+  violet = rgb(tokens["depth-far"]);
+const cold = spectrumStops.map(rgb);
 export const spectrum = (time) => ramp(cold, time);
 const sourceVS = `
 attribute vec3 tone;

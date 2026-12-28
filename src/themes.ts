@@ -4,6 +4,7 @@ import type { PaletteColor } from "@mui/material";
 import { alpha, createTheme } from "@mui/material/styles";
 
 import type { Difficulty } from "#/graphql/generated";
+import { tokens } from "#/shared/design-system/tokens/tokens";
 import {
   appFontStackDisplay,
   appFontStackSans,
@@ -83,13 +84,13 @@ export const createCustomTheme = (deviceType: SsrDeviceType = "desktop") => {
         main: obsidianTokens.accent,
       },
       success: {
-        main: obsidianTokens.success,
+        main: tokens.positive,
       },
       warning: {
-        main: obsidianTokens.warning,
+        main: tokens.warning,
       },
       error: {
-        main: obsidianTokens.error,
+        main: tokens.negative,
       },
       background: {
         default: obsidianTokens.canvas,
