@@ -1,3 +1,15 @@
+# [1.399.0](https://github.com/mkayander/dStruct/compare/v1.398.1...v1.399.0) (2026-12-28)
+
+
+### Features
+
+* map recorded graphs and verify isolated workers across browsers ([fa06dfb](https://github.com/mkayander/dStruct/commit/fa06dfb2c606ede1be25242e93408ed321ae1f59))
+
+
+### Performance Improvements
+
+* isolate Home from session, editor and theme providers ([f6a3a13](https://github.com/mkayander/dStruct/commit/f6a3a1371fb6e3ec144d58f8feed4306b6fd2336))
+
 ## [1.398.1](https://github.com/mkayander/dStruct/compare/v1.398.0...v1.398.1) (2026-12-28)
 
 
