@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor";
@@ -50,9 +50,7 @@ for (const [slug, scene, entry] of [
   );
 }
 
-test("Cancel discards late results and the next edit runs in a fresh worker", async ({
-  page,
-}) => {
+async function openTreeEditor(page: Page) {
   await page.goto(
     "/playground/studio-invert-tree-v1/case-1/solution-1?view=code&demo=tree-v1&step=0",
   );
@@ -66,6 +64,13 @@ test("Cancel discards late results and the next edit runs in a fresh worker", as
     await page.keyboard.insertText(text);
   };
   const run = page.getByRole("button", { name: "Run", exact: true });
+  return { run, replace };
+}
+
+test("Cancel discards late results and the next edit runs in a fresh worker", async ({
+  page,
+}) => {
+  const { run, replace } = await openTreeEditor(page);
   await replace(
     "return function slow() { const start = performance.now(); while (performance.now() - start < 6000) {} return 99; }",
   );
@@ -78,4 +83,37 @@ test("Cancel discards late results and the next edit runs in a fresh worker", as
     page.getByText("Differs on this case", { exact: true }),
   ).toBeVisible({ timeout: 15000 });
   await expect(page.getByText("99", { exact: true })).toHaveCount(0);
+});
+
+test("a runtime failure clears the previous match and a corrected run restores playback", async ({
+  page,
+}) => {
+  const { run, replace } = await openTreeEditor(page);
+  const match = page.getByText("Matches this case", { exact: true });
+  const failure = page.getByText("Error: Missing branch", { exact: true });
+  const surface = page.locator("canvas[data-renderer]:visible");
+  await run.click();
+  await expect(match).toBeVisible({ timeout: 15000 });
+  await expect(surface).toHaveCount(1);
+
+  await replace(
+    'return function invert(root) { throw new Error("Missing branch"); }',
+  );
+  await run.click();
+  await expect(failure).toBeVisible({ timeout: 15000 });
+  await expect(match).toHaveCount(0);
+  // An exception is itself a replayable frame. Preserve the input tree for inspection.
+  await expect(surface).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Step back" })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Step forward" }),
+  ).toBeEnabled();
+
+  await replace(
+    "return function invert(root) { if (!root) return null; const left = root.left; root.left = invert(root.right); root.right = invert(left); return root; }",
+  );
+  await run.click();
+  await expect(match).toBeVisible({ timeout: 15000 });
+  await expect(failure).toHaveCount(0);
+  await expect(surface).toHaveCount(1);
 });

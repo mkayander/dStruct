@@ -83,3 +83,37 @@ test("maps custom graph fields, shows costs and undoes the view without rerunnin
   await expect(page.locator("section canvas")).toHaveCount(0);
   await expect(page.locator("output")).toHaveText("Result · 2");
 });
+
+test("failed Python bootstrap preserves the draft and a retry starts cleanly", async ({
+  page,
+}) => {
+  const source = page.getByLabel("Source code");
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  const result = page.locator("output");
+  const frame = page.locator('iframe[title="Isolated execution"]');
+  await page.getByRole("button", { name: "Python", exact: true }).click();
+  const draft = "def total(values):\n    return sum(values)";
+  await source.fill(draft);
+  await page.getByLabel("Entry point").fill("total");
+  await page.getByLabel("Arguments").fill("[[12,30]]");
+  await page.route(
+    "http://127.0.0.1:4174/**/pyodide-lock.json",
+    (route) => route.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await run.click();
+  await expect(result).toContainText("Runtime unavailable", { timeout: 15000 });
+  await expect(frame).toHaveCount(0);
+  await expect(run).toBeEnabled();
+  await expect(page.getByRole("slider", { name: "Step" })).toBeDisabled();
+  await page.getByRole("button", { name: "JavaScript", exact: true }).click();
+  await expect(source).toHaveValue(/^function sort/);
+  await page.getByRole("button", { name: "Python", exact: true }).click();
+  await expect(source).toHaveValue(draft);
+  await expect(page.getByLabel("Entry point")).toHaveValue("total");
+  await expect(page.getByLabel("Arguments")).toHaveValue("[[12,30]]");
+  await run.click();
+  await expect(result).toHaveText("Result · 42", { timeout: 30000 });
+  await expect(frame).toHaveCount(0);
+  await expect(page.getByRole("slider", { name: "Step" })).toBeEnabled();
+});

@@ -7,7 +7,10 @@ import { createCanvasArt } from "./canvas.js";
 import { clamp, mix, PI, randgen, TAU } from "./math.js";
 
 export const rgb = (value) =>
-    value.match(/../g).map((x) => parseInt(x, 16) / 255),
+    value
+      .replace(/^#/, "")
+      .match(/../g)
+      .map((pair) => parseInt(pair, 16) / 255),
   blend = (values, target, time) =>
     values.map((x, i) => mix(x, target[i], time));
 const vector = (...coordinates) => new THREE.Vector3(...coordinates);
