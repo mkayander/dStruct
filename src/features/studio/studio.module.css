@@ -146,6 +146,71 @@
   height: 100%;
   display: block;
 }
+.mount[tabindex] {
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.mount[tabindex]:active {
+  cursor: grabbing;
+}
+.mount:focus-visible {
+  outline: 2px solid var(--warm);
+  outline-offset: -3px;
+}
+.mount canvas {
+  pointer-events: none;
+}
+.frame[data-focus="true"] .mount {
+  touch-action: none;
+}
+.hint,
+.reset {
+  position: absolute;
+  background: #080f20e6;
+  border: 1px solid #ffffff26;
+}
+.hint {
+  pointer-events: none;
+  width: max-content;
+  max-width: 94%;
+  text-align: center;
+  bottom: 10px;
+  inset-inline: 0;
+  margin: auto;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font: 500 0.75rem/1.5 var(--ds-font-body);
+  animation: dismissHint 0.45s 6s forwards;
+}
+@keyframes dismissHint {
+  to {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hint {
+    animation-duration: 0s;
+  }
+}
+.hint span:last-child {
+  display: none;
+}
+@media (pointer: coarse) {
+  .hint span:first-child {
+    display: none;
+  }
+  .hint span:last-child {
+    display: inline;
+  }
+}
+.world .reset {
+  inset-block-start: 10px;
+  inset-inline-end: 10px;
+  border-radius: 50%;
+  padding: 0;
+}
 .view pre {
   position: absolute;
   inset: 0 0 0 auto;

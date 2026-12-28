@@ -1074,6 +1074,22 @@ type RootTranslation = {
 	 */
 	STUDIO_RECORDING: string
 	/**
+	 * D​r​a​g​ ​t​o​ ​r​o​t​a​t​e​ ​·​ ​S​h​i​f​t​ ​+​ ​d​r​a​g​ ​t​o​ ​p​a​n
+	 */
+	STUDIO_CAMERA: string
+	/**
+	 * D​r​a​g​ ​t​o​ ​r​o​t​a​t​e​ ​·​ ​T​w​o​ ​f​i​n​g​e​r​s​ ​t​o​ ​p​a​n​ ​o​r​ ​z​o​o​m
+	 */
+	STUDIO_TOUCH: string
+	/**
+	 * R​e​s​e​t​ ​v​i​e​w
+	 */
+	STUDIO_RESET: string
+	/**
+	 * A​r​r​o​w​s​ ​r​o​t​a​t​e​,​ ​S​h​i​f​t​ ​a​n​d​ ​a​r​r​o​w​s​ ​p​a​n​,​ ​p​l​u​s​ ​a​n​d​ ​m​i​n​u​s​ ​z​o​o​m​,​ ​H​o​m​e​ ​r​e​s​e​t​s​ ​t​h​e​ ​v​i​e​w​.
+	 */
+	STUDIO_KEYS: string
+	/**
 	 * F​o​c​u​s​ ​m​o​d​e
 	 */
 	STUDIO_FOCUS: string
@@ -2499,6 +2515,22 @@ export type TranslationFunctions = {
 	 * Example replay
 	 */
 	STUDIO_RECORDING: () => LocalizedString
+	/**
+	 * Drag to rotate · Shift + drag to pan
+	 */
+	STUDIO_CAMERA: () => LocalizedString
+	/**
+	 * Drag to rotate · Two fingers to pan or zoom
+	 */
+	STUDIO_TOUCH: () => LocalizedString
+	/**
+	 * Reset view
+	 */
+	STUDIO_RESET: () => LocalizedString
+	/**
+	 * Arrows rotate, Shift and arrows pan, plus and minus zoom, Home resets the view.
+	 */
+	STUDIO_KEYS: () => LocalizedString
 	/**
 	 * Focus mode
 	 */

@@ -1,4 +1,5 @@
 import { createArt } from "./art";
+import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
 import { paint } from "./draw";
 import { makeCue } from "./sound";
@@ -18,6 +19,7 @@ export function mountStage(
   initial: number,
   intro: boolean,
   notify: (state: StageState) => void,
+  onCamera: (adjusted: boolean) => void,
 ) {
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let art = createArt(host);
@@ -31,11 +33,16 @@ export function mountStage(
     disposed = false,
     sound = false;
   let preview = intro && !motion.matches && initial === 0;
+  // The controls track the requested operation. Only the renderer needs the
+  // fractional position, including when a second tap reverses a move.
+  let transition:
+    | { index: number; from: number; progress: number; duration: number }
+    | undefined;
   let context: AudioContext | undefined;
   const voices = new Set<AudioBufferSourceNode>();
   const canvas = () => art.renderer.domElement as HTMLCanvasElement;
   const status = () => {
-    lastStep = lookup(trace, at).idx;
+    lastStep = transition?.index ?? lookup(trace, at).idx;
     notify({
       step: lastStep,
       playing,
@@ -70,10 +77,18 @@ export function mountStage(
   }
   let width = 0,
     height = 0;
-  function draw() {
+  const camera = bindCamera(
+    host,
+    motion,
+    () => {
+      if ((!playing && !transition) || motion.matches) draw(true);
+    },
+    onCamera,
+  );
+  function draw(force = false) {
     if (!width || !height || disposed) return;
     const cursor = lookup(trace, at);
-    if (!motion.matches || cursor.idx !== lastStep || !playing) {
+    if (force || !motion.matches || cursor.idx !== lastStep || !playing) {
       paint(art, trace, cursor, {
         clock: motion.matches ? 0 : at,
         mode: trace.mode,
@@ -83,13 +98,15 @@ export function mountStage(
         top: 0,
         bottom: 0,
         portrait: width / height < 1.38,
-        zoom: 1,
-        turn: 0,
-        lift: 0,
+        ...camera.pose,
+        // Tie drift to the recording so pausing freezes the view and a
+        // backward step takes the same route as its forward counterpart.
+        turn:
+          camera.pose.turn + (motion.matches ? 0 : 0.055 * Math.sin(at * 0.62)),
         reduced: motion.matches,
       });
     }
-    if (cursor.idx !== lastStep) status();
+    if ((transition?.index ?? cursor.idx) !== lastStep) status();
   }
   function resize() {
     width = host.clientWidth;
@@ -105,16 +122,46 @@ export function mountStage(
     if (canvas().dataset.renderer === "webgl2")
       canvas().dataset.webglReady = "true";
   }
-  function pause() {
+  function stopClock() {
     playing = false;
     cancelAnimationFrame(frame);
     silence();
+    transition = undefined;
+  }
+  function pause() {
+    const target = transition?.index;
+    stopClock();
+    if (target !== undefined) {
+      at = trace.steps[target]!.t;
+      draw();
+    }
     status();
   }
   function tick(stamp: number) {
-    if (!playing || disposed) return;
-    const elapsed = Math.min(100, stamp - previous);
+    if (disposed || (!playing && !transition)) return;
+    const elapsed = Math.max(0, Math.min(100, stamp - previous));
     previous = stamp;
+    if (transition) {
+      // Read the same geometry in either direction. A slow frame should
+      // never consume an entire swap, even at the highest playback speed.
+      transition.progress += Math.min(
+        0.25,
+        (elapsed * speed) / transition.duration,
+      );
+      const { from, index, progress } = transition;
+      if (progress >= 1) {
+        at = trace.steps[index]!.t;
+        transition = undefined;
+      } else {
+        const position = from + (index - from) * progress;
+        const lower = Math.min(Math.floor(position), trace.steps.length - 1);
+        const operation = trace.steps[lower]!;
+        at = operation.t + operation.d * (position - lower);
+      }
+      draw();
+      if (transition) frame = requestAnimationFrame(tick);
+      return;
+    }
     const before = at;
     const end = preview ? (trace.steps[1]?.t ?? trace.time) : trace.time;
     at = Math.min(end, at + (elapsed * (preview ? 0.25 : speed)) / 1000);
@@ -132,6 +179,7 @@ export function mountStage(
   }
   function start() {
     if (!visible || document.hidden || playing) return;
+    if (transition) stopClock();
     if (at >= trace.time) at = 0;
     previous = performance.now();
     playing = true;
@@ -140,12 +188,45 @@ export function mountStage(
   }
   function seek(index: number) {
     preview = false;
-    pause();
+    stopClock();
     at = trace.steps[index]?.t ?? 0;
+    status();
     draw();
   }
+  function step(direction: -1 | 1) {
+    const cursor = lookup(trace, at);
+    const index = (transition?.index ?? cursor.idx) + direction;
+    const target = trace.steps[index];
+    if (!target || disposed) return;
+    if (
+      motion.matches ||
+      document.hidden ||
+      !visible ||
+      index === cursor.idx + cursor.f ||
+      target.t === at
+    ) {
+      seek(index);
+      return;
+    }
+    preview = false;
+    stopClock();
+    const from = cursor.idx + cursor.f;
+    // Keep short maze hops visible and long subtree swaps responsive.
+    // Reversing partway through only travels the remaining fraction.
+    const distance = Math.abs(index - from);
+    const interval = (Math.abs(target.t - at) * 1000) / distance;
+    const duration =
+      Math.max(300, Math.min(620, interval)) * Math.min(1, distance);
+    transition = { index, from, progress: 0, duration };
+    previous = performance.now();
+    status();
+    frame = requestAnimationFrame(tick);
+  }
   function onVisibility() {
-    if (document.hidden) pause();
+    if (document.hidden) {
+      camera.stop();
+      pause();
+    }
   }
   function onMotion() {
     preview = false;
@@ -170,8 +251,10 @@ export function mountStage(
   const size = new ResizeObserver(resize);
   const intersection = new IntersectionObserver((entries) => {
     visible = !!entries[0]?.isIntersecting;
-    if (!visible) pause();
-    else if (preview) start();
+    if (!visible) {
+      camera.stop();
+      pause();
+    } else if (preview) start();
   });
   document.addEventListener("visibilitychange", onVisibility);
   motion.addEventListener("change", onMotion);
@@ -180,6 +263,8 @@ export function mountStage(
   resize();
   return {
     seek,
+    step,
+    resetView: camera.reset,
     pause,
     toggle() {
       preview = false;
@@ -205,8 +290,8 @@ export function mountStage(
     },
     dispose() {
       disposed = true;
-      cancelAnimationFrame(frame);
-      silence();
+      camera.dispose();
+      stopClock();
       void context?.close();
       size.disconnect();
       intersection.disconnect();
