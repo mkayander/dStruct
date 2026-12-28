@@ -14,7 +14,7 @@ def execute(job, observe):
     namespace = {"__name__": "__main__"}
     ids = {}
     keep = []
-    remaining = 257
+    remaining = 257 if job.get("trace", True) else 0
 
     def snapshot(root):
         seen = set()
@@ -25,7 +25,7 @@ def execute(job, observe):
             if depth > 5 or budget < 0:
                 return {"$cut": True}
             if type(value) is str:
-                return value[:180]
+                return value if len(value) <= 180 else {"$cut": True}
             if value is None or type(value) is bool:
                 return value
             if type(value) is int:
@@ -70,7 +70,8 @@ def execute(job, observe):
         if event in ("call","line","return","exception"):
             remaining -= 1
             value = arg if event == "return" else dict(frame.f_locals)
-            observe(json.dumps({"line":frame.f_lineno,"kind":event,"scope":frame.f_code.co_name[:100],"value":snapshot(value)}))
+            if not observe(json.dumps({"line":frame.f_lineno,"kind":event,"scope":frame.f_code.co_name[:100],"value":snapshot(value)})):
+                remaining = 0
         return trace
 
     class Writer:
@@ -78,7 +79,8 @@ def execute(job, observe):
             nonlocal remaining
             if remaining>0 and text.strip():
                 remaining -= 1
-                observe(json.dumps({"kind":"output","line":0,"scope":"print","value":text[:1600]}))
+                if not observe(json.dumps({"kind":"output","line":0,"scope":"print","value":json.dumps(text[:300])})):
+                    remaining = 0
             return len(text)
         def flush(self):
             pass
@@ -87,15 +89,23 @@ def execute(job, observe):
     try:
         sys.stdin = io.StringIO(job["stdin"])
         with contextlib.redirect_stdout(Writer()), contextlib.redirect_stderr(Writer()):
-            sys.settrace(trace)
-            exec(program,namespace)
-            if not entry:
-                return snapshot(None)
-            owner, dot, method = entry.partition(".")
-            if dot and (owner != "Solution" or method.startswith("_")):
-                raise ValueError("Choose a function or a public Solution method")
-            function = getattr(namespace[owner](),method) if dot else namespace[entry]
-            return snapshot(function(*args))
+            if remaining:
+                sys.settrace(trace)
+            exec(program, namespace)
+            result = None
+            if entry:
+                owner, dot, method = entry.partition(".")
+                if dot and (owner != "Solution" or method.startswith("_")):
+                    raise ValueError("Choose a function or a public Solution method")
+                if owner not in namespace:
+                    raise ValueError("Choose a defined function or leave the entry blank for a script")
+                function = getattr(namespace[owner](), method) if dot else namespace[entry]
+                result = function(*args)
+            # Final snapshots are standalone. IDs must not depend on tracing.
+            ids.clear()
+            value = snapshot(result)
+            ids.clear()
+            return json.dumps({"value": value, "argumentsAfter": snapshot(args)})
     finally:
         sys.settrace(None)
         sys.stdin = previous

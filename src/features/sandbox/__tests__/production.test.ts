@@ -1,0 +1,118 @@
+// @vitest-environment-options {"url":"https://dstruct.pro/"}
+import { afterEach, expect, it, vi } from "vitest";
+
+afterEach(() => {
+  vi.resetModules();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+it.each([
+  {},
+  { version: 2, languages: ["python"] },
+  { version: 2, languages: ["javascript"], tracing: false },
+  { version: 2, languages: ["javascript"], tracing: true, graphics: false },
+])(
+  "withholds source when production gates change after opening the editor",
+  async (release) => {
+    const { execute } = await import("../client");
+    const check = vi.fn().mockResolvedValue(Response.json(release));
+    vi.stubGlobal("fetch", check);
+    const result = execute(
+      {
+        id: crypto.randomUUID(),
+        language: "javascript",
+        version: 2,
+        code: "return 31415",
+        entry: "",
+        input: "[]",
+        stdin: "",
+      },
+      new AbortController().signal,
+      vi.fn(),
+      { graphics: true },
+    );
+    const frame = document.querySelector("iframe")!;
+    const source = frame.contentWindow!;
+    const send = vi.spyOn(source, "postMessage").mockImplementation(() => {});
+    const origin = "https://dstruct-runner.vercel.app";
+    expect(frame.src).toEqual(origin + "/#javascript");
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source,
+        origin,
+        data: { version: 2, type: "ready", language: "javascript" },
+      }),
+    );
+    await expect(result).rejects.toThrow("settings changed");
+    expect(check).toHaveBeenCalledWith(
+      "/api/sandbox/availability",
+      expect.objectContaining({
+        cache: "no-store",
+        credentials: "omit",
+        referrerPolicy: "no-referrer",
+      }),
+    );
+    expect(send).not.toHaveBeenCalled();
+    expect(frame.isConnected).toBe(false);
+  },
+);
+
+it("starts a prepared production VM without a Run request and expires the permission", async () => {
+  vi.useFakeTimers();
+  try {
+    const { execute, prepare } = await import("../client");
+    const release = {
+      version: 2,
+      languages: ["javascript"],
+      tracing: true,
+      graphics: true,
+    };
+    const check = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json(release))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", check);
+    const origin = "https://dstruct-runner.vercel.app";
+    function handshake() {
+      const source = document.querySelector("iframe")!.contentWindow!;
+      const send = vi.spyOn(source, "postMessage").mockImplementation(() => {});
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          source,
+          origin,
+          data: { version: 2, type: "ready", language: "javascript" },
+        }),
+      );
+      return send;
+    }
+    const ready = Promise.withResolvers<string>();
+    const prepared = prepare("javascript", ready.resolve);
+    const send = handshake();
+    expect(await ready.promise).toBe("Ready");
+    expect(check).toHaveBeenCalledOnce();
+    const controller = new AbortController();
+    const job = {
+      id: crypto.randomUUID(),
+      language: "javascript",
+      version: 2,
+      code: "return 31415",
+      entry: "",
+      input: "[]",
+      stdin: "",
+    } as const;
+    const run = execute(job, controller.signal, vi.fn(), { prepared });
+    expect(check).toHaveBeenCalledOnce();
+    expect(send).toHaveBeenCalledOnce();
+    controller.abort();
+    await expect(run).rejects.toThrow("Stopped");
+    vi.advanceTimersByTime(61000);
+    const denied = execute(job, new AbortController().signal, vi.fn());
+    const blocked = handshake();
+    await expect(denied).rejects.toThrow("settings changed");
+    expect(check).toHaveBeenCalledTimes(2);
+    expect(blocked).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
+});

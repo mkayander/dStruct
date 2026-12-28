@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-const common = { id: z.string().uuid(), version: z.literal(1) };
+const common = { id: z.string().uuid(), version: z.literal(2) };
 export const requestSchema = z.strictObject({
   ...common,
   language: z.enum(["javascript", "python"]),
@@ -11,11 +11,21 @@ export const requestSchema = z.strictObject({
     .regex(/^(?:[a-zA-Z_$][\w$]*(?:\.[a-zA-Z_$][\w$]*)?)?$/),
   input: z.string().max(8192),
   stdin: z.string().max(4096),
+  trace: z.boolean().optional(),
+  helpers: z.boolean().optional(),
 });
 export const eventSchema = z.strictObject({
   line: z.number().int().min(0).max(32769),
   scope: z.string().max(100),
-  kind: z.enum(["call", "line", "return", "exception", "output", "gap"]),
+  kind: z.enum([
+    "call",
+    "line",
+    "return",
+    "exception",
+    "output",
+    "gap",
+    "highlight",
+  ]),
   value: z.string().max(2000),
 });
 export const responseSchema = z.discriminatedUnion("type", [
@@ -30,6 +40,7 @@ export const responseSchema = z.discriminatedUnion("type", [
     type: z.literal("done"),
     value: z.string().max(4096),
     limited: z.boolean(),
+    argumentsAfter: z.string().max(4096),
   }),
   z.strictObject({
     ...common,

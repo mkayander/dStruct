@@ -19,6 +19,8 @@ test("the execution host is static, credential-free and separates bootstrap and 
     expect(policy).toContain("default-src 'none'");
     expect(policy).toContain("connect-src 'none'");
     expect(policy).toContain("worker-src 'none'");
+    if (name === "javascript")
+      expect(policy).toContain("script-src 'wasm-unsafe-eval'");
   }
   for (const response of [
     await request.get(runner, { headers: { Cookie: "fixture=1" } }),
