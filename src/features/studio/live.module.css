@@ -1,0 +1,48 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 60;
+  background: none;
+}
+.layer[data-active="true"] {
+  background: #060d1b;
+  pointer-events: auto;
+}
+.tools {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  max-width: 90%;
+  pointer-events: auto;
+}
+.tools button {
+  min-width: 44px;
+}
+.tools select {
+  height: 44px;
+  max-width: 120px;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 8px;
+  padding-inline: 8px;
+}
+.tools span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.surface {
+  position: absolute;
+  inset: 54px 0 84px;
+}
+.surface canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

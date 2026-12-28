@@ -119,6 +119,22 @@ class HangingInitWorker
 }
 
 describe("PythonRunner.release", () => {
+  it("settles an interrupted run and accepts the next run immediately", async () => {
+    const runner = new PythonRunner();
+    const worker = new MockPythonWorker();
+    await runner.init({ workerFactory: () => worker });
+    const running = runner.run("pass");
+    await Promise.resolve();
+    runner.release();
+    expect(worker.terminated).toBe(true);
+    await expect(running).resolves.toMatchObject({
+      error: { name: "AbortError" },
+    });
+    await runner.init({ workerFactory: () => new MockPythonWorker() });
+    expect((await runner.run("pass")).error).toBeUndefined();
+    runner.dispose();
+  });
+
   it("rejects in-flight init when playground Activity hides", async () => {
     const runner = new PythonRunner();
     const initPromise = runner.init({

@@ -379,15 +379,30 @@ export function createArt(host) {
       linecol[li++] = col[2] * second;
     }
   }
-  const textSprites = {};
-  function label(x, y, z, val, diameter, active = 0) {
+  const textSprites = Object.create(null);
+  function label(x, y, z, val, diameter, active = "") {
     let key = "" + val + ":" + active;
     if (!textSprites[key]) {
+      // Changing values can create many different labels during a long replay.
+      const keys = Object.keys(textSprites);
+      if (keys.length >= 128) {
+        const expired = keys.find((id) => !textSprites[id].visible);
+        if (expired) {
+          const sprite = textSprites[expired];
+          sprite.material.map.dispose();
+          sprite.material.dispose();
+          scene.remove(sprite);
+          delete textSprites[expired];
+        }
+      }
       let oc = document.createElement("canvas");
       oc.width = oc.height = 192;
       let ctx = oc.getContext("2d");
       ctx.fillStyle = "#ffffff";
-      ctx.font = "600 106px Inter, Arial, sans-serif";
+      ctx.font =
+        "600 " +
+        Math.min(106, Math.floor(248 / Math.max(1, String(val).length))) +
+        "px Inter, Arial, sans-serif";
       ctx.textBaseline = "middle";
       ctx.textAlign = "center";
       ctx.shadowColor = "#03082b";
