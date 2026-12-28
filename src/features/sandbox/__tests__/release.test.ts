@@ -1,0 +1,45 @@
+import { afterEach, expect, it, vi } from "vitest";
+
+import { GET } from "#/app/api/sandbox/availability/route";
+
+import { sandboxRelease } from "../release";
+
+const host = "dstruct.pro";
+const request = new Request("https://dstruct.pro/api/sandbox/availability", {
+  headers: { host },
+});
+afterEach(() => vi.unstubAllEnvs());
+
+it("requires production, an exact host, global opt-in and separate language approvals", async () => {
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("DSTRUCT_SANDBOX", "enabled");
+  vi.stubEnv("DSTRUCT_GUEST_JAVASCRIPT", "");
+  vi.stubEnv("DSTRUCT_GUEST_PYTHON", "");
+  vi.stubEnv("DSTRUCT_SANDBOX_TRACE", "");
+  vi.stubEnv("DSTRUCT_SANDBOX_3D", "");
+  expect(GET(request).status).toBe(404);
+  vi.stubEnv("DSTRUCT_GUEST_JAVASCRIPT", "enabled");
+  for (const other of [
+    null,
+    "localhost:3113",
+    "www.dstruct.pro",
+    "dstruct.pro.example.org",
+  ])
+    expect(sandboxRelease(other).languages).toEqual([]);
+  const response = GET(request);
+  expect(response.headers.get("cache-control")).toContain("no-store");
+  expect(await response.json()).toEqual({
+    version: 2,
+    languages: ["javascript"],
+    graphics: false,
+    tracing: false,
+  });
+  vi.stubEnv("DSTRUCT_GUEST_PYTHON", "enabled");
+  vi.stubEnv("DSTRUCT_GUEST_JAVASCRIPT", "");
+  expect(sandboxRelease(host).languages).toEqual(["python"]);
+  vi.stubEnv("VERCEL_ENV", "preview");
+  expect(GET(request).status).toBe(404);
+  vi.stubEnv("VERCEL_ENV", "production");
+  vi.stubEnv("DSTRUCT_SANDBOX", "");
+  expect(GET(request).status).toBe(404);
+});

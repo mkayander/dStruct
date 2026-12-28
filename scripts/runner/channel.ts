@@ -4,15 +4,39 @@ import type {
   Reply,
 } from "../../src/features/sandbox/protocol";
 
-export type Start = { request: Job; assets: Record<string, ArrayBuffer> };
+type Assets = Record<string, ArrayBuffer>;
+type Run = (job: Job) => void;
+export function listen(boot: (assets: Assets) => Promise<Run>) {
+  globalThis.onmessage = async ({ data }: MessageEvent<Assets>) => {
+    globalThis.onmessage = null;
+    try {
+      const execute = await boot(data);
+      globalThis.onmessage = ({ data: job }: MessageEvent<Job>) => {
+        globalThis.onmessage = null;
+        try {
+          execute(job);
+        } catch (error) {
+          channel(job).fail(error);
+        }
+      };
+      globalThis.postMessage({ type: "initialized" });
+    } catch {
+      globalThis.postMessage({ type: "unavailable" });
+    }
+  };
+}
+
 export function channel(job: Job) {
   const send = globalThis.postMessage.bind(globalThis);
-  const common = { id: job.id, version: 1 as const };
+  const common = { id: job.id, version: 2 as const };
+  const utf8 = new TextEncoder();
   let events: Observation[] = [],
     count = 0,
-    limited = false;
+    limited = false,
+    consoleBytes = 0,
+    bytes = 0;
   function flush() {
-    if (events.length === 0) return;
+    if (!events.length) return;
     send({
       ...common,
       type: "batch",
@@ -20,31 +44,46 @@ export function channel(job: Job) {
       events,
     } satisfies Reply);
     events = [];
+    bytes = 0;
   }
   return {
     record(step: Observation) {
+      if (job.trace === false || limited) return;
       if (count >= 256) {
         limited = true;
         return;
       }
-      count++;
-      events.push({
+      const event = {
         ...step,
         scope: step.scope.slice(0, 100),
         value: step.value.slice(0, 2000),
-      });
+      };
+      const size = utf8.encode(JSON.stringify(event)).length;
+      if (event.kind === "output") {
+        consoleBytes += size;
+        if (consoleBytes > 65536) {
+          limited = true;
+          return;
+        }
+      }
+      // Reserve space for the envelope, commas and message ID.
+      if (bytes + size > 31 * 1024) flush();
+      bytes += size;
+      count++;
+      events.push(event);
       if (count === 1 || events.length === 4) flush();
     },
     get full() {
       if (count >= 256) limited = true;
       return limited;
     },
-    done(value: string) {
+    done(value: string, argumentsAfter: string) {
       flush();
       send({
         ...common,
         type: "done",
-        value: value.slice(0, 4096),
+        value,
+        argumentsAfter,
         limited,
       } satisfies Reply);
     },

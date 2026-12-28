@@ -9,7 +9,8 @@ import { runnerAssets } from "./assets.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 const parent = "https://dstruct.pro";
-const { files, framePolicy, workerPolicy } = await runnerAssets(parent);
+const { files, framePolicy, workerPolicy, pythonPolicy } =
+  await runnerAssets(parent);
 const config = JSON.parse(await readFile(join(root, "vercel.json"), "utf8"));
 const dist = join(root, "dist");
 const notices = [
@@ -17,14 +18,19 @@ const notices = [
   "CPython 3.13.2, Python Software Foundation License and included third party notices at https://docs.python.org/3.13/license.html",
   "Emscripten 4.0.9, MIT and NCSA licenses at https://github.com/emscripten-core/emscripten/blob/4.0.9/LICENSE",
 ];
-for (const name of ["@babel/parser", "zod"]) {
+for (const name of [
+  "@babel/parser",
+  "zod",
+  "quickjs-emscripten-core",
+  "@jitl/quickjs-singlefile-cjs-release-sync",
+]) {
   notices.push(
     name,
     await readFile(join(root, "../../node_modules", name, "LICENSE"), "utf8"),
   );
 }
 files.set("/notices.txt", ["text/plain", notices.join("\n\n")]);
-const manifest = { version: 1, parent, assets: {} };
+const manifest = { version: 2, parent, assets: {} };
 for (const [url, [type, body, policy]] of files) {
   const path = url === "/" ? "/index.html" : url;
   if (type === "text/javascript" || type === "text/html") {
@@ -34,7 +40,8 @@ for (const [url, [type, body, policy]] of files) {
         (item) => item.key === "Content-Security-Policy",
       )?.value;
       assert.equal(csp, policy ?? framePolicy);
-      if (policy) assert.equal(csp, workerPolicy);
+      if (policy)
+        assert.equal(csp, path === "/python.js" ? pythonPolicy : workerPolicy);
     }
     assert(!body.includes("http://localhost:3113"));
   }
