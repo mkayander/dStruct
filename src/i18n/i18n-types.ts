@@ -1002,6 +1002,58 @@ type RootTranslation = {
 	 */
 	YOU_NEED_TO_RUN_THE_CODE_FIRST: string
 	/**
+	 * E​d​i​t​ ​t​h​i​s​ ​e​x​a​m​p​l​e
+	 */
+	STUDIO_EDIT: string
+	/**
+	 * E​x​a​m​p​l​e​ ​r​e​p​l​a​y
+	 */
+	STUDIO_RECORDING: string
+	/**
+	 * F​o​c​u​s​ ​m​o​d​e
+	 */
+	STUDIO_FOCUS: string
+	/**
+	 * E​x​i​t​ ​f​o​c​u​s​ ​m​o​d​e
+	 */
+	STUDIO_EXIT: string
+	/**
+	 * S​o​u​n​d
+	 */
+	STUDIO_SOUND: string
+	/**
+	 * P​l​a​y​b​a​c​k​ ​s​p​e​e​d
+	 */
+	STUDIO_SPEED: string
+	/**
+	 * V​i​e​w​ ​c​o​d​e
+	 */
+	STUDIO_CODE: string
+	/**
+	 * A​u​d​i​o​ ​i​s​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​P​l​a​y​b​a​c​k​ ​c​a​n​ ​c​o​n​t​i​n​u​e​ ​s​i​l​e​n​t​l​y​.
+	 */
+	STUDIO_AUDIO_ERROR: string
+	/**
+	 * W​a​t​c​h​ ​a​ ​s​w​a​p​,​ ​f​o​l​l​o​w​ ​a​ ​b​r​a​n​c​h​,​ ​o​r​ ​t​r​a​c​e​ ​a​ ​p​a​t​h​.​ ​T​h​e​n​ ​c​h​a​n​g​e​ ​t​h​e​ ​c​o​d​e​ ​a​n​d​ ​r​u​n​ ​i​t​ ​y​o​u​r​s​e​l​f​ ​i​n​ ​J​a​v​a​S​c​r​i​p​t​ ​o​r​ ​P​y​t​h​o​n​.
+	 */
+	STUDIO_INTRO: string
+	/**
+	 * E​x​p​l​o​r​e​ ​t​h​e​ ​s​t​r​u​c​t​u​r​e​s
+	 */
+	STUDIO_MORE: string
+	/**
+	 * W​h​i​c​h​ ​r​o​u​t​e​ ​w​i​n​s​?
+	 */
+	STUDIO_CHALLENGE: string
+	/**
+	 * W​h​a​t​ ​c​h​a​n​g​e​s​ ​i​n​ ​o​n​e​ ​s​w​a​p​?
+	 */
+	STUDIO_WORKED: string
+	/**
+	 * T​h​e​ ​p​i​v​o​t​ ​s​e​p​a​r​a​t​e​s​ ​s​m​a​l​l​e​r​ ​v​a​l​u​e​s​ ​f​r​o​m​ ​l​a​r​g​e​r​ ​o​n​e​s​.​ ​Q​u​i​c​k​ ​s​o​r​t​ ​e​x​c​h​a​n​g​e​s​ ​t​h​e​ ​t​w​o​ ​m​i​s​p​l​a​c​e​d​ ​v​a​l​u​e​s​ ​a​n​d​ ​a​d​v​a​n​c​e​s​ ​b​o​t​h​ ​p​o​i​n​t​e​r​s​.
+	 */
+	STUDIO_SWAP: string
+	/**
 	 * Y​o​u​r​ ​c​o​d​e​,​ ​f​r​a​m​e​ ​b​y​ ​f​r​a​m​e​.
 	 */
 	HOME_LANDING_TITLE: string
@@ -2311,6 +2363,58 @@ export type TranslationFunctions = {
 	 * You need to run the code first
 	 */
 	YOU_NEED_TO_RUN_THE_CODE_FIRST: () => LocalizedString
+	/**
+	 * Edit this example
+	 */
+	STUDIO_EDIT: () => LocalizedString
+	/**
+	 * Example replay
+	 */
+	STUDIO_RECORDING: () => LocalizedString
+	/**
+	 * Focus mode
+	 */
+	STUDIO_FOCUS: () => LocalizedString
+	/**
+	 * Exit focus mode
+	 */
+	STUDIO_EXIT: () => LocalizedString
+	/**
+	 * Sound
+	 */
+	STUDIO_SOUND: () => LocalizedString
+	/**
+	 * Playback speed
+	 */
+	STUDIO_SPEED: () => LocalizedString
+	/**
+	 * View code
+	 */
+	STUDIO_CODE: () => LocalizedString
+	/**
+	 * Audio is unavailable. Playback can continue silently.
+	 */
+	STUDIO_AUDIO_ERROR: () => LocalizedString
+	/**
+	 * Watch a swap, follow a branch, or trace a path. Then change the code and run it yourself in JavaScript or Python.
+	 */
+	STUDIO_INTRO: () => LocalizedString
+	/**
+	 * Explore the structures
+	 */
+	STUDIO_MORE: () => LocalizedString
+	/**
+	 * Which route wins?
+	 */
+	STUDIO_CHALLENGE: () => LocalizedString
+	/**
+	 * What changes in one swap?
+	 */
+	STUDIO_WORKED: () => LocalizedString
+	/**
+	 * The pivot separates smaller values from larger ones. Quick sort exchanges the two misplaced values and advances both pointers.
+	 */
+	STUDIO_SWAP: () => LocalizedString
 	/**
 	 * Your code, frame by frame.
 	 */

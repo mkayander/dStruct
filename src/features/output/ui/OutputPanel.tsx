@@ -19,7 +19,7 @@ import {
   selectConsoleLogs,
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
-import { matchesExpectedTree } from "#/features/codeRunner/lib/checkResult";
+import { matchesExpectedSequence } from "#/features/codeRunner/lib/checkResult";
 import { useI18nContext } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
@@ -170,7 +170,7 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   const expected = useAppSelector((state) => state.callstack.expected);
   const benchmark = useAppSelector((state) => state.callstack.benchmarkResults);
   const checked = expected !== undefined && !benchmark;
-  const matches = checked && matchesExpectedTree(String(result), expected);
+  const matches = checked && matchesExpectedSequence(String(result), expected);
   const error = useAppSelector(selectCallstackError);
 
   const tabBar = (

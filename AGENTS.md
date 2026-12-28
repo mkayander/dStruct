@@ -22,7 +22,7 @@ Cursor rules to apply (see each file for full wording):
 
 **Tooling:** Use **pnpm** for installs and scripts (`pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm test`). Local dev: `pnpm dev`. Prefer iterating with the dev server rather than repeated full production builds during exploration.
 
-**Project rules:** See **`.cursorrules`** for stack, architecture, tRPC/Redux boundaries, styling (MUI + Emotion, no Tailwind), testing conventions, and feature workflow. **`.cursor/rules/*.mdc`** adds always-on style rules (React hook imports, type imports, `useEffect` comments).
+**Project rules:** See **`.cursorrules`** for stack, architecture, tRPC/Redux boundaries, styling (CSS Modules for new UI, MUI + Emotion for existing components, no Tailwind), testing conventions, and feature workflow. **`.cursor/rules/*.mdc`** adds always-on style rules (React hook imports, type imports, `useEffect` comments).
 
 ### Instant Navigations (Next.js 16.3)
 
