@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { revalidatePublicProjectsBrief } from "#/features/playground/lib/playgroundProjectSeoCache";
 import {
   createTRPCRouter,
   protectedProcedure,
@@ -26,12 +27,14 @@ export const userRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input: { imageName }, ctx }) => {
-      return ctx.db.user.update({
+      const updated = await ctx.db.user.update({
         where: { id: ctx.session.user.id },
         data: {
           bucketImage: imageName ?? null,
         },
       });
+      revalidatePublicProjectsBrief();
+      return updated;
     }),
 
   setLightMode: protectedProcedure

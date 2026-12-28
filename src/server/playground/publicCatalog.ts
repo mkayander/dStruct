@@ -6,8 +6,8 @@ import {
   getNewProjectMarginMs,
 } from "#/entities/projectEntity/lib/calculateIsNew";
 import {
-  playgroundProjectSeoCacheTag,
   PUBLIC_PROJECTS_BRIEF_CACHE_TAG,
+  publicProjectDetailsTag,
 } from "#/features/playground/lib/playgroundCacheTags";
 import { db } from "#/server/db/client";
 import {
@@ -17,7 +17,8 @@ import {
 
 import { offlineExamples } from "./offlineExamples";
 
-const liveLife = { stale: 0, revalidate: 300, expire: 301 };
+const day = 24 * 60 * 60;
+const liveLife = { stale: 0, revalidate: day - 1, expire: day };
 const retryLife = { stale: 0, revalidate: 4, expire: 5 };
 
 const unavailableCodes = new Set([
@@ -162,49 +163,50 @@ async function queryCatalog() {
     },
     orderBy: [{ category: "asc" }, { title: "asc" }],
   });
-  const margin = await getNewProjectMarginMs();
-  return plainPublicData(
-    projects
-      .filter((project) => project.isPublic)
-      .map((project) => ({
-        ...project,
-        isNew: calculateIsNew(project.createdAt, margin),
-      })),
-  );
+  return {
+    projects: plainPublicData(projects.filter((project) => project.isPublic)),
+    margin: await getNewProjectMarginMs(),
+  };
 }
-type PublishedProject = Awaited<ReturnType<typeof queryCatalog>>[number];
 
-async function cachedCatalog(): Promise<{
-  projects: PublishedProject[];
-  offline: boolean;
-}> {
+async function cachedCatalog() {
   "use cache: remote";
   cacheTag(PUBLIC_PROJECTS_BRIEF_CACHE_TAG);
   try {
-    const projects = await queryCatalog();
+    const catalog = await queryCatalog();
     cacheLife(liveLife);
-    return { projects, offline: false };
+    return catalog;
   } catch (error) {
     if (!isDatabaseUnavailable(error)) throw error;
     cacheLife(retryLife);
-    return {
-      projects: offlineExamples.map(({ project }) => project),
-      offline: true,
-    };
+    return null;
   }
 }
 
 // React cache is scoped to the current RSC render, including its metadata.
-export const loadPublicCatalog = cache(() =>
-  withCacheFallback<Awaited<ReturnType<typeof cachedCatalog>>>(
+export const loadPublicCatalog = cache(async () => {
+  const catalog = await withCacheFallback(
     cachedCatalog,
-    async () => ({ projects: await queryCatalog(), offline: false }),
-    () => ({
+    queryCatalog,
+    () => null,
+  );
+  if (!catalog)
+    return {
       projects: offlineExamples.map(({ project }) => project),
       offline: true,
-    }),
-  ),
-);
+    };
+  // An exercise can age out of the "new" window while its cache entry is warm.
+  return {
+    projects: catalog.projects.map((project) => ({
+      ...project,
+      isNew: calculateIsNew(project.createdAt, catalog.margin),
+    })),
+    offline: false,
+  };
+});
+
+type PublicCatalog = Awaited<ReturnType<typeof loadPublicCatalog>>;
+type PublishedProject = PublicCatalog["projects"][number];
 
 export function toBrief({
   id,
@@ -215,7 +217,17 @@ export function toBrief({
   difficulty,
   author,
   isNew,
-}: PublishedProject) {
+}: Pick<
+  PublishedProject,
+  | "id"
+  | "createdAt"
+  | "slug"
+  | "title"
+  | "category"
+  | "difficulty"
+  | "author"
+  | "isNew"
+>) {
   return { id, createdAt, slug, title, category, difficulty, author, isNew };
 }
 
@@ -261,10 +273,10 @@ async function queryChildren(projectId: string, slug: string) {
 
 async function cachedChildren(projectId: string, slug: string) {
   "use cache: remote";
-  cacheTag(PUBLIC_PROJECTS_BRIEF_CACHE_TAG, playgroundProjectSeoCacheTag(slug));
+  cacheTag(publicProjectDetailsTag(projectId));
   try {
     const children = await queryChildren(projectId, slug);
-    cacheLife(liveLife);
+    cacheLife(children ? liveLife : retryLife);
     return children;
   } catch (error) {
     if (!isDatabaseUnavailable(error)) throw error;
@@ -282,6 +294,7 @@ const readChildren = cache((projectId: string, slug: string) =>
 
 export async function loadPublicProblem(
   key: { id: string } | { slug: string },
+  catalog?: PublicCatalog,
 ) {
   // An outage may start after the index warms, or end between child requests.
   // Keep the synthetic ID pinned to the same sample until the page is reloaded.
@@ -290,7 +303,7 @@ export async function loadPublicProblem(
       offlineExamples.find((example) => example.project.id === key.id) ?? null
     );
   }
-  const { projects, offline } = await loadPublicCatalog();
+  const { projects, offline } = catalog ?? (await loadPublicCatalog());
   const project = projects.find((row) =>
     "id" in key ? row.id === key.id : row.slug === key.slug,
   );
@@ -333,7 +346,7 @@ type BrowseOptions = {
 };
 
 export function browseCatalog(
-  projects: PublishedProject[],
+  projects: ReturnType<typeof toBrief>[],
   options: BrowseOptions,
 ) {
   const { page, pageSize, categories, difficulties, sortBy, sortOrder } =
@@ -351,7 +364,7 @@ export function browseCatalog(
   );
   const categoriesInOrder = Object.values(ProjectCategory);
   const difficultiesInOrder = Object.values(ProjectDifficulty);
-  const rank = (project: PublishedProject) => {
+  const rank = (project: ReturnType<typeof toBrief>) => {
     if (sortBy === "category")
       return categoriesInOrder.indexOf(project.category);
     if (sortBy === "difficulty")

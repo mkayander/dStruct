@@ -11,10 +11,10 @@ describe("playgroundProjectSeoCache", () => {
     const { revalidatePublicPlaygroundProject } =
       await import("#/features/playground/lib/playgroundProjectSeoCache");
 
-    revalidatePublicPlaygroundProject("two-sum");
+    revalidatePublicPlaygroundProject("project-id");
 
     expect(mockRevalidateTag).toHaveBeenCalledWith(
-      "playground-project-seo:two-sum",
+      "playground-public-details:project-id",
       { expire: 0 },
     );
     expect(mockRevalidateTag).toHaveBeenCalledWith(
