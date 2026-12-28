@@ -46,6 +46,7 @@ describe("codeExec.worker", () => {
     });
 
     expect(response.type).toBe("benchmark");
+    if (!response.results) throw new Error("Missing benchmark samples");
     expect(response.averageTime).toBeLessThan(1);
     expect(response.averageTime).toBe(
       response.results.reduce(
