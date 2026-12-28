@@ -1,3 +1,10 @@
+# [1.396.0](https://github.com/mkayander/dStruct/compare/v1.395.0...v1.396.0) (2026-12-28)
+
+
+### Features
+
+* trace JavaScript and Python in a separate loopback sandbox ([df8d933](https://github.com/mkayander/dStruct/commit/df8d9330f00d3c84776a61d2f1de4afab6d68e87))
+
 # [1.395.0](https://github.com/mkayander/dStruct/compare/v1.394.0...v1.395.0) (2026-12-28)
 
 
