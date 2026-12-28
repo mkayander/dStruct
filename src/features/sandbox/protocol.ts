@@ -12,11 +12,20 @@ export const requestSchema = z.strictObject({
   input: z.string().max(8192),
   stdin: z.string().max(4096),
   trace: z.boolean().optional(),
+  helpers: z.boolean().optional(),
 });
 export const eventSchema = z.strictObject({
   line: z.number().int().min(0).max(32769),
   scope: z.string().max(100),
-  kind: z.enum(["call", "line", "return", "exception", "output", "gap"]),
+  kind: z.enum([
+    "call",
+    "line",
+    "return",
+    "exception",
+    "output",
+    "gap",
+    "highlight",
+  ]),
   value: z.string().max(2000),
 });
 export const responseSchema = z.discriminatedUnion("type", [

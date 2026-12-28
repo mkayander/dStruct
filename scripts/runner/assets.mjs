@@ -22,6 +22,7 @@ export async function runnerAssets(host) {
     globalName: "guest",
     write: false,
     platform: "neutral",
+    mainFields: ["main"],
   });
   const files = new Map();
   const workerPaths = {};

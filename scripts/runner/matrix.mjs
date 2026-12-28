@@ -99,7 +99,9 @@ try {
   await page.goto("http://localhost:3113");
   await page.addScriptTag({ content: script.outputFiles[0].text });
   console.info("Chromium", browser.version());
-  for (const language of ["javascript", "python"]) {
+  const helpers = process.argv.includes("--helpers");
+  console.info("dStruct helpers", helpers);
+  for (const language of helpers ? ["javascript"] : ["javascript", "python"]) {
     const rows = [];
     for (const fixture of fixtures) {
       const row = await page.evaluate(
@@ -191,7 +193,7 @@ try {
             removed: !document.querySelector("iframe"),
           };
         },
-        { language, input: fixture.input, ...fixture[language] },
+        { language, helpers, input: fixture.input, ...fixture[language] },
       );
       assert(row.removed, "Leaked execution frame");
       rows.push(row);

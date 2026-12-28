@@ -52,6 +52,7 @@ const lab: Release = {
   graphics: true,
 };
 export function Sandbox({ release = lab }: { release?: Release }) {
+  const [helpers, setHelpers] = useState(false);
   const [record, setRecord] = useState(release.tracing);
   const [started, setStarted] = useState(false);
   const [after, setAfter] = useState("");
@@ -82,6 +83,10 @@ export function Sandbox({ release = lab }: { release?: Release }) {
   const draft = drafts[language];
   const frame = frames[index];
   const locals = useMemo(() => (frame ? inspect(frame.value) : []), [frame]);
+  const highlightedIndex =
+    frame?.kind === "highlight"
+      ? locals.find((item) => item.name === "index")?.value
+      : undefined;
   const selected = watch
     ? frame?.scope === watch.scope
       ? locals.find((item) => item.name === watch.name)
@@ -187,6 +192,7 @@ export function Sandbox({ release = lab }: { release?: Release }) {
           id: crypto.randomUUID(),
           version: 2,
           trace: record,
+          helpers: language === "javascript" && helpers,
         },
         controller.signal,
         (batch) => {
@@ -314,6 +320,25 @@ export function Sandbox({ release = lab }: { release?: Release }) {
               </Control>
               {preparation && <span aria-live="polite">{preparation}</span>}
             </div>
+            {language === "javascript" && (
+              <>
+                <Control
+                  disabled={busy}
+                  aria-pressed={helpers}
+                  onClick={() => {
+                    clear();
+                    setHelpers(!helpers);
+                  }}
+                >
+                  dStruct helpers
+                </Control>
+                <p>
+                  For older examples, enable Queue, PriorityQueue, ArrayProxy
+                  and highlight steps for setColor and setColorMap. Leave the
+                  entry blank for code that returns a function.
+                </p>
+              </>
+            )}
             <p>
               Leave the entry blank for a script.{" "}
               {language === "python"
@@ -383,7 +408,16 @@ export function Sandbox({ release = lab }: { release?: Release }) {
           </div>
           <div className={styles.stage}>
             {snapshot && !flat ? (
-              <Surface snapshot={snapshot} fail={fallback} />
+              <Surface
+                snapshot={snapshot}
+                nodeId={
+                  selected?.name === "items" &&
+                  typeof highlightedIndex === "number"
+                    ? String(highlightedIndex)
+                    : undefined
+                }
+                fail={fallback}
+              />
             ) : (
               <strong>
                 {watch && !selected
@@ -410,9 +444,16 @@ export function Sandbox({ release = lab }: { release?: Release }) {
                 frame.line +
                 "  " +
                 draft.code.split("\n")[frame.line - 1]?.trim()
-              : frame?.kind === "output"
-                ? frame.value
-                : " "}
+              : frame?.kind === "highlight"
+                ? frame.scope +
+                  " · " +
+                  locals
+                    .filter((item) => item.name !== "items")
+                    .map((item) => item.name + " " + item.text)
+                    .join(" · ")
+                : frame?.kind === "output"
+                  ? frame.value
+                  : " "}
           </pre>
           <input
             aria-label="Step"

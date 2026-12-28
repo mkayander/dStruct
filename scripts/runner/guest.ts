@@ -1,5 +1,8 @@
 // Compiled to text by assets.mjs. Only QuickJS evaluates this module.
 // Never import this file into the worker or app.
+import { PriorityQueue } from "@datastructures-js/priority-queue";
+import { Queue } from "@datastructures-js/queue";
+
 import type { Observation } from "../../src/features/sandbox/protocol";
 
 function encoder() {
@@ -80,6 +83,7 @@ type Plan = {
   stdin: string;
   entry: string;
   trace: boolean;
+  helpers: boolean;
 };
 export async function run(plan: Plan, emit: (event: string) => boolean) {
   const stringify = JSON.stringify;
@@ -111,6 +115,46 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         scope: scope.slice(0, 100),
         value: encode(values),
       });
+    }
+    if (plan.helpers) {
+      // These prototypes and globals belong only to this disposable QuickJS
+      // context. No browser objects or legacy application proxies are exposed.
+      function highlight(
+        items: unknown,
+        scope: string,
+        details: Record<string, unknown>,
+      ) {
+        if (!recording) return;
+        record({
+          kind: "highlight",
+          scope,
+          line: 0,
+          value: encode({ items, ...details }),
+        });
+      }
+      for (const prototype of [
+        Array.prototype,
+        String.prototype,
+        Map.prototype,
+      ]) {
+        Object.defineProperties(prototype, {
+          setColor: {
+            configurable: true,
+            writable: true,
+            value: function (this: unknown, index: unknown, color: unknown) {
+              highlight(this, "setColor", { index, color });
+            },
+          },
+          setColorMap: {
+            configurable: true,
+            writable: true,
+            value: function (this: unknown, colors: unknown) {
+              highlight(this, "setColorMap", { colors });
+            },
+          },
+        });
+      }
+      Object.assign(globalThis, { PriorityQueue, Queue, ArrayProxy: Array });
     }
     const lines = plan.stdin.split("\n");
     const log = (...values: unknown[]) => {

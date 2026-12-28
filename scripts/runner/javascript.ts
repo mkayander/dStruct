@@ -50,6 +50,7 @@ function execute(engine: QuickJSWASMModule, job: Job) {
         input: job.input,
         entry: job.entry,
         stdin: job.stdin,
+        helpers: job.helpers === true,
         trace,
       }),
     );
