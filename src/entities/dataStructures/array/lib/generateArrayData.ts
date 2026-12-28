@@ -8,10 +8,14 @@ export const generateArrayData = (array: Array<any>) => {
   for (const [index, value] of array.entries()) {
     const id = generate();
     data.ids.push(id);
+    // As with updateItem, record a reference to a tracked child. The live
+    // proxy must stay in the worker and cannot be sent through postMessage.
+    const childName =
+      value?.argType && typeof value.name === "string" ? value.name : undefined;
     data.entities[id] = {
       id,
       index,
-      value,
+      ...(childName ? { childName } : { value }),
     };
   }
 
