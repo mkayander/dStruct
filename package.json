@@ -25,7 +25,7 @@
     "generate-graphql": "graphql-codegen --config codegen.yml",
     "tsc": "tsc --noEmit",
     "lint": "eslint . && pnpm run tsc",
-    "test": "cross-env SKIP_ENV_VALIDATION=true vitest run && tsx src/scripts/runPythonHarnessTests.ts",
+    "test": "vitest run && tsx src/scripts/runPythonHarnessTests.ts",
     "test:python": "tsx src/scripts/runPythonHarnessTests.ts",
     "test:ci": "pnpm run test",
     "test:watch": "cross-env SKIP_ENV_VALIDATION=true vitest",
@@ -43,7 +43,7 @@
   },
   "lint-staged": {
     "src/**/*.{js,jsx,ts,tsx}": [
-      "prettier --write"
+      "node node_modules/prettier/bin/prettier.cjs --write"
     ]
   },
   "dependencies": {
@@ -109,6 +109,7 @@
     "slugify": "^1.6.9",
     "superjson": "2.2.6",
     "symbol-observable": "^4.0.0",
+    "thanos-disintegrate": "workspace:*",
     "three": "^0.185.1",
     "three-stdlib": "^2.36.1",
     "typesafe-i18n": "^5.27.1",

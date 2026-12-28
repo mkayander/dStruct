@@ -1,0 +1,45 @@
+{
+  "name": "thanos-disintegrate",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "files": [
+    "dist"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/useThanosDisintegrate.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js",
+      "./react": "./dist/useThanosDisintegrate.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node build.mjs",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "@zumer/snapdom": "^2.23.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "@zumer/snapdom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "react": "19.2.8",
+    "@types/react": "^19.2.18",
+    "@zumer/snapdom": "^2.23.1",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2",
+    "vitest-canvas-mock": "^1.2.0",
+    "jsdom": "^26.1.0",
+    "esbuild": "^0.28.1"
+  }
+}
