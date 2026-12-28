@@ -1,12 +1,15 @@
 "use client";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
+import { useHomeStage } from "./HomeStage";
 import { findRoute, type Search } from "./routes";
 import styles from "./story.module.css";
+
+const GraphPlayer = lazy(() => import("./GraphPlayer"));
 
 const stations: Record<string, [number, number]> = {
   S: [36, 128],
@@ -24,6 +27,7 @@ const transit: typeof stations = {
 };
 
 export function RouteStory() {
+  const stage = useHomeStage();
   const { LL } = useI18nContext();
   const [method, setMethod] = useState<Search>("BFS");
   const [toll, setToll] = useState(9);
@@ -137,6 +141,29 @@ export function RouteStory() {
           )}
         </svg>
         <output>{result}</output>
+        {stage && (
+          <Control
+            className={styles.explore}
+            onClick={() => stage.setGraph(true)}
+          >
+            Explore graph in 3D
+          </Control>
+        )}
+        {stage?.graph && (
+          <Suspense
+            fallback={
+              <Control onClick={() => stage.setGraph(false)}>
+                Cancel loading
+              </Control>
+            }
+          >
+            <GraphPlayer
+              initial={method}
+              toll={toll}
+              close={() => stage.setGraph(false)}
+            />
+          </Suspense>
+        )}
       </div>
     </section>
   );

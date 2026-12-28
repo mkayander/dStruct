@@ -32,6 +32,11 @@ export function liveStage(host: HTMLElement, fail: () => void) {
       0,
       0,
     );
+    // Graph labels use a screen-space minimum so tolls remain legible on phones.
+    const graphLabel =
+      kind === "graph"
+        ? Math.min(2.4, Math.max(1.38, (span * 44) / host.clientWidth))
+        : 0;
     const positions = new Map<string, ReturnType<typeof vector>>();
     for (const mark of marks) {
       const from = previous.get(mark.id) ?? mark;
@@ -71,16 +76,42 @@ export function liveStage(host: HTMLElement, fail: () => void) {
           active ? 0.7 : 0.06,
         );
         art.light(point.x, point.y, point.z, size * 2.7, color, 0.58);
-        art.label(point.x, point.y, point.z, mark.value, size, mark.id);
+        art.label(
+          point.x,
+          point.y,
+          point.z,
+          mark.value,
+          graphLabel || size,
+          mark.id,
+        );
       }
     }
-    for (const { from, to, label } of edges) {
+    for (const { from, to, label, highlighted, directed } of edges) {
       const start = positions.get(from),
         end = positions.get(to);
       if (!start || !end) continue;
-      const color = focus === from || focus === to ? pearl : aqua;
-      art.line(start, end, color, 0.72);
-      for (let i = 1; i < 20; i++) {
+      const color =
+        highlighted === true
+          ? pearl
+          : highlighted === false
+            ? [0.26, 0.42, 0.64]
+            : focus === from || focus === to
+              ? pearl
+              : aqua;
+      art.line(start, end, color, highlighted === false ? 0.46 : 0.85);
+      if (directed) {
+        const direction = end.clone().sub(start).normalize();
+        const tip = end.clone().addScaledVector(direction, -0.72);
+        const normal = vector(-direction.y, direction.x, 0).normalize();
+        for (const side of [-1, 1]) {
+          const wing = tip
+            .clone()
+            .addScaledVector(direction, -0.35)
+            .addScaledVector(normal, 0.19 * side);
+          art.line(wing, tip, color, 1);
+        }
+      }
+      for (let i = 1; highlighted !== false && i < 20; i++) {
         const point = start.clone().lerp(end, i / 20);
         art.light(point.x, point.y, point.z, 0.22, color, 0.2);
       }
@@ -88,11 +119,11 @@ export function liveStage(host: HTMLElement, fail: () => void) {
         const point = start.clone().lerp(end, 0.58);
         art.label(
           point.x,
-          point.y + 0.13,
+          point.y + (graphLabel ? graphLabel * 0.28 : 0.13),
           point.z,
           label === "next" ? "›" : label,
-          0.55,
-          from + label,
+          graphLabel || 0.55,
+          from + ":" + to + ":" + label,
         );
       }
     }
