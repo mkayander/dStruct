@@ -238,3 +238,33 @@ test("code, inputs and results stay in the browser", async ({ page }) => {
   expect(leaks).toEqual([]);
   expect(files.sort()).toEqual(["/", "/frame.js", "/javascript.js"]);
 });
+
+test("dStruct helpers record an index and remain confined to an opted-in job", async ({
+  page,
+}) => {
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  const draft = page.getByLabel("Source code");
+  const result = page.locator("output");
+  const helpers = page.getByRole("button", { name: "dStruct helpers" });
+  await page.getByText("Inputs, limits and runtime").click();
+  await helpers.click();
+  await draft.fill(
+    'function sort(values){ values.setColor(1,"green"); const heap=new PriorityQueue({compare:(left,right)=>left-right}); for(const value of values)heap.enqueue(value); const queue=new Queue(); queue.enqueue(heap.dequeue()); return queue.dequeue(); }',
+  );
+  await run.click();
+  await expect(result).toHaveText("Result · 1", { timeout: 15000 });
+  const step = page.getByRole("slider", { name: "Step" });
+  await step.press("Home");
+  await step.press("ArrowRight");
+  await expect(
+    page.getByText("setColor · index 1 · color green", { exact: true }),
+  ).toBeVisible();
+  await helpers.click();
+  await draft.fill(
+    "function sort(values){return typeof values.setColor+' '+typeof PriorityQueue}",
+  );
+  await run.click();
+  await expect(result).toHaveText("Result · undefined undefined", {
+    timeout: 15000,
+  });
+});

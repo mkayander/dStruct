@@ -62,3 +62,9 @@ The health check is read-only. It does not claim that public guest execution is 
 The initial project build used commit `8114da93`. Rebuild and compare the candidate from a matching checkout. Branch previews are disabled for the runner. The app deployment and the runner are independent. Compare the deployed health manifest before changing the host allowlist or protocol. A production promotion requires reviewed changes to both the app and frame. No query parameter or client preference enables the production host.
 
 The first hosted smoke ran the two trusted sums from a disposable browser context on the production app. See [#279](https://github.com/mkayander/dStruct/issues/279#issuecomment-8161931897) for test conditions and outstanding containment checks. For a repeatable smoke with clean browser profiles, use `DSTRUCT_HOSTED_SMOKE=1 pnpm exec playwright test -c scripts/runner/playwright.config.ts` with the three Playwright browsers installed. It sends fixed, non-sensitive fixtures to the runner through an ephemeral frame. Keep the tests separate from authenticated app tests. No bypass tokens, session state or production user submissions are needed.
+
+## Older JavaScript examples
+
+Enable **dStruct helpers** under **Inputs, limits and runtime** for code using the legacy array helpers. This explicitly changes only the disposable JavaScript VM. It adds Queue and PriorityQueue from the existing pinned packages, aliases ArrayProxy to Array and captures setColor and setColorMap calls on arrays, strings and maps. A recorded setColor step focuses a supported numeric array index in 3D. Color arguments are shown as text. Arbitrary CSS, persistent styling, custom node wrappers and external problem APIs are unsupported. Plain JavaScript remains the default.
+
+Run `node scripts/runner/matrix.mjs --helpers` to repeat the identical 50 JavaScript cases in this mode. Keep the original plain-mode figures alongside the compatibility results.

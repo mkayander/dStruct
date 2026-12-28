@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,6 +21,8 @@ const notices = [
 ];
 for (const name of [
   "@babel/parser",
+  "@datastructures-js/priority-queue",
+  "@datastructures-js/queue",
   "zod",
   "quickjs-emscripten-core",
   "@jitl/quickjs-singlefile-cjs-release-sync",
@@ -29,6 +32,14 @@ for (const name of [
     await readFile(join(root, "../../node_modules", name, "LICENSE"), "utf8"),
   );
 }
+const resolveQueue = createRequire(import.meta.url).resolve(
+  "@datastructures-js/priority-queue",
+);
+const heap = createRequire(resolveQueue).resolve("@datastructures-js/heap");
+notices.push(
+  "@datastructures-js/heap",
+  await readFile(join(dirname(heap), "LICENSE"), "utf8"),
+);
 files.set("/notices.txt", ["text/plain", notices.join("\n\n")]);
 const manifest = { version: 2, parent, assets: {} };
 for (const [url, [type, body, policy]] of files) {
