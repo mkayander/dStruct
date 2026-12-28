@@ -178,7 +178,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
 
   const { enqueueSnackbar } = useSnackbar();
 
-  const { isProcessing, runCode, runBenchmark } = useCodeExecution(
+  const { isProcessing, runCode, runBenchmark, stop } = useCodeExecution(
     codeInput,
     language || "javascript",
     projectSlug,
@@ -196,9 +196,10 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   useEffect(() => {
     if (previousExecutionKey.current !== executionKey) {
       previousExecutionKey.current = executionKey;
+      stop();
       dispatch(callstackSlice.actions.removeAll());
     }
-  }, [executionKey, dispatch]);
+  }, [executionKey, dispatch, stop]);
 
   // Reset to run mode when switching to Python (benchmark is JS-only)
   useEffect(() => {
@@ -567,6 +568,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({
                   Bench
                 </ToggleButton>
               </ToggleButtonGroup>
+            )}
+            {isProcessing && (
+              <Button color="warning" onClick={stop}>
+                {LL.CANCEL()}
+              </Button>
             )}
             <Button
               variant="text"

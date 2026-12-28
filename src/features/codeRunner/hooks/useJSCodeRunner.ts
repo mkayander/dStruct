@@ -7,22 +7,19 @@ import {
 } from "#/features/codeRunner/lib/workers/codeExecWorkerInterface";
 
 import type { ExecutionResult } from "./useCodeExecution";
-import { useJSWorker } from "./useJSWorker";
+import { withJSWorker } from "./withJSWorker";
 
 type RunParams = ExecWorkerInterface["run"]["request"];
 type BenchmarkParams = ExecWorkerInterface["benchmark"]["request"];
 
 export const useJSCodeRunner = () => {
-  const { worker } = useJSWorker();
-
   const runJSBenchmark = useCallback(
     async (
       codeInput: string,
       params: BenchmarkParams,
+      signal: AbortSignal,
       onProgress?: (current: number, total: number) => void,
     ): Promise<ExecutionResult> => {
-      if (!worker) throw new Error("Worker not initialized");
-
       const request = {
         type: "benchmark" as const,
         code: codeInput,
@@ -31,9 +28,17 @@ export const useJSCodeRunner = () => {
         structures: params.structures,
       };
 
-      const result = onProgress
-        ? await requestBenchmarkWithProgress(worker, request, onProgress)
-        : await requestWorkerAction(worker, "benchmark", request);
+      const result = await withJSWorker((worker) =>
+        onProgress
+          ? requestBenchmarkWithProgress(
+              worker,
+              request,
+              onProgress,
+              60000,
+              signal,
+            )
+          : requestWorkerAction(worker, "benchmark", request, signal),
+      );
 
       return {
         output: result.output || "",
@@ -50,20 +55,29 @@ export const useJSCodeRunner = () => {
         benchmarkResults: result,
       };
     },
-    [worker],
+    [],
   );
 
   const runJSCode = useCallback(
-    async (codeInput: string, params: RunParams): Promise<ExecutionResult> => {
-      if (!worker) throw new Error("Worker not initialized");
-
-      const result = await requestWorkerAction(worker, "run", {
-        type: "run",
-        code: codeInput,
-        caseArgs: params.caseArgs,
-        arrayStore: params.arrayStore,
-        treeStore: params.treeStore,
-      });
+    async (
+      codeInput: string,
+      params: RunParams,
+      signal: AbortSignal,
+    ): Promise<ExecutionResult> => {
+      const result = await withJSWorker((worker) =>
+        requestWorkerAction(
+          worker,
+          "run",
+          {
+            type: "run",
+            code: codeInput,
+            caseArgs: params.caseArgs,
+            arrayStore: params.arrayStore,
+            treeStore: params.treeStore,
+          },
+          signal,
+        ),
+      );
 
       return {
         output: result.output || "",
@@ -79,8 +93,8 @@ export const useJSCodeRunner = () => {
           : undefined,
       };
     },
-    [worker],
+    [],
   );
 
-  return { worker, runJSBenchmark, runJSCode };
+  return { runJSBenchmark, runJSCode };
 };

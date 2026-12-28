@@ -45,6 +45,8 @@ class PythonRunner {
   } = { current: null };
 
   /** Serializes run(), formatCode(), and any future worker RPCs. */
+  private cancelOperation: (() => void) | null = null;
+  private epoch = 0;
   private operationGate: Promise<void> = Promise.resolve();
 
   private pendingInitReject: ((error: Error) => void) | null = null;
@@ -138,11 +140,12 @@ class PythonRunner {
    * One worker operation at a time (run vs format share the same Pyodide).
    */
   private async withSerializedOperation<T>(fn: () => Promise<T>): Promise<T> {
-    await this.operationGate;
+    const previous = this.operationGate;
     let release!: () => void;
     this.operationGate = new Promise<void>((resolveGate) => {
       release = resolveGate;
     });
+    await previous;
     try {
       return await fn();
     } finally {
@@ -170,7 +173,13 @@ class PythonRunner {
       });
     }
 
+    const epoch = this.epoch;
     return this.withSerializedOperation(async () => {
+      if (epoch !== this.epoch)
+        return makeErrorResult({
+          name: "AbortError",
+          message: "Run cancelled",
+        });
       if (this.state !== "ready") {
         try {
           await this.init();
@@ -201,6 +210,7 @@ class PythonRunner {
         let timer: ReturnType<typeof setTimeout> | null = null;
 
         const settle = () => {
+          this.cancelOperation = null;
           settled = true;
           if (timer) {
             clearTimeout(timer);
@@ -251,6 +261,12 @@ class PythonRunner {
           );
         }, timeoutMs);
 
+        this.cancelOperation = () => {
+          settle();
+          resolve(
+            makeErrorResult({ name: "AbortError", message: "Run cancelled" }),
+          );
+        };
         worker.postMessage({ type: "RUN", requestId, code, args });
       });
     });
@@ -271,7 +287,10 @@ class PythonRunner {
       };
     }
 
+    const epoch = this.epoch;
     return this.withSerializedOperation(async () => {
+      if (epoch !== this.epoch)
+        return { formatted: code, error: "Formatting cancelled" };
       if (this.state !== "ready") {
         try {
           await this.init();
@@ -299,6 +318,7 @@ class PythonRunner {
         let timer: ReturnType<typeof setTimeout> | null = null;
 
         const settle = () => {
+          this.cancelOperation = null;
           settled = true;
           if (timer) {
             clearTimeout(timer);
@@ -345,6 +365,10 @@ class PythonRunner {
           });
         }, timeoutMs);
 
+        this.cancelOperation = () => {
+          settle();
+          resolve({ formatted: code, error: "Formatting cancelled" });
+        };
         worker.postMessage({ type: "FORMAT", requestId, code });
       });
     });
@@ -352,6 +376,7 @@ class PythonRunner {
 
   /** Terminate the worker and release resources. Terminal — use {@link release} for Activity cycles. */
   dispose(): void {
+    this.release();
     this.state = "disposed";
     this.initPromise = null;
     if (this.worker) {
@@ -368,6 +393,8 @@ class PythonRunner {
     if (this.state === "disposed") {
       return;
     }
+    this.epoch++;
+    this.cancelOperation?.();
     this.onProgressRef.current = null;
     if (this.state === "initializing" && this.pendingInitReject) {
       this.pendingInitReject(new Error("PythonRunner released"));

@@ -12,80 +12,77 @@ export type BenchmarkProgressMessage = {
   total: number;
 };
 
-export const awaitWorkerResponse = <T extends WorkerRequestType>(
+function dispatchRequest<Type extends WorkerRequestType>(
   worker: Worker,
-  type: T,
-  timeLimit = 60000,
-): Promise<ExecWorkerInterface[T]["response"]> =>
-  new Promise((resolve, reject) => {
-    const timeoutId = setTimeout(() => {
-      worker.removeEventListener("message", listener);
-      reject(
-        new Error(
-          `Worker request time limit expired! No response in ${timeLimit}ms`,
-        ),
-      );
-    }, timeLimit);
-
-    const listener = (event: MessageEvent<WorkerResponse>) => {
-      if (event.data?.type !== type) return;
-
-      worker.removeEventListener("message", listener);
-      clearTimeout(timeoutId);
-      if (event.data.error) {
-        reject(event.data.error);
-      } else {
-        resolve(event.data);
+  type: Type,
+  request: ExecWorkerInterface[Type]["request"],
+  timeLimit: number,
+  onProgress?: (current: number, total: number) => void,
+  signal?: AbortSignal,
+): Promise<ExecWorkerInterface[Type]["response"]> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(
+      () => fail(new Error("Worker time limit exceeded")),
+      timeLimit,
+    );
+    function cleanup() {
+      clearTimeout(timer);
+      worker.removeEventListener("message", message);
+      worker.removeEventListener("error", crash);
+      worker.removeEventListener("messageerror", crash);
+      signal?.removeEventListener("abort", cancel);
+    }
+    function fail(error: unknown) {
+      cleanup();
+      reject(error);
+    }
+    function cancel() {
+      fail(new DOMException("Execution stopped", "AbortError"));
+    }
+    function crash() {
+      fail(new Error("The execution worker stopped unexpectedly."));
+    }
+    function message(
+      event: MessageEvent<WorkerResponse | BenchmarkProgressMessage>,
+    ) {
+      const data = event.data;
+      if (data?.type === "benchmark-progress") {
+        if (type === "benchmark") onProgress?.(data.current, data.total);
+        return;
       }
-    };
-    worker.addEventListener("message", listener);
+      if (data?.type !== type) return;
+      cleanup();
+      if (data.error) reject(data.error);
+      else resolve(data);
+    }
+    if (signal?.aborted) {
+      cancel();
+      return;
+    }
+    signal?.addEventListener("abort", cancel, { once: true });
+    worker.addEventListener("error", crash);
+    worker.addEventListener("messageerror", crash);
+    worker.addEventListener("message", message);
+    try {
+      worker.postMessage(request);
+    } catch (error) {
+      fail(error);
+    }
   });
+}
 
-export const requestWorkerAction = async <T extends WorkerRequestType>(
+export const requestWorkerAction = <Type extends WorkerRequestType>(
   worker: Worker,
-  type: T,
-  request: ExecWorkerInterface[T]["request"],
-): Promise<ExecWorkerInterface[T]["response"]> => {
-  const promise = awaitWorkerResponse(worker, type);
-  worker.postMessage(request);
-  return promise;
-};
+  type: Type,
+  request: ExecWorkerInterface[Type]["request"],
+  signal?: AbortSignal,
+) => dispatchRequest(worker, type, request, 60000, undefined, signal);
 
-export const requestBenchmarkWithProgress = async (
+export const requestBenchmarkWithProgress = (
   worker: Worker,
   request: CodeBenchmarkRequest,
   onProgress: (current: number, total: number) => void,
   timeLimit = 60000,
+  signal?: AbortSignal,
 ): Promise<CodeBenchmarkResponse> =>
-  new Promise((resolve, reject) => {
-    const messageListener = (
-      event: MessageEvent<WorkerResponse | BenchmarkProgressMessage>,
-    ) => {
-      const data = event.data;
-      if (data?.type === "benchmark-progress") {
-        onProgress(data.current, data.total);
-        return;
-      }
-      if (data?.type === "benchmark") {
-        worker.removeEventListener("message", messageListener);
-        clearTimeout(timeoutId);
-        if (data.error) {
-          reject(data.error);
-        } else {
-          resolve(data);
-        }
-      }
-    };
-
-    worker.addEventListener("message", messageListener);
-    worker.postMessage(request);
-
-    const timeoutId = setTimeout(() => {
-      worker.removeEventListener("message", messageListener);
-      reject(
-        new Error(
-          `Worker request time limit expired! No response in ${timeLimit}ms`,
-        ),
-      );
-    }, timeLimit);
-  });
+  dispatchRequest(worker, "benchmark", request, timeLimit, onProgress, signal);
