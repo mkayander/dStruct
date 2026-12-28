@@ -25,6 +25,7 @@ import {
   selectIsLastFrame,
   selectIsRootFrame,
 } from "#/features/callstack/model/callstackSlice";
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { useI18nContext } from "#/shared/hooks";
 import { FrameIndexLabel } from "#/shared/ui/atoms/FrameIndexLabel";
 import { iconButtonHoverSx } from "#/shared/ui/styles/iconButtonHoverStyles";
@@ -120,6 +121,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
               display: "block",
             }}
             onChange={(event) => {
+              recordJourney("inspect");
               const group = groups[Number(event.target.value) - 1];
               dispatch(callstackSlice.actions.setIsPlaying(false));
               dispatch(

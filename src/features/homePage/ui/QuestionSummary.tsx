@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { useEffect } from "react";
 
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { practiceHref } from "#/features/studio/practice";
 import type { QuestionDataQuery } from "#/graphql/generated";
 import { useI18nContext } from "#/shared/hooks";
@@ -15,6 +17,16 @@ export function QuestionSummary({
 }) {
   const { LL, locale } = useI18nContext();
   const match = dailyTarget(question.titleSlug);
+  // Keep the denominator for questions without a reviewed destination.
+  useEffect(() => {
+    recordJourney(
+      match?.kind === "exact"
+        ? "daily_exact"
+        : match?.kind === "related"
+          ? "daily_related"
+          : "daily_none",
+    );
+  }, [match?.kind]);
   return (
     <header>
       <h2>{question.title}</h2>
@@ -28,6 +40,11 @@ export function QuestionSummary({
         {match && (
           <Link
             data-match={match.kind}
+            onClick={() =>
+              recordJourney(
+                match.kind === "exact" ? "open_exact" : "open_related",
+              )
+            }
             prefetch={false}
             href={practiceHref(locale, match.target.slug)}
             className={ui.primary}
