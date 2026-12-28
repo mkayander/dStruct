@@ -51,6 +51,7 @@ import {
   EditorStateIcon,
 } from "#/features/codeRunner/ui/EditorStateIcon";
 import { SolutionSelectBar } from "#/features/codeRunner/ui/SolutionSelectBar";
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 import {
   projectSlice,
@@ -174,6 +175,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     },
   );
 
+  // Only report an editor with a model and runnable source for its current edition.
+  useEffect(() => {
+    if (!runDisabled && currentSolution.data?.projectId)
+      recordJourney("editor", currentSolution.data.projectId, language);
+  }, [runDisabled, currentSolution.data?.projectId, language]);
   const updateSolution = api.project.updateSolution.useMutation();
 
   const { enqueueSnackbar } = useSnackbar();
@@ -372,6 +378,8 @@ export const CodePanel: React.FC<CodePanelProps> = ({
 
   const handleRunCode = async () => {
     if (runDisabled || isProcessing) return;
+    if (runMode === "structure")
+      recordJourney("run", currentSolution.data?.projectId, language);
     const run = runMode === "benchmark" ? runBenchmark : runCode;
     const result = await run();
     if (result) {
@@ -445,6 +453,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       return;
     }
 
+    recordJourney("edit");
     const nextText = value ?? "";
 
     const { isReady, lastRunCodeSource } = store.getState().callstack;
