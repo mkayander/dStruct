@@ -43,7 +43,7 @@ it("an edit mid-run discards the old trace and late result without interrupting 
   expect(runner).toHaveBeenCalledTimes(2);
   await act(async () => {
     emit([event, event]);
-    original.resolve({ value: "99", limited: false });
+    original.resolve({ value: "99", argumentsAfter: "[]", limited: false });
   });
   expect(slider).toBeDisabled();
   expect(screen.getByRole("status")).toHaveTextContent("Running");
@@ -57,6 +57,7 @@ it("an edit mid-run discards the old trace and late result without interrupting 
         fields: { 0: 1, 1: 3 },
         more: false,
       }),
+      argumentsAfter: "[]",
       limited: false,
     });
   });

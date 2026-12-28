@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { sandboxRelease } from "#/features/sandbox/release";
 import { HomeStage } from "#/features/studio/HomeStage";
 import { lessonSlug } from "#/features/studio/lesson";
 import { scenes, studioHref } from "#/features/studio/manifest";
@@ -103,6 +104,11 @@ export function Home({
             >
               {LL.LESSON_CTA()} →
             </Link>
+            {sandboxRelease("dstruct.pro").languages.length > 0 && (
+              <Link href="/sandbox" prefetch={false}>
+                Trace your own code ↗
+              </Link>
+            )}
             <details className={styles.practice}>
               <summary>{LL.STUDIO_PRACTICE()}</summary>
               {practice.map(({ title, slug }) => (
