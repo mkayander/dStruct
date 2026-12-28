@@ -118,6 +118,88 @@ test("stepping in either direction draws intermediate frames", async ({
 
 test.describe("touch gestures", () => {
   test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  for (const nativeFullscreen of [true, false]) {
+    test(
+      "phone rotation keeps focus controls reachable with " +
+        (nativeFullscreen ? "native fullscreen" : "CSS fullscreen"),
+      async ({ page, browserName }) => {
+        if (!nativeFullscreen)
+          await page.addInitScript(() => {
+            Object.defineProperty(document, "fullscreenEnabled", {
+              value: false,
+            });
+          });
+        await page.goto("/");
+        await dismissCookieBannerIfVisible(page);
+        const button = (name: string) =>
+          page.getByRole("button", { name, exact: true });
+        await button("Invert tree").tap();
+        await button("Step forward").tap();
+        await button("Focus mode").tap();
+        const exit = button("Exit focus mode");
+        await expect(exit).toBeVisible();
+        const frame = page.locator('[data-focus="true"]');
+        const code = button("View code");
+        await code.tap();
+        for (const [width, height] of [
+          [320, 568],
+          [568, 320],
+          [667, 375],
+          [844, 390],
+          [412, 915],
+        ] as const) {
+          // Firefox leaves native fullscreen when Playwright resizes its window.
+          // Re-enter via the UI and verify that the open code and step survived.
+          const reenter = browserName === "firefox" && nativeFullscreen;
+          if (reenter) await exit.tap();
+          await page.setViewportSize({ width, height });
+          if (reenter) await button("Focus mode").tap();
+          await expect(frame.locator("pre")).toBeInViewport({ ratio: 0.98 });
+          await expect(frame.locator("canvas")).toBeInViewport({ ratio: 0.98 });
+          await expect
+            .poll(
+              () =>
+                frame.evaluate((element) =>
+                  Array.from(
+                    element.querySelectorAll("button,input,select"),
+                  ).every((control) => {
+                    const rect = control.getBoundingClientRect();
+                    return (
+                      rect.left >= 0 &&
+                      rect.top >= 0 &&
+                      rect.right <= innerWidth + 1 &&
+                      rect.bottom <= innerHeight + 1 &&
+                      rect.height >= 30 &&
+                      control.contains(
+                        document.elementFromPoint(
+                          rect.x + rect.width / 2,
+                          rect.y + rect.height / 2,
+                        ),
+                      )
+                    );
+                  }),
+                ),
+              {
+                message:
+                  "Reachable playback controls at " + width + " × " + height,
+              },
+            )
+            .toBe(true);
+          await button("Step back").tap();
+          await expect(button("Step back")).toBeDisabled();
+          await button("Step forward").tap();
+          await expect(frame.locator("strong")).toHaveText("Visiting node 2");
+        }
+        await code.tap();
+        await exit.tap();
+        await expect(button("Focus mode")).toBeVisible();
+        await expect(page.getByTestId("cta-to-playground")).toHaveAttribute(
+          "href",
+          /demo=tree-v1&step=1$/,
+        );
+      },
+    );
+  }
   test("a phone can orbit, pan, pinch, reset and scroll the page", async ({
     page,
     browserName,
