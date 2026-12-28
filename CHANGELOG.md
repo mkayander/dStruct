@@ -1,3 +1,10 @@
+## [1.398.1](https://github.com/mkayander/dStruct/compare/v1.398.0...v1.398.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* patch sanitize-html and align parser dependencies ([e9e4fc6](https://github.com/mkayander/dStruct/commit/e9e4fc635d7e901f1e4b08fb12a73c296f2772df))
+
 # [1.398.0](https://github.com/mkayander/dStruct/compare/v1.397.0...v1.398.0) (2026-12-28)
 
 
