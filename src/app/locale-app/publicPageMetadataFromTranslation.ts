@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import { cacheLife } from "next/cache";
 
 import type { Locales, Translation } from "#/i18n/i18n-types";
-import { importLocaleAsync } from "#/i18n/i18n-util.async";
+import { loadI18nForLocale } from "#/i18n/loadI18nForLocale";
 
 import { publicAppMetadata } from "#/app/locale-app/publicAppMetadata";
 
@@ -11,12 +10,6 @@ type PublicPageCopy = {
   description: string;
 };
 
-async function loadTranslationCached(locale: Locales): Promise<Translation> {
-  "use cache";
-  cacheLife("max");
-  return importLocaleAsync(locale);
-}
-
 /** Server-only SEO metadata for `app/[lang]/*` using locale dictionaries. */
 export async function publicPageMetadataFromTranslation(
   locale: Locales,
@@ -24,7 +17,10 @@ export async function publicPageMetadataFromTranslation(
   pickCopy: (translation: Translation) => PublicPageCopy,
   options?: { indexable?: boolean },
 ): Promise<Metadata> {
-  const translation = await loadTranslationCached(locale);
+  const { translations } = await loadI18nForLocale(locale);
+  const translation = translations[locale];
+  if (!translation)
+    throw new Error(`Missing translations for locale: ${locale}`);
   const { title, description } = pickCopy(translation);
 
   return publicAppMetadata({

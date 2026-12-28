@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { getBrowseProjectsQueryKey } from "#/features/project/lib/browseProjectsQuery";
+import {
+  getBrowseProjectsQueryKey,
+  getBrowseProjectsQueryParams,
+} from "#/features/project/lib/browseProjectsQuery";
 import {
   ProjectCategory,
   ProjectDifficulty,
@@ -14,6 +17,22 @@ describe("ProjectBrowser - QueryKey Generation Logic", () => {
   const generateQueryKey = getBrowseProjectsQueryKey;
 
   describe("queryKey generation", () => {
+    it("resets pagination when switching to the authenticated owner's projects", () => {
+      const all = {
+        pageSize: 20,
+        searchQuery: "",
+        selectedCategories: [],
+        selectedDifficulties: [],
+        showOnlyNew: false,
+        sortBy: "title" as const,
+        sortOrder: "asc" as const,
+      };
+      const mine = { ...all, showOnlyMine: true };
+      expect(generateQueryKey(all)).not.toBe(generateQueryKey(mine));
+      expect(
+        getBrowseProjectsQueryParams({ ...mine, page: 1 }).showOnlyMine,
+      ).toBe(true);
+    });
     it("should generate same key for identical filters", () => {
       const params1 = {
         pageSize: 20,

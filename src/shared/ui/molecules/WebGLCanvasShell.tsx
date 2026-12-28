@@ -9,7 +9,7 @@ import {
   disposeWebGLRenderer,
 } from "#/shared/lib/webglCanvasRecovery";
 
-type WebGLCanvasShellInnerProps = CanvasProps & {
+type WebGLCanvasShellInnerProps = Omit<CanvasProps, "ref"> & {
   onContextLost: () => void;
 };
 
@@ -19,11 +19,16 @@ const WebGLCanvasShellInner: React.FC<WebGLCanvasShellInnerProps> = ({
   ...canvasProps
 }) => {
   const disposeRendererRef = useRef<(() => void) | undefined>(undefined);
-  const detachContextRecoveryRef = useRef<(() => void) | undefined>(undefined);
+
+  // R3F configures the renderer asynchronously. A context can be lost before onCreated.
+  const watchCanvas = useCallback(
+    (canvas: HTMLCanvasElement | null) => {
+      if (canvas) return attachWebGLContextRecovery(canvas, onContextLost);
+    },
+    [onContextLost],
+  );
 
   const onShellCleanup = useCallback(() => {
-    detachContextRecoveryRef.current?.();
-    detachContextRecoveryRef.current = undefined;
     disposeWebGLRenderer(disposeRendererRef.current);
     disposeRendererRef.current = undefined;
   }, []);
@@ -37,16 +42,14 @@ const WebGLCanvasShellInner: React.FC<WebGLCanvasShellInnerProps> = ({
   return (
     <Canvas
       {...canvasProps}
+      ref={watchCanvas}
       onCreated={(state) => {
         const { gl } = state;
         gl.setClearColor("#000000", 0);
 
-        detachContextRecoveryRef.current?.();
-        detachContextRecoveryRef.current = attachWebGLContextRecovery(
-          gl.domElement,
-          onContextLost,
-        );
+        gl.domElement.dataset.webglReady = "true";
         disposeRendererRef.current = () => {
+          delete gl.domElement.dataset.webglReady;
           gl.dispose();
         };
 
@@ -56,7 +59,7 @@ const WebGLCanvasShellInner: React.FC<WebGLCanvasShellInnerProps> = ({
   );
 };
 
-type WebGLCanvasShellProps = CanvasProps;
+type WebGLCanvasShellProps = Omit<CanvasProps, "ref">;
 
 /**
  * R3F canvas wrapper for decorative marketing models.

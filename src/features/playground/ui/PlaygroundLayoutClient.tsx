@@ -2,10 +2,8 @@
 
 import React, { type ReactNode, useEffect } from "react";
 
-import { useClientCanonicalPlaygroundRedirect } from "#/features/playground/hooks/useClientCanonicalPlaygroundRedirect";
 import { usePlaygroundPyodideWarmup } from "#/features/playground/hooks/usePlaygroundPyodideWarmup";
 import { usePlaygroundRuntimeRelease } from "#/features/playground/hooks/usePlaygroundRuntimeRelease";
-import { usePlaygroundSlugLoadingSync } from "#/features/playground/hooks/usePlaygroundSlugLoadingSync";
 import { PlaygroundPageShell } from "#/features/playground/ui/PlaygroundPageShell";
 import { ProjectBrowserProvider } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 import { prefetchSplitPanelsLayout } from "#/shared/ui/templates/SplitPanelsLayout/prefetchSplitPanelsLayout";
@@ -19,8 +17,6 @@ type PlaygroundLayoutClientProps = {
 const PlaygroundRouteEffects: React.FC = () => {
   usePlaygroundRuntimeRelease();
   usePlaygroundPyodideWarmup();
-  useClientCanonicalPlaygroundRedirect();
-  usePlaygroundSlugLoadingSync();
 
   useEffect(() => {
     void prefetchSplitPanelsLayout();

@@ -1,41 +1,18 @@
-import {
-  alpha,
-  Box,
-  Button,
-  Container,
-  Stack,
-  Typography,
-  useTheme,
-} from "@mui/material";
-import Link from "next/link";
-import React, { useRef } from "react";
-import { type OrbitControls as ThreeOrbitControls } from "three-stdlib";
+import { Box, Button, Container, Stack, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 
-import { useHeroOrbitModelMotion } from "#/features/homePage/hooks/useHeroOrbitModelMotion";
-import { useLandingDecor3dMobileEntrance } from "#/features/homePage/hooks/useLandingDecor3dMobileEntrance";
-import {
-  LANDING_DECOR_BRAND_BASE_AZIMUTH,
-  LANDING_DECOR_BRAND_BASE_POLAR,
-  LANDING_DECOR_CANVAS_SIZE_PX,
-  LANDING_DECOR_GLASS_OPACITY_SX,
-  LANDING_DECOR_MODEL_CAMERA,
-  LANDING_DECOR_MODEL_DISTANCE,
-  LANDING_DECOR_MODEL_FOV,
-  LANDING_DECOR_MODEL_TARGET,
-} from "#/features/homePage/lib/landingDecor3dConstants";
 import { LANDING_PRIMARY_PLAYGROUND_HREF } from "#/features/homePage/lib/landingPlaygroundDemos";
-import { HomeLandingHeroPreview } from "#/features/homePage/ui/landing/HomeLandingHeroPreview";
-import type { TranslationFunctions } from "#/i18n/i18n-types";
-import { LogoModelView } from "#/shared/ui/molecules/LogoModelView";
+import { LandingLink } from "#/features/homePage/ui/landing/LandingLink";
+import type { Locales, TranslationFunctions } from "#/i18n/i18n-types";
+import { localePathForPage } from "#/i18n/localePathForPage";
+import { obsidianTokens } from "#/shared/lib/obsidianTokens";
 
-type HomeLandingHeroProps = {
-  LL: TranslationFunctions;
-  pageScrollViewport: HTMLDivElement | null;
-};
+import { HomeLandingBrandDecor } from "./HomeLandingBrandDecor";
+import { HomeLandingHeroPreview } from "./HomeLandingHeroPreview";
+
+type HomeLandingHeroProps = { LL: TranslationFunctions; locale: Locales };
 
 const AmbientBackground = () => {
-  const theme = useTheme();
-
   return (
     <Box
       sx={{
@@ -43,11 +20,11 @@ const AmbientBackground = () => {
         top: 0,
         left: 0,
         width: "100%",
-        height: "100vh",
+        height: "100%",
         background: `
-          radial-gradient(circle at 18% 18%, ${alpha(theme.appDesign.accent, 0.16)} 0%, transparent 42%),
-          radial-gradient(circle at 82% 12%, ${alpha(theme.appDesign.accentSoft, 0.12)} 0%, transparent 36%),
-          linear-gradient(180deg, ${alpha(theme.appDesign.surfaceLow, 0.12)} 0%, transparent 55%)
+          radial-gradient(ellipse at 12% 18%, ${alpha(obsidianTokens.accent, 0.21)} 0%, transparent 42%),
+          radial-gradient(ellipse at 88% 16%, ${alpha(obsidianTokens.accentSoft, 0.12)} 0%, transparent 36%),
+          linear-gradient(180deg, ${alpha(obsidianTokens.surfaceLow, 0.12)} 0%, transparent 55%)
         `,
         pointerEvents: "none",
       }}
@@ -57,19 +34,8 @@ const AmbientBackground = () => {
 
 export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
   LL,
-  pageScrollViewport,
+  locale,
 }) => {
-  const theme = useTheme();
-  const brandControlsRef = useRef<ThreeOrbitControls>(null);
-  const { mobileEntranceSx } = useLandingDecor3dMobileEntrance("hero");
-
-  useHeroOrbitModelMotion({
-    controlsRef: brandControlsRef,
-    baseAzimuth: LANDING_DECOR_BRAND_BASE_AZIMUTH,
-    basePolar: LANDING_DECOR_BRAND_BASE_POLAR,
-    invertPointerX: false,
-  });
-
   return (
     <Box
       component="section"
@@ -82,32 +48,7 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
       }}
     >
       <AmbientBackground />
-      <Box
-        sx={[
-          {
-            position: "absolute",
-            top: { xs: -88, sm: -170, md: -280 },
-            right: { xs: -118, sm: -180, md: -320 },
-            width: LANDING_DECOR_CANVAS_SIZE_PX,
-            height: LANDING_DECOR_CANVAS_SIZE_PX,
-            opacity: LANDING_DECOR_GLASS_OPACITY_SX,
-            filter: "blur(0.4px)",
-            pointerEvents: "none",
-            maskImage:
-              "radial-gradient(circle at 48% 50%, rgba(0,0,0,0.98) 0%, rgba(0,0,0,0.9) 32%, rgba(0,0,0,0.46) 66%, transparent 90%)",
-          },
-          mobileEntranceSx,
-        ]}
-      >
-        <LogoModelView
-          controlsRef={brandControlsRef}
-          interactive={false}
-          cameraPosition={LANDING_DECOR_MODEL_CAMERA}
-          cameraFov={LANDING_DECOR_MODEL_FOV}
-          target={LANDING_DECOR_MODEL_TARGET}
-          distanceRange={LANDING_DECOR_MODEL_DISTANCE}
-        />
-      </Box>
+      <HomeLandingBrandDecor />
       <Container maxWidth="xl" sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
         <Box
           sx={{
@@ -151,9 +92,12 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
                 sx={{ pt: 1 }}
               >
                 <Button
-                  component={Link}
+                  component={LandingLink}
                   data-testid="cta-to-playground"
-                  href={LANDING_PRIMARY_PLAYGROUND_HREF}
+                  href={localePathForPage(
+                    locale,
+                    LANDING_PRIMARY_PLAYGROUND_HREF,
+                  )}
                   variant="contained"
                   size="large"
                   sx={{ width: { xs: "100%", sm: "auto" } }}
@@ -161,8 +105,8 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
                   {LL.TRY_IT_OUT_NOW()}
                 </Button>
                 <Button
-                  component={Link}
-                  href="/playground?view=browse"
+                  component={LandingLink}
+                  href={localePathForPage(locale, "/playground?view=browse")}
                   variant="outlined"
                   size="large"
                   sx={{ width: { xs: "100%", sm: "auto" } }}
@@ -179,7 +123,7 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
                 }}
               >
                 <Button
-                  component={Link}
+                  component={LandingLink}
                   href="#faq"
                   variant="text"
                   color="inherit"
@@ -198,60 +142,25 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
                   pt: 1,
                 }}
               >
-                <Box
-                  sx={{
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: 99,
-                    bgcolor: alpha(theme.appDesign.surfaceHigh, 0.82),
-                    border: `1px solid ${alpha(theme.appDesign.outline, 0.14)}`,
-                  }}
-                >
+                {[
+                  LL.HOME_LANG_JS_TITLE(),
+                  LL.HOME_LANG_PYTHON_TITLE(),
+                  LL.HOME_PILLAR_REPLAY_TITLE(),
+                ].map((label) => (
                   <Typography
+                    key={label}
                     variant="caption"
                     sx={{
+                      px: 1.25,
+                      py: 0.75,
+                      borderRadius: 1,
                       color: "text.secondary",
+                      bgcolor: alpha(obsidianTokens.surfaceHigh, 0.82),
                     }}
                   >
-                    {LL.HOME_LANG_JS_TITLE()}
+                    {label}
                   </Typography>
-                </Box>
-                <Box
-                  sx={{
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: 99,
-                    bgcolor: alpha(theme.appDesign.surfaceHigh, 0.82),
-                    border: `1px solid ${alpha(theme.appDesign.outline, 0.14)}`,
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.secondary",
-                    }}
-                  >
-                    {LL.HOME_LANG_PYTHON_TITLE()}
-                  </Typography>
-                </Box>
-                <Box
-                  sx={{
-                    px: 1.25,
-                    py: 0.75,
-                    borderRadius: 99,
-                    bgcolor: alpha(theme.appDesign.surfaceHigh, 0.82),
-                    border: `1px solid ${alpha(theme.appDesign.outline, 0.14)}`,
-                  }}
-                >
-                  <Typography
-                    variant="caption"
-                    sx={{
-                      color: "text.secondary",
-                    }}
-                  >
-                    {LL.HOME_PILLAR_REPLAY_TITLE()}
-                  </Typography>
-                </Box>
+                ))}
               </Stack>
             </Stack>
           </Box>
@@ -265,10 +174,7 @@ export const HomeLandingHero: React.FC<HomeLandingHeroProps> = ({
                 mx: { xs: "auto", lg: 0 },
               }}
             >
-              <HomeLandingHeroPreview
-                LL={LL}
-                pageScrollViewport={pageScrollViewport}
-              />
+              <HomeLandingHeroPreview />
             </Box>
           </Box>
         </Box>

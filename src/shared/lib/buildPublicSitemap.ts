@@ -18,36 +18,40 @@ function toLastModified(updatedAt: Date | string): Date {
 export function buildPublicSitemap(
   projects: ProjectForSitemap[],
 ): MetadataRoute.Sitemap {
-  const now = new Date();
-
   const staticEntries: MetadataRoute.Sitemap = [
     {
       url: SITE_ORIGIN,
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: absoluteUrlFromPathname("/daily"),
-      lastModified: now,
       changeFrequency: "daily",
       priority: 0.85,
     },
     {
       url: absoluteUrlFromPathname("/playground"),
-      lastModified: now,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: absoluteUrlFromPathname("/privacy"),
-      lastModified: now,
       changeFrequency: "monthly",
       priority: 0.5,
     },
+    {
+      url: absoluteUrlFromPathname("/projects"),
+      changeFrequency: "weekly",
+      priority: 0.8,
+    },
   ];
 
-  const projectEntries: MetadataRoute.Sitemap = projects.map(
+  const bySlug = new Map(
+    projects
+      .filter(({ slug }) => /^[a-z0-9]+(?:-[a-z0-9]+)*$/i.test(slug))
+      .map((project) => [project.slug, project]),
+  );
+  const projectEntries: MetadataRoute.Sitemap = Array.from(bySlug.values()).map(
     ({ slug, updatedAt }) => ({
       url: absoluteUrlFromPathname(`/playground/${slug}`),
       lastModified: toLastModified(updatedAt),

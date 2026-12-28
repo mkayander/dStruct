@@ -357,11 +357,13 @@ export const selectIsLastFrame = (state: RootState) =>
   state.callstack.frameIndex === selectCallstackLength(state) - 1;
 
 export const selectConsoleLogs = createSelector(
-  (state: RootState) => state.callstack,
-  (callstack) =>
+  (state: RootState) => state.callstack.frames,
+  (frames) =>
     rootSelectors
-      .selectAll(callstack.frames)
-      .filter((frame) => frame.name === "consoleLog") as ConsoleLogFrame[],
+      .selectAll(frames)
+      .flatMap((frame, frameIndex) =>
+        frame.name === "consoleLog" ? [{ ...frame, frameIndex }] : [],
+      ),
 );
 
 const frameHasOptionalSource = (

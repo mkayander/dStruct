@@ -19,9 +19,19 @@ import {
 } from "#/entities/dataStructures/node/model/nodeSlice";
 import { selectCallstackIsReady } from "#/features/callstack/model/callstackSlice";
 import { selectDisableLayoutTransitions } from "#/features/treeViewer/model/editorSlice";
+import { safeStringify } from "#/shared/lib/stringifySolutionResult";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 const nodeSize = "42px";
+
+const formatNodeLabel = (entry: unknown) => {
+  try {
+    return safeStringify(entry);
+  } catch {
+    // A structured-cloneable payload can still contain cycles.
+    return "…";
+  }
+};
 
 const nodeProps: SxProps<Theme> = {
   display: "flex",
@@ -61,7 +71,7 @@ const pulseKeyframes = keyframes`
 
 export type NodeBaseProps = Pick<
   BoxProps,
-  "style" | "onMouseDown" | "onMouseUp"
+  "style" | "onPointerDown" | "onTouchStart"
 > &
   TreeNodeData & {
     treeName: string;
@@ -79,11 +89,12 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
   animation,
   animationCount,
   isHighlighted,
+  info,
   x,
   y,
   cursor = "pointer",
-  onMouseDown,
-  onMouseUp,
+  onPointerDown,
+  onTouchStart,
 }: NodeBaseProps) => {
   const theme = useTheme();
   const dispatch = useAppDispatch();
@@ -140,9 +151,43 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
         left: x,
         top: y,
       }}
-      onMouseDown={onMouseDown}
-      onMouseUp={onMouseUp}
+      onPointerDown={onPointerDown}
+      onTouchStart={onTouchStart}
     >
+      {info && Object.keys(info).length > 0 && (
+        <Box
+          component="dl"
+          sx={{
+            m: 0,
+            py: 0.25,
+            px: 0.75,
+            borderRadius: 1,
+            position: "absolute",
+            bottom: "100%",
+            left: "50%",
+            transform: "translateX(-50%)",
+            bgcolor: "background.paper",
+            boxShadow: 1,
+            color: "text.primary",
+            typography: "caption",
+            whiteSpace: "nowrap",
+            maxWidth: 200,
+            overflow: "hidden",
+            "&:hover": { maxWidth: "none", zIndex: 2 },
+          }}
+        >
+          {Object.entries(info).map(([key, entry]) => (
+            <Box key={key} sx={{ display: "flex", gap: 0.5 }}>
+              <Box component="dt" sx={{ fontWeight: 600 }}>
+                {key}:
+              </Box>
+              <Box component="dd" sx={{ m: 0 }}>
+                {formatNodeLabel(entry)}
+              </Box>
+            </Box>
+          ))}
+        </Box>
+      )}
       <Box
         ref={nodeRef}
         sx={{

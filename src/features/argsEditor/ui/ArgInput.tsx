@@ -15,6 +15,8 @@ import { DebouncedInput } from "#/shared/ui/molecules/DebouncedInput";
 import { JsonInput } from "#/shared/ui/molecules/JsonInput";
 import { useAppDispatch } from "#/store/hooks";
 
+import { GraphEdgeEditor } from "./GraphEdgeEditor";
+
 const validationSchemaMap = {
   [ArgumentType.ARRAY]: Joi.array(),
   [ArgumentType.BINARY_TREE]: Joi.array().items(
@@ -28,8 +30,9 @@ const validationSchemaMap = {
     }),
     Joi.string(),
   ),
+  [ArgumentType.OBJECT]: Joi.object().unknown(true),
   [ArgumentType.GRAPH]: Joi.array().items(
-    Joi.array().items(Joi.number().strict()),
+    Joi.array().min(2).max(3).items(Joi.number().strict()),
   ),
 } as const;
 
@@ -55,6 +58,7 @@ export const ArgInput: React.FC<{
     case ArgumentType.BINARY_TREE:
     case ArgumentType.LINKED_LIST:
     case ArgumentType.MATRIX:
+    case ArgumentType.OBJECT:
     case ArgumentType.GRAPH:
       return (
         <JsonInput
@@ -63,7 +67,21 @@ export const ArgInput: React.FC<{
           onChange={handleChange}
           validationSchema={validationSchemaMap[arg.type]}
           size="small"
-          suffixSlot={renameSuffix}
+          placeholder={
+            arg.type === ArgumentType.GRAPH
+              ? "[[0,1],[1,2,5]]"
+              : arg.type === ArgumentType.OBJECT
+                ? '{"count":1}'
+                : "[1,2,3,null,5]"
+          }
+          suffixSlot={
+            <>
+              {arg.type === ArgumentType.GRAPH && (
+                <GraphEdgeEditor input={arg.input} onApply={handleChange} />
+              )}
+              {renameSuffix}
+            </>
+          }
           timeout={300}
         />
       );

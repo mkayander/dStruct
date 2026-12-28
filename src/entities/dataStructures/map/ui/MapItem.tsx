@@ -9,10 +9,15 @@ import { safeStringify } from "#/shared/lib/stringifySolutionResult";
 
 type MapItemProps = {
   item: ArrayItemData;
+  isObject?: boolean;
   colorMap?: Record<number | string, string> | null;
 };
 
-export const MapItem: React.FC<MapItemProps> = ({ item, colorMap }) => {
+export const MapItem: React.FC<MapItemProps> = ({
+  item,
+  colorMap,
+  isObject,
+}) => {
   const { key, value, childName, color, animation, animationCount } = item;
   const valueColor = colorMap?.[String(value)];
   const ref = useRef<HTMLDivElement>(null);
@@ -38,18 +43,30 @@ export const MapItem: React.FC<MapItemProps> = ({ item, colorMap }) => {
         },
       }}
     >
-      <td style={{ textAlign: "center" }}>
+      <Box
+        component="td"
+        sx={{
+          textAlign: isObject ? "left" : "center",
+          color: isObject ? "primary.light" : undefined,
+        }}
+      >
         <NodeOverlay
           ref={ref}
           animation={nodeAnimation}
           isChildNested={isChildNested}
         />
 
-        {safeStringify(key)}
-      </td>
-      <td className="arrow">&rArr;</td>
+        {isObject ? JSON.stringify(key) : safeStringify(key)}
+      </Box>
+      <td className="arrow">{isObject ? ":" : "⇒"}</td>
       <td style={{ position: "relative", zIndex: 20 }}>
-        {isChildNested ? <NestedStructure item={item} /> : safeStringify(value)}
+        {isChildNested ? (
+          <NestedStructure item={item} />
+        ) : isObject ? (
+          value
+        ) : (
+          safeStringify(value)
+        )}
       </td>
     </Box>
   );

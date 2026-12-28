@@ -3,71 +3,39 @@ import CallSplit from "@mui/icons-material/CallSplit";
 import History from "@mui/icons-material/History";
 import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
 import {
-  alpha,
   Box,
   Button,
   CardActionArea,
-  Chip,
   Container,
   Grid,
   Stack,
   Typography,
-  useTheme,
 } from "@mui/material";
-import Link from "next/link";
+import { alpha } from "@mui/material/styles";
 import React from "react";
 
-import { LANDING_PLAYGROUND_DEMOS } from "#/features/homePage/lib/landingPlaygroundDemos";
+import {
+  LANDING_PLAYGROUND_DEMOS,
+  landingDemoLabel,
+  landingDemoSlug,
+} from "#/features/homePage/lib/landingPlaygroundDemos";
 import { HomeLandingPythonDecor } from "#/features/homePage/ui/landing/HomeLandingPythonDecor";
 import { LandingGlowCard } from "#/features/homePage/ui/landing/LandingGlowCard";
+import { LandingLink } from "#/features/homePage/ui/landing/LandingLink";
 import { LandingReveal } from "#/features/homePage/ui/landing/LandingReveal";
-import type { TranslationFunctions } from "#/i18n/i18n-types";
+import type { Locales, TranslationFunctions } from "#/i18n/i18n-types";
+import { localePathForPage } from "#/i18n/localePathForPage";
+import { obsidianTokens } from "#/shared/lib/obsidianTokens";
 
 export type HomeLandingSectionsProps = {
   LL: TranslationFunctions;
+  locale: Locales;
 };
-
-type LandingDemoId = (typeof LANDING_PLAYGROUND_DEMOS)[number]["id"];
-
-function landingDemoLabel(LL: TranslationFunctions, id: LandingDemoId): string {
-  switch (id) {
-    case "tree":
-      return LL.HOME_DEMO_TREE();
-    case "graph":
-      return LL.HOME_DEMO_GRAPH();
-    case "grid":
-      return LL.HOME_DEMO_GRID();
-    case "trie":
-      return LL.HOME_DEMO_TRIE();
-    default: {
-      const _exhaustive: never = id;
-      return _exhaustive;
-    }
-  }
-}
-
-function landingDemoSlug(LL: TranslationFunctions, id: LandingDemoId): string {
-  switch (id) {
-    case "tree":
-      return LL.HOME_DEMO_SLUG_INVERT_BINARY_TREE();
-    case "graph":
-      return LL.HOME_DEMO_SLUG_PATH_IN_GRAPH();
-    case "grid":
-      return LL.HOME_DEMO_SLUG_SHORTEST_PATH_MATRIX();
-    case "trie":
-      return LL.HOME_DEMO_SLUG_TRIE_NAME();
-    default: {
-      const _exhaustive: never = id;
-      return _exhaustive;
-    }
-  }
-}
 
 export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
   LL,
+  locale,
 }) => {
-  const theme = useTheme();
-
   const capabilities = [
     {
       id: "pillar-vis",
@@ -84,7 +52,7 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
     {
       id: "pillar-replay",
       icon: <History fontSize="small" />,
-      title: LL.HOME_PILLAR_REPLAY_TITLE(),
+      title: LL.HOME_HOW_STEP_3_TITLE(),
       body: LL.HOME_PILLAR_REPLAY_BODY(),
     },
     {
@@ -133,7 +101,7 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
               variant="h3"
               component="h2"
             >
-              {LL.HOME_PILLAR_VIS_TITLE()}
+              {LL.HOME_SECTION_WHY_DSTUCT()}
             </Typography>
           </LandingReveal>
           <Grid container spacing={3}>
@@ -141,12 +109,16 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
               <Grid key={capability.id} size={{ xs: 12, sm: 6, lg: 3 }}>
                 <LandingGlowCard staggerIndex={index}>
                   <Stack spacing={1.5} sx={{ p: 2.5 }}>
-                    <Chip
-                      size="small"
-                      icon={capability.icon}
-                      label={capability.title}
-                      sx={{ alignSelf: "flex-start" }}
-                    />
+                    <Box sx={{ color: obsidianTokens.accentSoft }}>
+                      {capability.icon}
+                    </Box>
+                    <Typography
+                      component="h3"
+                      variant="h6"
+                      sx={{ lineHeight: 1.3 }}
+                    >
+                      {capability.title}
+                    </Typography>
                     <Typography
                       variant="body2"
                       color="text.secondary"
@@ -166,7 +138,7 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
         sx={{
           position: "relative",
           overflow: "visible",
-          bgcolor: alpha(theme.appDesign.surfaceLow, 0.65),
+          bgcolor: alpha(obsidianTokens.surfaceLow, 0.65),
         }}
       >
         <HomeLandingPythonDecor />
@@ -190,7 +162,7 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
                     <LandingGlowCard
                       staggerIndex={index + 4}
                       cardSx={{
-                        bgcolor: alpha(theme.appDesign.surfaceLowest, 0.72),
+                        bgcolor: alpha(obsidianTokens.surfaceLowest, 0.72),
                       }}
                     >
                       <Stack spacing={2} sx={{ p: 2.5 }}>
@@ -244,8 +216,8 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
                         cardSx={{ height: "100%" }}
                       >
                         <CardActionArea
-                          component={Link}
-                          href={href}
+                          component={LandingLink}
+                          href={localePathForPage(locale, href)}
                           sx={{ p: 2.5 }}
                         >
                           <Stack spacing={2}>
@@ -253,12 +225,12 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
                               sx={{
                                 width: 48,
                                 height: 48,
-                                borderRadius: 3,
+                                borderRadius: 1,
                                 display: "flex",
                                 alignItems: "center",
                                 justifyContent: "center",
-                                bgcolor: alpha(theme.appDesign.accent, 0.12),
-                                color: theme.appDesign.accentSoft,
+                                bgcolor: alpha(obsidianTokens.accent, 0.12),
+                                color: obsidianTokens.accentSoft,
                               }}
                             >
                               <Icon />
@@ -284,17 +256,29 @@ export const HomeLandingSections: React.FC<HomeLandingSectionsProps> = ({
                   ),
                 )}
               </Grid>
-              <Box sx={{ mt: 3, textAlign: { xs: "center", sm: "left" } }}>
+              <Stack
+                direction={{ xs: "column", sm: "row" }}
+                spacing={2}
+                sx={{ mt: 3 }}
+              >
                 <Button
-                  component={Link}
-                  href="/playground?view=browse"
+                  component={LandingLink}
+                  href={localePathForPage(locale, "/projects")}
+                  variant="outlined"
+                  size="large"
+                >
+                  {LL.HOME_SECTION_TRY_DEMOS()}
+                </Button>
+                <Button
+                  component={LandingLink}
+                  href={localePathForPage(locale, "/playground?view=browse")}
                   variant="contained"
                   size="large"
                   sx={{ px: 3 }}
                 >
                   {LL.BROWSE_PROJECTS()}
                 </Button>
-              </Box>
+              </Stack>
             </Container>
           </Box>
         </Box>

@@ -141,13 +141,16 @@ def _convert_arg_to_python(arg: object, callstack: list) -> object:
     return value
 
 
-def safe_exec(code: str, args: list | None = None) -> ExecutionResult:
+def safe_exec(
+    code: str, args: list | None = None, *, separate_console: bool = False
+) -> ExecutionResult:
     """
     Execute Python code safely, returning execution results including success status,
     callstack, and error messages.
 
     Args:
         code: The Python code to execute as a string
+        separate_console: Emit print events for playback instead of including them in the return value.
         args: Optional list of serialized arguments [{type, value}, ...] to pass to the solution function.
             Caller should pass native Python structures (e.g. after json.loads); do not pass Pyodide JsProxy.
 
@@ -194,6 +197,7 @@ def safe_exec(code: str, args: list | None = None) -> ExecutionResult:
         globals_dict = {
             "__callstack__": [],
             "__stdout__": "",
+            "__separate_console__": separate_console,
             "TrackedList": TrackedList,
             "TrackedDict": TrackedDict,
             "TrackedSet": TrackedSet,

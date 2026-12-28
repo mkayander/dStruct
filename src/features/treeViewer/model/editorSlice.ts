@@ -9,6 +9,8 @@ export type NodeDragState = {
   startY: number;
   startClientX: number;
   startClientY: number;
+  scale?: number;
+  pointerId?: number;
 };
 
 type EditorState = {
@@ -37,6 +39,7 @@ export const editorSlice = createSlice({
     },
     setIsEditing: (state, action: PayloadAction<boolean>) => {
       state.isEditingNodes = action.payload;
+      if (!action.payload) state.nodeDragState = null;
     },
     setDisableLayoutTransitions: (state, action: PayloadAction<boolean>) => {
       state.disableLayoutTransitions = action.payload;

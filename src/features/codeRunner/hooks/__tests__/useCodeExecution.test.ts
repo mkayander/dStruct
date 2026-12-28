@@ -2,6 +2,14 @@ import { toErrorInfo } from "../useCodeExecution";
 
 describe("useCodeExecution", () => {
   describe("toErrorInfo", () => {
+    it("preserves serialized worker errors and their source locations", () => {
+      const error = {
+        name: "TypeError",
+        message: "Unknown function",
+        stack: "at example:8:12",
+      };
+      expect(toErrorInfo(error)).toEqual(error);
+    });
     it("extracts name, message, stack from Error", () => {
       const err = new Error("test message");
       err.name = "CustomError";

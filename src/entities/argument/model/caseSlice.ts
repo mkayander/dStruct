@@ -70,6 +70,7 @@ export const caseSlice = createSlice({
       if (!state.args.entities[name]) return;
       const nextLabel =
         label === undefined || label.trim() === "" ? undefined : label.trim();
+      if (state.args.entities[name]?.label === nextLabel) return;
       argumentAdapter.updateOne(state.args, {
         id: name,
         changes: { label: nextLabel },
@@ -82,6 +83,7 @@ export const caseSlice = createSlice({
     ) => {
       const payload = action.payload;
       const name = payload.name;
+      state.isEdited = true;
 
       argumentAdapter.updateOne(state.args, {
         id: name,

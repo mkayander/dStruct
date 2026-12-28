@@ -1,16 +1,12 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 
-import { db } from "#/server/db/client";
+import { loadPublicCatalog } from "#/server/playground/publicCatalog";
 import { buildPublicSitemap } from "#/shared/lib/buildPublicSitemap";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const projects = await db.playgroundProject.findMany({
-    where: { isPublic: true },
-    select: {
-      slug: true,
-      updatedAt: true,
-    },
-  });
-
-  return buildPublicSitemap(projects);
+  // Keep the XML request-scoped so publication changes only need one cache tag.
+  await connection();
+  const { projects, offline } = await loadPublicCatalog();
+  return buildPublicSitemap(offline ? [] : projects);
 }

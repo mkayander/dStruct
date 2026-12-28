@@ -110,6 +110,19 @@ describe("resolveCanonicalPlaygroundRedirect", () => {
     expect(redirectPath).toBeNull();
   });
 
+  it("repairs invalid segments on a localized route without overwriting a chosen mobile view", async () => {
+    const { resolveCanonicalPlaygroundRedirect } =
+      await import("#/server/playground/resolveCanonicalPlaygroundRedirect");
+    const path = await resolveCanonicalPlaygroundRedirect({
+      slug: ["two-sum", "missing", "invalid"],
+      lastPathCookie: null,
+      basePath: "/de/playground",
+      ssrDeviceType: "mobile",
+      viewParam: "tree",
+    });
+    expect(path).toBe("/de/playground/two-sum/case-1/solution-1");
+  });
+
   it("appends ?view=code on mobile when canonicalizing a project path", async () => {
     const { resolveCanonicalPlaygroundRedirect } =
       await import("#/server/playground/resolveCanonicalPlaygroundRedirect");

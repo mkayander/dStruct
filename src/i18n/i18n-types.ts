@@ -145,6 +145,54 @@ type RootTranslation = {
 	 */
 	CONSOLE_OUTPUT: string
 	/**
+	 * S​h​o​w​ ​e​l​a​p​s​e​d​ ​t​i​m​e
+	 */
+	CONSOLE_TIMESTAMPS: string
+	/**
+	 * F​o​l​l​o​w​ ​p​l​a​y​b​a​c​k
+	 */
+	CONSOLE_PLAYBACK: string
+	/**
+	 * E​d​i​t​ ​g​r​a​p​h​ ​e​d​g​e​s
+	 */
+	GRAPH_EDIT: string
+	/**
+	 * F​r​o​m
+	 */
+	GRAPH_FROM: string
+	/**
+	 * T​o
+	 */
+	GRAPH_TO: string
+	/**
+	 * W​e​i​g​h​t​ ​(​o​p​t​i​o​n​a​l​)
+	 */
+	GRAPH_WEIGHT: string
+	/**
+	 * A​d​d​ ​e​d​g​e
+	 */
+	GRAPH_ADD: string
+	/**
+	 * A​p​p​l​y​ ​e​d​g​e​s
+	 */
+	GRAPH_APPLY: string
+	/**
+	 * E​n​t​e​r​ ​e​d​g​e​s​ ​a​s​ ​[​f​r​o​m​,​ ​t​o​]​ ​o​r​ ​[​f​r​o​m​,​ ​t​o​,​ ​w​e​i​g​h​t​]​ ​w​i​t​h​ ​n​u​m​e​r​i​c​ ​v​a​l​u​e​s​.
+	 */
+	GRAPH_INVALID: string
+	/**
+	 * E​d​i​t​ ​p​o​s​i​t​i​o​n​s
+	 */
+	GRAPH_POSITION_EDIT: string
+	/**
+	 * S​a​v​e​ ​p​o​s​i​t​i​o​n​s
+	 */
+	GRAPH_POSITION_SAVE: string
+	/**
+	 * R​e​s​e​t​ ​l​a​y​o​u​t
+	 */
+	GRAPH_RECALCULATE: string
+	/**
 	 * C​o​n​t​i​n​u​e
 	 */
 	CONTINUE: string
@@ -319,6 +367,14 @@ type RootTranslation = {
 	 * P​l​a​y​g​r​o​u​n​d​ ​|​ ​d​S​t​r​u​c​t
 	 */
 	PLAYGROUND_SEO_TITLE: string
+	/**
+	 * T​h​e​ ​d​a​t​a​b​a​s​e​ ​i​s​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​Y​o​u​’​r​e​ ​u​s​i​n​g​ ​a​ ​s​a​m​p​l​e​ ​p​r​o​b​l​e​m​.​ ​E​d​i​t​s​ ​s​t​a​y​ ​i​n​ ​t​h​i​s​ ​t​a​b​ ​a​n​d​ ​w​o​n​’​t​ ​b​e​ ​s​a​v​e​d​.
+	 */
+	PLAYGROUND_OFFLINE_EXAMPLE: string
+	/**
+	 * P​r​o​b​l​e​m​s​ ​a​r​e​ ​t​e​m​p​o​r​a​r​i​l​y​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​P​l​e​a​s​e​ ​t​r​y​ ​a​g​a​i​n​ ​l​a​t​e​r​.
+	 */
+	PLAYGROUND_UNAVAILABLE: string
 	/**
 	 * P​l​e​a​s​e​ ​e​n​t​e​r​ ​y​o​u​r​ ​L​e​e​t​C​o​d​e​ ​a​c​c​o​u​n​t​ ​n​a​m​e​:
 	 */
@@ -1384,6 +1440,54 @@ export type TranslationFunctions = {
 	 */
 	CONSOLE_OUTPUT: () => LocalizedString
 	/**
+	 * Show elapsed time
+	 */
+	CONSOLE_TIMESTAMPS: () => LocalizedString
+	/**
+	 * Follow playback
+	 */
+	CONSOLE_PLAYBACK: () => LocalizedString
+	/**
+	 * Edit graph edges
+	 */
+	GRAPH_EDIT: () => LocalizedString
+	/**
+	 * From
+	 */
+	GRAPH_FROM: () => LocalizedString
+	/**
+	 * To
+	 */
+	GRAPH_TO: () => LocalizedString
+	/**
+	 * Weight (optional)
+	 */
+	GRAPH_WEIGHT: () => LocalizedString
+	/**
+	 * Add edge
+	 */
+	GRAPH_ADD: () => LocalizedString
+	/**
+	 * Apply edges
+	 */
+	GRAPH_APPLY: () => LocalizedString
+	/**
+	 * Enter edges as [from, to] or [from, to, weight] with numeric values.
+	 */
+	GRAPH_INVALID: () => LocalizedString
+	/**
+	 * Edit positions
+	 */
+	GRAPH_POSITION_EDIT: () => LocalizedString
+	/**
+	 * Save positions
+	 */
+	GRAPH_POSITION_SAVE: () => LocalizedString
+	/**
+	 * Reset layout
+	 */
+	GRAPH_RECALCULATE: () => LocalizedString
+	/**
 	 * Continue
 	 */
 	CONTINUE: () => LocalizedString
@@ -1555,6 +1659,14 @@ export type TranslationFunctions = {
 	 * Playground | dStruct
 	 */
 	PLAYGROUND_SEO_TITLE: () => LocalizedString
+	/**
+	 * The database is unavailable. You’re using a sample problem. Edits stay in this tab and won’t be saved.
+	 */
+	PLAYGROUND_OFFLINE_EXAMPLE: () => LocalizedString
+	/**
+	 * Problems are temporarily unavailable. Please try again later.
+	 */
+	PLAYGROUND_UNAVAILABLE: () => LocalizedString
 	/**
 	 * Please enter your LeetCode account name:
 	 */

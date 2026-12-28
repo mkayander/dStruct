@@ -1,3 +1,5 @@
+"use client";
+
 import CallSplit from "@mui/icons-material/CallSplit";
 import History from "@mui/icons-material/History";
 import PlayCircleOutlined from "@mui/icons-material/PlayCircleOutlined";
@@ -5,12 +7,8 @@ import { alpha, Box, Chip, Stack, Typography, useTheme } from "@mui/material";
 import React from "react";
 
 import { HomeLandingHeroPreviewRuntime } from "#/features/homePage/ui/landing/HomeLandingHeroPreviewRuntime";
-import type { TranslationFunctions } from "#/i18n/i18n-types";
-
-type HomeLandingHeroPreviewProps = {
-  LL: TranslationFunctions;
-  pageScrollViewport: HTMLDivElement | null;
-};
+import { useMarketingScrollViewport } from "#/features/marketing/context/MarketingScrollContext";
+import { useI18nContext } from "#/shared/hooks";
 
 const codeSnippet = `function invertTree(root) {
   if (!root) return null;
@@ -25,10 +23,9 @@ const codeSnippet = `function invertTree(root) {
 
 const WINDOW_CONTROLS = ["#ff5f57", "#febc2e", "#28c840"] as const;
 
-export const HomeLandingHeroPreview: React.FC<HomeLandingHeroPreviewProps> = ({
-  LL,
-  pageScrollViewport,
-}) => {
+export const HomeLandingHeroPreview: React.FC = () => {
+  const { LL } = useI18nContext();
+  const pageScrollViewport = useMarketingScrollViewport();
   const theme = useTheme();
 
   return (
@@ -38,7 +35,7 @@ export const HomeLandingHeroPreview: React.FC<HomeLandingHeroPreviewProps> = ({
         width: "100%",
         minWidth: 0,
         mx: { xs: "auto", sm: 0 },
-        borderRadius: 4,
+        borderRadius: 2,
         border: `1px solid ${alpha(theme.appDesign.outline, 0.18)}`,
         bgcolor: alpha(theme.appDesign.surface, 0.86),
         backdropFilter: "blur(18px)",

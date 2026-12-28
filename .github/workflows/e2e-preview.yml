@@ -11,8 +11,8 @@ name: E2E (Vercel preview)
 env:
   HUSKY: 0
   SKIP_ENV_VALIDATION: true
-  PRISMA_FIELD_ENCRYPTION_KEY: ${{ secrets.PRISMA_FIELD_ENCRYPTION_KEY }}
-  DATABASE_URL: ${{ secrets.DATABASE_URL }}
+  PRISMA_FIELD_ENCRYPTION_KEY: synthetic-ci-only
+  DATABASE_URL: postgresql://fixture@127.0.0.1:1/dstruct_test
 
 on:
   deployment_status:

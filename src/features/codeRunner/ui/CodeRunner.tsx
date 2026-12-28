@@ -2,7 +2,7 @@ import type { EditorProps, Monaco } from "@monaco-editor/react";
 import { Box, Skeleton, useColorScheme } from "@mui/material";
 import type { editor } from "monaco-editor";
 import dynamic from "next/dynamic";
-import React, { useCallback, useRef } from "react";
+import React, { useCallback, useRef, useState } from "react";
 
 import "#/features/codeRunner/lib/configureMonacoLoader";
 import { useDeferredClientMount } from "#/shared/hooks/useDeferredClientMount";
@@ -36,6 +36,8 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
 }) => {
   const { mode } = useColorScheme();
   const isMobile = useMobileLayout();
+  const [hasErrors, setHasErrors] = useState(false);
+  const errorSeverity = useRef<number | null>(null);
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
 
   const disposeEditor = useCallback(() => {
@@ -45,6 +47,7 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
 
   const onShellCleanup = useCallback(() => {
     disposeEditor();
+    setHasErrors(false);
     onEditorUnmount?.();
   }, [disposeEditor, onEditorUnmount]);
 
@@ -68,7 +71,25 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
           sx={{ width: "100%" }}
         />
       ) : (
-        <Box data-testid="playground-monaco-editor" sx={{ height: "100%" }}>
+        <Box
+          data-testid="playground-monaco-editor"
+          aria-invalid={hasErrors}
+          sx={{
+            height: "100%",
+            position: "relative",
+            "&::after": hasErrors
+              ? {
+                  content: '""',
+                  position: "absolute",
+                  inset: 0,
+                  border: "2px solid",
+                  borderColor: "error.main",
+                  pointerEvents: "none",
+                  zIndex: 5,
+                }
+              : undefined,
+          }}
+        >
           <MonacoEditor
             key={mountKey}
             theme={mode === "dark" ? "app-dark" : "vs-light"}
@@ -85,7 +106,16 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
             }}
             {...restProps}
             height={resolvedHeight}
+            onValidate={(markers) => {
+              setHasErrors(
+                markers.some(
+                  (marker) => marker.severity === errorSeverity.current,
+                ),
+              );
+              restProps.onValidate?.(markers);
+            }}
             onMount={(mountedEditor, monaco) => {
+              errorSeverity.current = monaco.MarkerSeverity.Error;
               const model = mountedEditor.getModel();
 
               if (!model) {

@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { cache } from "react";
 
 import { createInnerTRPCContext } from "#/server/api/context";
 import { createCaller } from "#/server/api/root";
@@ -14,7 +15,13 @@ export type PlaygroundInitialData = {
 
 export type ProjectBySlug = RouterOutputs["project"]["getBySlug"];
 
-export async function loadProjectBySlug(
+export const getPlaygroundCaller = cache(async () => {
+  const session = await getRequestSession();
+  return createCaller(await createInnerTRPCContext({ session }));
+});
+
+// Keep the caller in the key. Never reuse a personalized read across requests.
+export const loadProjectBySlug = cache(async function loadProjectBySlug(
   caller: ReturnType<typeof createCaller>,
   projectSlug: string,
 ): Promise<ProjectBySlug | null> {
@@ -26,7 +33,7 @@ export async function loadProjectBySlug(
     }
     throw error;
   }
-}
+});
 
 async function loadSolutionBySlug(
   caller: ReturnType<typeof createCaller>,
@@ -50,19 +57,14 @@ async function loadSolutionBySlug(
  * Server-prefetch public playground lists and the active project/case/solution for RSC pages.
  * Hydrates client tRPC queries via {@link PlaygroundInitialDataProvider}.
  *
- * Uses live tRPC `allBrief` (not `'use cache'`) so props stay plain objects for the client.
+ * The caller resolves the anonymous catalog or a private, request-scoped read.
  */
 export async function getPlaygroundInitialData(
   projectSlug?: string,
   caseSlug?: string,
   solutionSlug?: string,
 ): Promise<PlaygroundInitialData> {
-  const session = await getRequestSession();
-  const caller = createCaller(
-    await createInnerTRPCContext({
-      session,
-    }),
-  );
+  const caller = await getPlaygroundCaller();
 
   if (!projectSlug) {
     const allBrief = await caller.project.allBrief();

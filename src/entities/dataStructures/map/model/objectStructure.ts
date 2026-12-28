@@ -2,104 +2,120 @@ import type { EntityState } from "@reduxjs/toolkit";
 import { generate } from "short-uuid";
 
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
-import { generateArrayData } from "#/entities/dataStructures/array/lib/generateArrayData";
 import { makeArrayBaseClass } from "#/entities/dataStructures/array/model/arrayBase";
-import { type ArrayItemData } from "#/entities/dataStructures/array/model/arraySlice";
+import {
+  arrayDataAdapter,
+  type ArrayItemData,
+} from "#/entities/dataStructures/array/model/arraySlice";
 import type { CallstackHelper } from "#/features/callstack/model/callstackSlice";
 
 const ArrayBase = makeArrayBaseClass(Object);
 
-export class ControlledObject extends ArrayBase {
-  [key: string]: any;
-
-  private nextIndex!: number;
-  private itemsMeta!: Map<any, ArrayItemData>;
+// Keep bookkeeping outside user data so ordinary keys such as "name" and "meta"
+// remain enumerable and behave like any other property.
+class ObjectTracker extends ArrayBase {
+  private readonly items = new Map<string, ArrayItemData>();
+  private nextIndex = 0;
 
   constructor(
-    value: any,
     name: string,
-    arrayData: EntityState<ArrayItemData, string>,
     callstack: CallstackHelper,
-    addToCallstack?: boolean,
+    nodes?: EntityState<ArrayItemData, string>,
   ) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    super(value);
+    super();
     Object.defineProperties(this, {
-      name: {
-        value: name,
-        enumerable: false,
-      },
-      structureType: {
-        value: "array",
-        enumerable: false,
-      },
-      itemsMeta: {
-        value: new Map(),
-        enumerable: false,
-      },
-      nextIndex: {
-        value: 0,
-        enumerable: false,
-        writable: true,
-      },
-      argType: {
-        value: ArgumentType.OBJECT,
-        enumerable: false,
-      },
-      callstack: {
-        value: callstack,
-        enumerable: false,
-      },
+      name: { value: name },
+      structureType: { value: "array" },
+      argType: { value: ArgumentType.OBJECT },
+      callstack: { value: callstack },
     });
-
-    if (addToCallstack) {
-      this.callstack.addOne({
-        ...this.getDispatchBase(),
-        name: "addArray",
-        args: { arrayData },
-      });
+    if (nodes) {
+      for (const id of nodes.ids) {
+        const node = nodes.entities[id];
+        if (node?.key !== undefined)
+          this.items.set(String(node.key), { ...node });
+      }
     }
+    this.nextIndex = this.items.size;
+  }
 
-    return new Proxy(this, {
-      get: (target, prop) => {
-        if (prop === "toJSON") {
-          return () => value;
-        }
-
-        if (globalThis.recordReads !== false) {
-          const key = String(prop);
-          if (this.itemsMeta.has(key)) {
-            this.blink(key);
+  track(record: Record<string, unknown>) {
+    return new Proxy(record, {
+      get: (target, key) => {
+        if (typeof key === "string" && !Object.hasOwn(target, key)) {
+          switch (key) {
+            case "blink":
+              return this.blink.bind(this);
+            case "setColor":
+              return this.setColor.bind(this);
+            case "setColorMap":
+              return this.setColorMap.bind(this);
+            case "clearAppearance":
+              return this.clearAppearance.bind(this);
           }
         }
-
-        return Reflect.get(target, prop);
+        if (
+          typeof key === "string" &&
+          globalThis.recordReads !== false &&
+          this.items.has(key)
+        )
+          this.blink(key);
+        return Reflect.get(target, key);
       },
-      set: (target, prop, value) => {
-        const isSuccessful = Reflect.set(target, prop, value);
-        if (isSuccessful) {
-          this.updateItem(value, this.nextIndex++, String(prop));
+      set: (target, key, value) => {
+        const success = Reflect.set(target, key, value);
+        if (success && typeof key === "string" && Object.hasOwn(target, key)) {
+          this.updateItem(value, this.nextIndex++, key);
         }
-
-        return isSuccessful;
+        return success;
+      },
+      deleteProperty: (target, key) => {
+        const success = Reflect.deleteProperty(target, key);
+        if (success && typeof key === "string" && this.items.has(key)) {
+          this.callstack.addOne({
+            ...this.getDispatchBase(key),
+            name: "deleteNode",
+          });
+          this.items.delete(key);
+        }
+        return success;
       },
     });
   }
 
-  protected getNodeMeta(key: any): ArrayItemData | undefined {
-    return this.itemsMeta.get(key);
+  protected getNodeMeta(key: string) {
+    return this.items.get(String(key));
   }
-
-  protected setNodeMeta(key: any, data: ArrayItemData): void {
-    this.itemsMeta.set(key, data);
+  protected setNodeMeta(key: string, data: ArrayItemData) {
+    this.items.set(String(key), data);
   }
 }
 
+export const createRuntimeObject = (
+  input: string,
+  name: string,
+  nodes: EntityState<ArrayItemData, string> | undefined,
+  callstack: CallstackHelper,
+) => {
+  const record: unknown = JSON.parse(input);
+  if (!record || typeof record !== "object" || Array.isArray(record))
+    throw new TypeError("Expected a JSON object");
+  return new ObjectTracker(name, callstack, nodes).track({ ...record });
+};
+
 export const getRuntimeObject = (callstack: CallstackHelper) =>
-  class ObjectProxy extends ControlledObject {
-    constructor(input?: any) {
-      const data = generateArrayData([]);
-      super(input, generate(), data, callstack, true);
-    }
-  };
+  new Proxy(Object, {
+    construct(target, args, newTarget) {
+      const [input] = args;
+      // Object(existingValue) must preserve identity and primitive boxing.
+      if (input != null) return Reflect.construct(target, args);
+      const tracker = new ObjectTracker(generate(), callstack);
+      callstack.addOne({
+        ...tracker.getDispatchBase(),
+        name: "addArray",
+        args: { arrayData: arrayDataAdapter.getInitialState() },
+      });
+      // User solutions may extend Object (for example a UnionFind class).
+      return tracker.track(Reflect.construct(target, [], newTarget));
+    },
+  });

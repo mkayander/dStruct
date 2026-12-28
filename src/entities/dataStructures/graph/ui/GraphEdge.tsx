@@ -32,8 +32,12 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
   const x2 = target.x + NODE_OFFSET;
   const y2 = target.y + NODE_OFFSET;
 
-  const distance = Math.hypot(x2 - x1, y2 - y1);
-  const angle = Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI);
+  // Node and the browser can differ in the last decimal, changing Emotion's
+  // class names when the landing preview hydrates.
+  const distance = Number(Math.hypot(x2 - x1, y2 - y1).toFixed(6));
+  const angle = Number(
+    (Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI)).toFixed(6),
+  );
 
   const sourceColor = getNodeColors(theme, source.color).nodeColor;
   const targetColor = getNodeColors(theme, target.color).nodeColor;
