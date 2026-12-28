@@ -87,6 +87,7 @@ export const useProjectPanelData = () => {
     const user = session.data.user;
     const newState =
       !selectedProject.data.id.startsWith("offline:") &&
+      !selectedProject.data.id.startsWith("studio:") &&
       (user.isAdmin || selectedProject.data.userId === user.id);
     if (isEditable !== newState) {
       dispatch(projectSlice.actions.changeIsEditable(newState));

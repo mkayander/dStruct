@@ -5,6 +5,14 @@ export async function dismissCookieBannerIfVisible(page: Page): Promise<void> {
   const rejectButton = page.getByRole("button", {
     name: /reject non-essential/i,
   });
+  // The consent surface mounts after hydration. The footer may already be visible.
+  if (
+    !(await page.evaluate(() => localStorage.getItem("dstruct-cookie-consent")))
+  ) {
+    await rejectButton
+      .waitFor({ state: "visible", timeout: 5000 })
+      .catch(() => undefined);
+  }
   const isVisible = await rejectButton.isVisible().catch(() => false);
   if (!isVisible) {
     return;

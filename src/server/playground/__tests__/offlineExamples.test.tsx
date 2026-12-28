@@ -11,6 +11,8 @@ import { argumentObjectValidator } from "#/entities/argument/lib/argumentObjectV
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import { caseSlice } from "#/entities/argument/model/caseSlice";
 import { requestWorkerAction } from "#/features/codeRunner/lib/workers/codeExecWorkerInterface";
+import { scenes } from "#/features/studio/manifest";
+import { fixture } from "#/features/studio/recording";
 import { useArgumentsParsing } from "#/features/treeViewer/hooks/useArgumentsParsing";
 import { ProjectCategory } from "#/server/db/generated/enums";
 import { safeStringify } from "#/shared/lib/stringifySolutionResult";
@@ -18,6 +20,23 @@ import { rootReducer } from "#/store/rootReducer";
 
 import { authoredExercises } from "../authoredExercises";
 import { offlineExamples, readOfflineExamples } from "../offlineExamples";
+import { studioProblem } from "../studioExamples";
+
+const verified = [
+  ...authoredExercises,
+  ...scenes.map((scene) => {
+    const item = studioProblem({ slug: scene.slug })!;
+    return {
+      example: {
+        slug: scene.slug,
+        args: item.cases[0]!.args,
+        code: item.solutions[0]!.code,
+        pythonCode: item.solutions[0]!.pythonCode,
+      },
+      expected: fixture(scene).expected,
+    };
+  }),
+];
 
 vi.mock("#/features/codeRunner/hooks/useSolutionParameterNames", () => ({
   useSolutionParameterNames: () => undefined,
@@ -106,7 +125,7 @@ describe("authored exercise answers", () => {
   it.skipIf(!python)(
     "runs every Python solution with the tracked Python harness",
     () => {
-      const input = authoredExercises.map(({ example, expected }) => ({
+      const input = verified.map(({ example, expected }) => ({
         slug: example.slug,
         code: example.pythonCode,
         expected,
@@ -153,7 +172,7 @@ for exercise in json.load(sys.stdin):
       ),
     );
     try {
-      for (const { example, expected } of authoredExercises) {
+      for (const { example, expected } of verified) {
         const caseArgs = Object.values(example.args)
           .sort((left, right) => left.order - right.order)
           .map((argument) => argumentObjectValidator.parse(argument));
@@ -191,7 +210,11 @@ for exercise in json.load(sys.stdin):
         }).catch((error: Error) => ({ output: error.message }));
         expect
           .soft(response.output, example.slug)
-          .toBe(safeStringify(expected));
+          .toBe(
+            example.slug === scenes[1].slug
+              ? "Binary Tree " + JSON.stringify(expected)
+              : safeStringify(expected),
+          );
       }
     } finally {
       worker.terminate();

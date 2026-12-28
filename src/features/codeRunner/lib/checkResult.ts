@@ -2,6 +2,8 @@ import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import type { ArgumentObject } from "#/entities/argument/model/types";
 import { serializeBinaryTreeLevelOrderWithIds } from "#/entities/dataStructures/node/lib/serializeTreeForPython";
 import type { TreeDataState } from "#/entities/dataStructures/node/model/nodeSlice";
+import { scenes } from "#/features/studio/manifest";
+import { fixture } from "#/features/studio/recording";
 
 const reviewedInversions = new Map([
   ["[1,2,3,4,5,6,7]", "[1,3,2,7,6,5,4]"],
@@ -20,6 +22,28 @@ export function reviewedExpectation(
   trees: TreeDataState,
 ) {
   const [arg] = args;
+  const scene = scenes.find((item) => item.slug === slug);
+  if (scene && args.length === 1 && arg) {
+    const type = [
+      ArgumentType.ARRAY,
+      ArgumentType.BINARY_TREE,
+      ArgumentType.MATRIX,
+    ][scene.mode];
+    if (arg.type !== type) return;
+    const { input, expected } = fixture(scene);
+    try {
+      const current =
+        arg.type === ArgumentType.BINARY_TREE
+          ? serializeBinaryTreeLevelOrderWithIds(trees[arg.name], arg.name)
+              ?.levelOrder
+          : JSON.parse(arg.input);
+      if (JSON.stringify(current) === JSON.stringify(input))
+        return JSON.stringify(expected);
+    } catch {
+      return;
+    }
+    return;
+  }
   if (
     slug !== "invert-binary-tree" ||
     args.length !== 1 ||
@@ -30,7 +54,7 @@ export function reviewedExpectation(
   return (tree && expectedInversion(tree.levelOrder)) || undefined;
 }
 
-export function matchesExpectedTree(output: string, expected: string) {
+export function matchesExpectedSequence(output: string, expected: string) {
   try {
     return (
       JSON.stringify(JSON.parse(output.replace(/^Binary Tree /, ""))) ===

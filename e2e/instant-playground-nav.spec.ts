@@ -6,7 +6,6 @@ import {
   visiblePlaygroundMonacoEditor,
   waitForPlaygroundMonacoEditor,
 } from "./helpers/playgroundMonacoEditor";
-import { isInvertBinaryTreeCanonicalPath } from "./helpers/playgroundRoute";
 
 /**
  * L5: playground opts into `instant = true` with Suspense skeleton fallback.
@@ -28,7 +27,9 @@ test.describe("instant playground navigation (L5)", () => {
     });
 
     await page.waitForURL(
-      (url) => isInvertBinaryTreeCanonicalPath(url.pathname),
+      (url) =>
+        url.pathname === "/playground/studio-quick-sort-v1/case-1/solution-1" &&
+        url.searchParams.get("demo") === "sort-v1",
       { timeout: 30_000 },
     );
 

@@ -1,0 +1,124 @@
+.home {
+  background:
+    radial-gradient(ellipse 75% 540px at 66% 240px, #17274a88, transparent),
+    radial-gradient(ellipse 42% 380px at 0 170px, #153d4659, transparent),
+    var(--night);
+}
+.body {
+  max-width: 1180px;
+  padding-inline: clamp(20px, 4vw, 70px);
+  margin: auto;
+}
+.body section {
+  border-top: 1px solid var(--border);
+}
+.body a {
+  color: var(--active);
+  text-decoration: none;
+  font-weight: 600;
+}
+.body a:hover {
+  text-decoration: underline;
+}
+.body h2 {
+  font: 600 clamp(1.65rem, 3vw, 2.5rem)/1.16 var(--display);
+  letter-spacing: -0.03em;
+  margin: 12px 0 24px;
+  text-wrap: balance;
+}
+.body p {
+  color: var(--quiet);
+  line-height: 1.75;
+  max-width: 65ch;
+}
+.swap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 40px;
+  padding-block: 64px;
+}
+.diagram {
+  font: 500 1rem var(--mono);
+  display: grid;
+  gap: 12px;
+  justify-content: center;
+}
+.diagram div {
+  display: grid;
+  grid-template-columns: 5rem 1fr auto 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.diagram b {
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #193c51, #0c212f);
+  border: 1px solid #337474;
+  color: var(--active);
+  border-radius: 14px;
+  width: clamp(52px, 6vw, 78px);
+  aspect-ratio: 1;
+  font-size: 1.65rem;
+}
+.diagram div:first-child b:first-child,
+.diagram div:last-child b:last-child {
+  color: var(--warm);
+  background: #352417;
+  border-color: #795636;
+}
+.structures,
+.faq {
+  padding-block: 52px;
+}
+.structures > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+.structures > div a {
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  color: var(--ink);
+}
+.structures > div a:hover {
+  border-color: var(--active);
+}
+.structures samp {
+  display: block;
+  color: var(--active);
+  font: 500 clamp(1.1rem, 2.3vw, 1.8rem) var(--mono);
+  margin-bottom: 20px;
+}
+.faq {
+  scroll-margin-top: 72px;
+}
+.faq details {
+  border-bottom: 1px solid var(--border);
+}
+.faq summary {
+  font-weight: 600;
+  cursor: pointer;
+  padding: 18px 0;
+}
+.faq summary::marker {
+  color: var(--active);
+}
+.faq p {
+  margin: 0 0 24px;
+  max-width: 86ch;
+}
+@media (max-width: 760px) {
+  .swap,
+  .structures > div {
+    grid-template-columns: 1fr;
+  }
+  .swap,
+  .structures,
+  .faq {
+    padding-block: 40px;
+  }
+}
