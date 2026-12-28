@@ -79,6 +79,12 @@ export const usePlayerControls = () => {
         return;
       }
 
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLTextAreaElement ||
+        event.target instanceof HTMLSelectElement
+      )
+        return;
       if (event.key === "ArrowLeft") {
         handleStepBack();
       } else if (event.key === "ArrowRight") {

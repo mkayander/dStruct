@@ -1,0 +1,27 @@
+.lesson {
+  border-inline-start: 3px solid #35bba3;
+  padding-inline: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.lesson strong {
+  display: block;
+}
+.lesson button {
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  border-radius: 10px;
+  font: inherit;
+  min-height: 42px;
+  padding: 4px 12px;
+  margin: 6px 6px 0 0;
+  cursor: pointer;
+}
+.lesson button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.lesson p {
+  margin: 8px 0;
+}

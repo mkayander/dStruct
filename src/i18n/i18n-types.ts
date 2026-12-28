@@ -77,9 +77,45 @@ type RootTranslation = {
 	 */
 	BACK: string
 	/**
-	 * C​a​l​l​s​t​a​c​k
+	 * O​p​e​r​a​t​i​o​n​s
 	 */
 	CALLSTACK: string
+	/**
+	 * D​e​b​u​g​ ​a​ ​m​i​s​t​a​k​e​ ​i​n​ ​I​n​v​e​r​t​ ​B​i​n​a​r​y​ ​T​r​e​e
+	 */
+	LESSON_CTA: string
+	/**
+	 * B​o​t​h​ ​b​r​a​n​c​h​e​s​ ​c​h​a​n​g​e​d​.​ ​W​h​i​c​h​ ​c​h​i​l​d​r​e​n​ ​d​i​d​ ​t​h​e​ ​r​o​o​t​ ​k​e​e​p​?
+	 */
+	LESSON_ASK: string
+	/**
+	 * S​h​o​w​ ​h​i​n​t
+	 */
+	LESSON_HINT: string
+	/**
+	 * W​a​t​c​h​ ​t​h​e​ ​c​o​n​d​i​t​i​o​n​ ​a​f​t​e​r​ ​t​h​e​ ​t​w​o​ ​r​e​c​u​r​s​i​v​e​ ​c​a​l​l​s​.​ ​D​o​e​s​ ​n​o​d​e​ ​1​ ​r​e​a​c​h​ ​t​h​e​ ​s​w​a​p​?
+	 */
+	LESSON_CLUE: string
+	/**
+	 * R​e​v​e​a​l​ ​f​i​x
+	 */
+	LESSON_FIX: string
+	/**
+	 * R​e​m​o​v​e​ ​t​h​e​ ​e​a​r​l​y​ ​r​e​t​u​r​n​ ​o​n​ ​t​h​i​s​ ​l​i​n​e​ ​a​n​d​ ​r​u​n​ ​a​g​a​i​n​.
+	 */
+	LESSON_REPAIR: string
+	/**
+	 * T​r​y​ ​C​a​s​e​ ​2​ ​w​i​t​h​ ​t​h​e​ ​s​a​m​e​ ​c​o​d​e​.​ ​O​n​e​ ​b​r​a​n​c​h​ ​i​s​ ​m​i​s​s​i​n​g​.
+	 */
+	LESSON_NEXT: string
+	/**
+	 * G​o​ ​t​o​ ​s​k​i​p​p​e​d​ ​s​w​a​p
+	 */
+	LESSON_STEP: string
+	/**
+	 * O​p​e​r​a​t​i​o​n
+	 */
+	REPLAY_SEEK: string
 	/**
 	 * C​a​n​c​e​l
 	 */
@@ -1472,9 +1508,45 @@ export type TranslationFunctions = {
 	 */
 	BACK: () => LocalizedString
 	/**
-	 * Callstack
+	 * Operations
 	 */
 	CALLSTACK: () => LocalizedString
+	/**
+	 * Debug a mistake in Invert Binary Tree
+	 */
+	LESSON_CTA: () => LocalizedString
+	/**
+	 * Both branches changed. Which children did the root keep?
+	 */
+	LESSON_ASK: () => LocalizedString
+	/**
+	 * Show hint
+	 */
+	LESSON_HINT: () => LocalizedString
+	/**
+	 * Watch the condition after the two recursive calls. Does node 1 reach the swap?
+	 */
+	LESSON_CLUE: () => LocalizedString
+	/**
+	 * Reveal fix
+	 */
+	LESSON_FIX: () => LocalizedString
+	/**
+	 * Remove the early return on this line and run again.
+	 */
+	LESSON_REPAIR: () => LocalizedString
+	/**
+	 * Try Case 2 with the same code. One branch is missing.
+	 */
+	LESSON_NEXT: () => LocalizedString
+	/**
+	 * Go to skipped swap
+	 */
+	LESSON_STEP: () => LocalizedString
+	/**
+	 * Operation
+	 */
+	REPLAY_SEEK: () => LocalizedString
 	/**
 	 * Cancel
 	 */

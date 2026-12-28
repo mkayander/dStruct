@@ -1,3 +1,4 @@
+import { lessonCode, lessonSlug } from "#/features/studio/lesson";
 import { scenes } from "#/features/studio/manifest";
 import { fixture } from "#/features/studio/recording";
 
@@ -114,8 +115,36 @@ const prefix = createBundledProblem(
   "2026-12-28T00:00:00.000Z",
 );
 
+const lessonId = "studio:skip-root-v1";
+const mirror = practiceExamples.find(
+  (item) => item.project.slug === "practice-v1-invert-binary-tree",
+)!;
+const lesson = {
+  project: {
+    ...mirror.project,
+    id: lessonId,
+    slug: lessonSlug,
+    title: "Debug a missing swap",
+    description:
+      "Run the broken mirror function. Both subtrees change but the root keeps its children. Find the early return and edit the code. Then try Case 2 on a sparse tree.",
+  },
+  cases: mirror.cases.slice(0, 2).map((item) => ({
+    ...item,
+    id: lessonId + ":" + item.slug,
+    projectId: lessonId,
+  })),
+  solutions: mirror.solutions.map((item) => ({
+    ...item,
+    id: lessonId + ":" + item.slug,
+    projectId: lessonId,
+    title: "Find the missing swap",
+    code: lessonCode.javascript,
+    pythonCode: lessonCode.python,
+  })),
+};
 export function studioProblem(key: { id: string } | { slug: string }) {
-  return [prefix, ...examples, ...practiceExamples].find(({ project }) =>
-    "id" in key ? key.id === project.id : key.slug === project.slug,
+  return [lesson, prefix, ...examples, ...practiceExamples].find(
+    ({ project }) =>
+      "id" in key ? key.id === project.id : key.slug === project.slug,
   );
 }

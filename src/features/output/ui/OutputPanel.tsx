@@ -20,6 +20,8 @@ import {
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
 import { matchesExpectedSequence } from "#/features/codeRunner/lib/checkResult";
+import { Lesson } from "#/features/studio/Lesson";
+import { lessonSlug } from "#/features/studio/lesson";
 import { useI18nContext } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
@@ -285,6 +287,9 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
                   <Typography component="div" color="warning.main">
                     {LL.EXPECTED_RESULT()} <code>{expected}</code>
                   </Typography>
+                )}
+                {checked && checkedSlug === lessonSlug && (
+                  <Lesson key={String(result)} matches={matches} />
                 )}
                 <ConsoleOutput />
                 <ResultData result={result} />
