@@ -1,9 +1,13 @@
 "use client";
 
 import { darken, useTheme } from "@mui/material";
-import React, { type ReactNode } from "react";
+import React, { type ReactNode, useRef } from "react";
 
 import { MainAppBar } from "#/features/appBar/ui/MainAppBar";
+import {
+  type PlaygroundDraft,
+  PlaygroundDraftContext,
+} from "#/features/playground/context/PlaygroundDraft";
 import { usePlaygroundMobileLayout } from "#/features/playground/hooks/usePlaygroundMobileLayout";
 import { PageScrollContainer } from "#/shared/ui/templates/PageScrollContainer";
 
@@ -18,6 +22,7 @@ type PlaygroundPageShellProps = {
 export const PlaygroundPageShell: React.FC<PlaygroundPageShellProps> = ({
   children,
 }) => {
+  const draftRef = useRef<PlaygroundDraft | null>(null);
   const theme = useTheme();
   const isMobile = usePlaygroundMobileLayout();
 
@@ -30,12 +35,14 @@ export const PlaygroundPageShell: React.FC<PlaygroundPageShellProps> = ({
           : { scrollbars: { autoHide: "scroll" }, overflow: { x: "hidden" } }
       }
       style={{
-        height: "100vh",
+        height: "100dvh",
         background: darken(theme.palette.background.default, 0.1),
       }}
     >
       <MainAppBar toolbarVariant="dense" />
-      {children}
+      <PlaygroundDraftContext.Provider value={draftRef}>
+        {children}
+      </PlaygroundDraftContext.Provider>
     </PageScrollContainer>
   );
 };

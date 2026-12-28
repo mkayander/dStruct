@@ -117,3 +117,133 @@ test("a runtime failure clears the previous match and a corrected run restores p
   await expect(failure).toHaveCount(0);
   await expect(surface).toHaveCount(1);
 });
+
+test.describe("phone playground", () => {
+  test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
+  test("an edit survives rotation, live playback and returning to code", async ({
+    page,
+    browserName,
+  }) => {
+    test.setTimeout(105000);
+    const errors: string[] = [];
+    page.on("pageerror", (error) => errors.push(error.message));
+    const { run } = await openTreeEditor(page);
+    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+    const results = page.locator("#results-view");
+    const button = (name: string) =>
+      results.getByRole("button", { name, exact: true });
+    const editor = page
+      .locator("#code-view .monaco-editor .view-lines")
+      .first();
+    await editor.locator(".view-line").first().tap();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.insertText("// rotation-check\n");
+    await expect(editor).toContainText("rotation-check");
+    // A soft keyboard can shrink only visualViewport without changing the CSS breakpoint.
+    if (browserName === "chromium") {
+      await page.evaluate(() => {
+        const viewport = window.visualViewport!;
+        Object.defineProperty(viewport, "height", {
+          configurable: true,
+          value: 390,
+        });
+        viewport.dispatchEvent(new Event("resize"));
+      });
+      await expect
+        .poll(() =>
+          page
+            .getByRole("navigation")
+            .filter({ has: tab("Code") })
+            .evaluate((element) => element.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(391);
+      await expect
+        .poll(() =>
+          editor.evaluate(
+            (element) => element.closest(".monaco-editor")!.clientHeight,
+          ),
+        )
+        .toBeGreaterThan(110);
+      await page.evaluate(() => {
+        const viewport = window.visualViewport!;
+        Reflect.deleteProperty(viewport, "height");
+        viewport.dispatchEvent(new Event("resize"));
+      });
+    }
+    await page.setViewportSize({ width: 667, height: 375 });
+    await expect(tab("Code")).toHaveAttribute("aria-selected", "true");
+    await expect(editor).toContainText("rotation-check");
+    await expect(run).toBeInViewport({ ratio: 0.99 });
+    await run.tap();
+    await expect(tab("Results")).toHaveAttribute("aria-selected", "true", {
+      timeout: 20000,
+    });
+    await expect(
+      results.getByText("Matches this case", { exact: true }),
+    ).toBeVisible({ timeout: 15000 });
+    const canvas = results.locator("canvas[data-renderer]");
+    await expect(canvas).toBeVisible();
+    await expect(button("Replay")).toBeVisible({ timeout: 15000 });
+    for (const [width, height] of [
+      [568, 320],
+      [412, 915],
+      [844, 390],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect
+        .poll(() =>
+          canvas.evaluate((element) => {
+            const rect = element.getBoundingClientRect();
+            return (
+              rect.height >= 100 &&
+              rect.width >= 240 &&
+              [0.1, 0.5, 0.9].every((part) =>
+                element.parentElement?.contains(
+                  document.elementFromPoint(
+                    rect.x + rect.width / 2,
+                    rect.y + rect.height * part,
+                  ),
+                ),
+              )
+            );
+          }),
+        )
+        .toBe(true);
+      await button("Step back").tap();
+      await expect(button("Step forward")).toBeEnabled();
+      await button("Step forward").tap();
+      await expect(button("Replay")).toBeVisible();
+    }
+    if (browserName === "chromium") {
+      const box = (await canvas.boundingBox())!;
+      const session = await page.context().newCDPSession(page);
+      const centerX = box.x + box.width / 2,
+        centerY = box.y + box.height / 2;
+      for (const offset of [0, 30, 70]) {
+        await session.send("Input.dispatchTouchEvent", {
+          type: offset ? "touchMove" : "touchStart",
+          touchPoints: [{ x: centerX + offset, y: centerY, id: 1 }],
+        });
+      }
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchEnd",
+        touchPoints: [],
+      });
+      await button("Reset view").tap();
+      await expect(button("Reset view")).toHaveCount(0);
+    }
+    await button("2D").tap();
+    await expect(canvas).toHaveCount(0);
+    await button("3D").tap();
+    await expect(canvas).toBeVisible();
+    await page.setViewportSize({ width: 320, height: 568 });
+    await button("Expand output").tap();
+    await expect(
+      results.getByText("Matches this case", { exact: true }),
+    ).toBeVisible();
+    await tab("Code").tap();
+    await expect(editor).toContainText("rotation-check");
+    await expect(run).toBeInViewport({ ratio: 0.99 });
+    expect(errors).toEqual([]);
+  });
+});

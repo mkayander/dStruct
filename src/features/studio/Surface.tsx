@@ -1,5 +1,8 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
 import styles from "./live.module.css";
 import type { Snapshot } from "./liveSnapshot";
@@ -9,11 +12,15 @@ export function Surface({
   snapshot,
   nodeId,
   fail,
+  interactive = false,
 }: {
+  interactive?: boolean;
   snapshot: Snapshot;
   nodeId?: string;
   fail: () => void;
 }) {
+  const { LL } = useI18nContext();
+  const [adjusted, setAdjusted] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const runtime = useRef<ReturnType<typeof liveStage> | null>(null);
   const latest = useRef({ snapshot, nodeId });
@@ -30,7 +37,11 @@ export function Surface({
     void import("./scene/live")
       .then(({ liveStage }) => {
         if (cancelled) return;
-        const stage = liveStage(element, fail);
+        const stage = liveStage(
+          element,
+          fail,
+          interactive ? setAdjusted : undefined,
+        );
         runtime.current = stage;
         stage.update(latest.current.snapshot, latest.current.nodeId);
       })
@@ -42,6 +53,32 @@ export function Surface({
       runtime.current?.dispose();
       runtime.current = null;
     };
-  }, [fail]);
-  return <div ref={host} className={styles.surface} aria-hidden="true" />;
+  }, [fail, interactive]);
+  if (!interactive)
+    return <div ref={host} className={styles.surface} aria-hidden="true" />;
+  return (
+    <>
+      <div
+        ref={host}
+        className={styles.surface + " " + styles.interactive}
+        tabIndex={0}
+        role="img"
+        aria-label={LL.STUDIO_TOUCH()}
+        aria-description={LL.STUDIO_KEYS()}
+        onKeyDown={(event) => event.stopPropagation()}
+      />
+      {adjusted && (
+        <Control
+          className={styles.reset}
+          aria-label={LL.STUDIO_RESET()}
+          onClick={() => {
+            host.current?.focus({ preventScroll: true });
+            runtime.current?.resetView?.();
+          }}
+        >
+          <Glyph name="reset" />
+        </Control>
+      )}
+    </>
+  );
 }

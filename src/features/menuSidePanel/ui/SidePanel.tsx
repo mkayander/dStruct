@@ -35,6 +35,7 @@ import { localeSwitchHref } from "#/i18n/localeSwitchHref";
 import { parseSelectLocaleValue } from "#/i18n/parseSelectLocaleValue";
 import { setStoredLocale } from "#/shared/browser-storage/localeStorage";
 import { useI18nContext } from "#/shared/hooks";
+import { parsePlaygroundPathname } from "#/shared/lib/playgroundRoute";
 
 import { GITHUB_URL } from "#/constants";
 
@@ -98,6 +99,10 @@ export const SidePanel: React.FC<SidePanelProps> = ({ isOpen, setIsOpen }) => {
     <>
       <SwipeableDrawer
         anchor="right"
+        // The invisible edge target covers editor and output controls.
+        disableSwipeToOpen={
+          parsePlaygroundPathname(pathname ?? "") ? true : undefined
+        }
         open={isOpen}
         onOpen={() => setIsOpen(true)}
         onClose={() => setIsOpen(false)}

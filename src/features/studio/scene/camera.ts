@@ -12,7 +12,9 @@ export function bindCamera(
   motion: MediaQueryList,
   redraw: () => void,
   changed: (adjusted: boolean) => void,
+  dedicated = false,
 ) {
+  const capturesView = () => dedicated || !!host.closest('[data-focus="true"]');
   const events = new AbortController();
   const options = { signal: events.signal };
   const pointers = new Map<number, PointerEvent>();
@@ -103,7 +105,7 @@ export function bindCamera(
       if (distance(down, event) < 5) return;
       if (
         event.pointerType === "touch" &&
-        !host.closest('[data-focus="true"]') &&
+        !capturesView() &&
         Math.abs(event.clientY - down.clientY) >
           Math.abs(event.clientX - down.clientX)
       )
@@ -151,7 +153,7 @@ export function bindCamera(
     down = undefined;
   }
   function wheel(event: WheelEvent) {
-    if (!host.closest('[data-focus="true"]') || event.ctrlKey) return;
+    if (!capturesView() || event.ctrlKey) return;
     event.preventDefault();
     zoom(
       Math.exp(-limit(event.deltaY * (event.deltaMode ? 16 : 1), 200) * 0.0016),
