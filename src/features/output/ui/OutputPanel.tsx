@@ -9,7 +9,7 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 
 import {
   selectCallstackError,
@@ -20,6 +20,7 @@ import {
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
 import { matchesExpectedSequence } from "#/features/codeRunner/lib/checkResult";
+import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { Lesson } from "#/features/studio/Lesson";
 import { lessonSlug } from "#/features/studio/lesson";
 import { useI18nContext } from "#/shared/hooks";
@@ -177,6 +178,22 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
     checked && matchesExpectedSequence(String(result), expected, checkedSlug);
   const error = useAppSelector(selectCallstackError);
 
+  // Count a committed result panel, without forwarding any of its content.
+  useEffect(() => {
+    if (headerOnly || benchmark || !isReady || value !== "1") return;
+    recordJourney(
+      "result",
+      undefined,
+      undefined,
+      error
+        ? "error"
+        : !checked
+          ? "unchecked"
+          : matches
+            ? "match"
+            : "different",
+    );
+  }, [headerOnly, benchmark, isReady, value, error, checked, matches]);
   const tabBar = (
     <TabListWrapper
       sx={
