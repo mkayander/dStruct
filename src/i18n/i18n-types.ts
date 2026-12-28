@@ -1002,6 +1002,34 @@ type RootTranslation = {
 	 */
 	YOU_NEED_TO_RUN_THE_CODE_FIRST: string
 	/**
+	 * 1​0​ ​p​r​a​c​t​i​c​e​ ​p​r​o​b​l​e​m​s​ ​·​ ​3​ ​c​h​e​c​k​e​d​ ​c​a​s​e​s​ ​e​a​c​h
+	 */
+	STUDIO_PRACTICE: string
+	/**
+	 * O​p​e​n​ ​i​n​ ​P​l​a​y​g​r​o​u​n​d
+	 */
+	DAILY_EXACT: string
+	/**
+	 * P​r​a​c​t​i​c​e​ ​a​ ​r​e​l​a​t​e​d​ ​p​r​o​b​l​e​m
+	 */
+	DAILY_RELATED: string
+	/**
+	 * V​i​e​w​ ​o​n​ ​L​e​e​t​C​o​d​e​ ​↗
+	 */
+	DAILY_EXTERNAL: string
+	/**
+	 * T​o​d​a​y​’​s​ ​q​u​e​s​t​i​o​n​ ​i​s​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​T​r​y​ ​a​ ​p​r​a​c​t​i​c​e​ ​p​r​o​b​l​e​m​ ​w​h​i​l​e​ ​y​o​u​ ​w​a​i​t​.
+	 */
+	DAILY_MISSING: string
+	/**
+	 * A​c​c​e​p​t​a​n​c​e
+	 */
+	DAILY_STATS: string
+	/**
+	 * v​o​t​e​s
+	 */
+	DAILY_VOTES: string
+	/**
 	 * E​d​i​t​ ​t​h​i​s​ ​e​x​a​m​p​l​e
 	 */
 	STUDIO_EDIT: string
@@ -2363,6 +2391,34 @@ export type TranslationFunctions = {
 	 * You need to run the code first
 	 */
 	YOU_NEED_TO_RUN_THE_CODE_FIRST: () => LocalizedString
+	/**
+	 * 10 practice problems · 3 checked cases each
+	 */
+	STUDIO_PRACTICE: () => LocalizedString
+	/**
+	 * Open in Playground
+	 */
+	DAILY_EXACT: () => LocalizedString
+	/**
+	 * Practice a related problem
+	 */
+	DAILY_RELATED: () => LocalizedString
+	/**
+	 * View on LeetCode ↗
+	 */
+	DAILY_EXTERNAL: () => LocalizedString
+	/**
+	 * Today’s question is unavailable. Try a practice problem while you wait.
+	 */
+	DAILY_MISSING: () => LocalizedString
+	/**
+	 * Acceptance
+	 */
+	DAILY_STATS: () => LocalizedString
+	/**
+	 * votes
+	 */
+	DAILY_VOTES: () => LocalizedString
 	/**
 	 * Edit this example
 	 */

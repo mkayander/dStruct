@@ -40,6 +40,7 @@ export type ProgrammingLanguage = "javascript" | "python";
 export interface ExecutionResult {
   output: string;
   expected?: string;
+  checkedSlug?: string;
   callstack: any[];
   runtime: number;
   startTimestamp: number;
@@ -183,6 +184,7 @@ export const useCodeExecution = (
           error: null,
           result: String(result.output),
           expected: result.expected,
+          checkedSlug: result.checkedSlug,
           frames: result.callstack,
           runtime: result.runtime,
           startTimestamp: startTimestampForCallstack,
@@ -278,12 +280,16 @@ export const useCodeExecution = (
             },
             signal,
           );
-          return { ...result, expected };
+          return { ...result, expected, checkedSlug: projectSlug };
         } else {
           const args = createPythonRuntimeArgs(caseArgs, {
             treeNode: state.treeNode,
           });
-          return { ...(await runPythonCode(codeInput, args)), expected };
+          return {
+            ...(await runPythonCode(codeInput, args)),
+            expected,
+            checkedSlug: projectSlug,
+          };
         }
       }),
     [

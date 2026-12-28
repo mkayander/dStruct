@@ -21,13 +21,13 @@ function open(cell) {
   const width = grid[0].length
   return [cell + 1, cell + width, cell - 1, cell - width].filter(next =>
     next >= 0 && next < width * grid.length &&
-    Math.abs(next % width - cell % width) <= 1 &&
+    Math.abs(next % width - cell % width) + Math.abs(Math.floor(next / width) - Math.floor(cell / width)) === 1 &&
     grid[Math.floor(next / width)][next % width] === 0)
 }
 let grid
 return function run(maze) {
   grid = maze
-  if (maze[0][0] || maze[maze.length - 1][maze[0].length - 1]) return []
+  if (!maze.length || !maze[0].length || maze[0][0] || maze[maze.length - 1][maze[0].length - 1]) return []
   return bfs(0, maze.length * maze[0].length - 1)
 }`,
 ] as const;

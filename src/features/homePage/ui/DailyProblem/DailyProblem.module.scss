@@ -1,9 +1,26 @@
 .content {
+  max-width: 76ch;
+  font-size: 1.04rem;
+  line-height: 1.78;
+  overflow-wrap: anywhere;
+  margin: 22px 0 32px;
+  img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border-radius: 12px;
+  }
   pre {
     overflow: auto;
     white-space: pre-wrap;
-    padding: 10px 15px;
-    line-height: 1.6;
-    font-size: 13px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    font: 0.94rem/1.65 var(--mono);
+  }
+  code {
+    color: var(--active);
+    font-family: var(--mono);
   }
 }
