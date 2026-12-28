@@ -1,3 +1,10 @@
+# [1.402.0](https://github.com/mkayander/dStruct/compare/v1.401.0...v1.402.0) (2026-12-28)
+
+
+### Features
+
+* animate replay steps and enable touch camera controls ([0c51038](https://github.com/mkayander/dStruct/commit/0c51038bcf77071280a06289c327bbb439fde214))
+
 # [1.401.0](https://github.com/mkayander/dStruct/compare/v1.400.1...v1.401.0) (2026-12-28)
 
 
