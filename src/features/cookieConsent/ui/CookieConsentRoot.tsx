@@ -8,7 +8,7 @@ import {
   CookieConsentProvider,
   useCookieConsentController,
 } from "#/features/cookieConsent/context/CookieConsentContext";
-import { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/ui/CookieConsentBannerWithDismissEffect";
+import type { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/ui/CookieConsentBannerWithDismissEffect";
 import { useHasMounted } from "#/shared/hooks/useHasMounted";
 
 import { filterTelemetry } from "../lib/filterTelemetry";
@@ -16,10 +16,12 @@ import { recordJourney, resetJourney } from "../lib/journey";
 
 type CookieConsentRootProps = {
   children: React.ReactNode;
+  Banner: typeof CookieConsentBannerWithDismissEffect;
 };
 
 export const CookieConsentRoot: React.FC<CookieConsentRootProps> = ({
   children,
+  Banner,
 }) => {
   const hasMounted = useHasMounted();
   const consent = useCookieConsentController();
@@ -38,7 +40,8 @@ export const CookieConsentRoot: React.FC<CookieConsentRootProps> = ({
     >
       {children}
       {showConsentChrome && showBanner ? (
-        <CookieConsentBannerWithDismissEffect
+        <Banner
+          storageError={consent.storageError}
           isSettingsView={consent.isSettingsView}
           onAcceptAll={consent.acceptAll}
           onRejectNonEssential={consent.rejectNonEssential}

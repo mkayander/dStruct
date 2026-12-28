@@ -1,4 +1,3 @@
-import { MarketingHomeView } from "#/features/homePage/ui/MarketingHomeView";
 import type { Translation } from "#/i18n/i18n-types";
 
 import {
@@ -9,6 +8,7 @@ import {
   loadMarketingCopy,
   type MarketingPageProps,
 } from "#/app/locale-app/loadMarketingCopy";
+import { HomeContent } from "#/app/locale-app/pages/homeContent";
 
 /** Marketing home — instant client navigations to sibling routes (L5). */
 export const instant = true;
@@ -28,5 +28,5 @@ export const generateLangHomeMetadata = createLangRouteMetadata(
 
 export async function MarketingHomePage({ params }: MarketingPageProps) {
   const { locale, LL } = await loadMarketingCopy({ params });
-  return <MarketingHomeView LL={LL} locale={locale} />;
+  return <HomeContent locale={locale} LL={LL} />;
 }

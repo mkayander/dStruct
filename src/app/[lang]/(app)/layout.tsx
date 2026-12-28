@@ -1,8 +1,15 @@
-/** App routes under `(app)` — Apollo mounts on daily/profile segment layouts only. */
-export default function LangAppLayout({
+import { LocaleAppLayout } from "#/app/locale-app/LocaleAppLayout";
+
+/** Locale shell — cached i18n + SSR device hint; session resolved in layout (P10). */
+export const instant = false;
+
+export default async function LangLayout({
   children,
+  params,
 }: {
   children: React.ReactNode;
+  params: Promise<{ lang: string }>;
 }) {
-  return children;
+  const { lang } = await params;
+  return <LocaleAppLayout localeParam={lang}>{children}</LocaleAppLayout>;
 }

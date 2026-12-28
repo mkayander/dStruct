@@ -10,6 +10,7 @@ import { initFormatters } from "#/i18n/formatters";
 import { type I18nProps } from "#/i18n/getI18nProps";
 import type { Formatters, Locales, Translation } from "#/i18n/i18n-types";
 import { importLocaleAsync } from "#/i18n/i18n-util.async";
+import { getDocumentTextDirection } from "#/i18n/localeMeta";
 
 export type TranslationDictionary = Partial<Record<Locales, Translation>>;
 export type FormattersDictionary = Partial<Record<Locales, Formatters>>;
@@ -32,6 +33,12 @@ export const I18nProvider: React.FC<I18nProviderProps> = ({
     () => ({ [locale]: initFormatters(locale) }),
     [locale],
   );
+
+  // The root HTML shell persists across client-side locale changes.
+  useEffect(() => {
+    document.documentElement.lang = locale;
+    document.documentElement.dir = getDocumentTextDirection(locale);
+  }, [locale]);
 
   useEffect(() => {
     if (!(locale in translations)) {
