@@ -1,3 +1,10 @@
+## [1.402.1](https://github.com/mkayander/dStruct/compare/v1.402.0...v1.402.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* keep replay and code controls reachable on rotated phones ([5a3f13f](https://github.com/mkayander/dStruct/commit/5a3f13f6928c9ca9ab32335eea5db7c3dd38fe6b))
+
 # [1.402.0](https://github.com/mkayander/dStruct/compare/v1.401.0...v1.402.0) (2026-12-28)
 
 
