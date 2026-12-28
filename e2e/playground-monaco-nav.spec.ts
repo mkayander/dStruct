@@ -8,10 +8,7 @@ import {
   visiblePlaygroundMonacoEditor,
   waitForPlaygroundMonacoEditor,
 } from "./helpers/playgroundMonacoEditor";
-import {
-  INVERT_BINARY_TREE_CANONICAL_PATH,
-  isInvertBinaryTreeCanonicalPath,
-} from "./helpers/playgroundRoute";
+import { INVERT_BINARY_TREE_CANONICAL_PATH } from "./helpers/playgroundRoute";
 
 const PLAYGROUND_PYTHON_URL = `${INVERT_BINARY_TREE_CANONICAL_PATH}?view=code&language=python`;
 
@@ -34,7 +31,10 @@ test.describe("playground runtime navigation", () => {
     for (let roundIndex = 0; roundIndex < 3; roundIndex += 1) {
       await page.getByTestId("cta-to-playground").click();
       await page.waitForURL(
-        (url) => isInvertBinaryTreeCanonicalPath(url.pathname),
+        (url) =>
+          url.pathname ===
+            "/playground/studio-quick-sort-v1/case-1/solution-1" &&
+          url.searchParams.get("demo") === "sort-v1",
         { timeout: 30_000 },
       );
       await waitForPlaygroundMonacoEditor(page);

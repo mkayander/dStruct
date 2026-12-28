@@ -113,6 +113,33 @@ const eslintConfig = [
       ],
     },
   },
+  {
+    files: [
+      "src/features/studio/**/*.{js,ts,tsx}",
+      "src/shared/ui/studio/**/*.{js,ts,tsx}",
+      "src/features/homePage/ui/studio/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: [
+                "@mui/*",
+                "@emotion/*",
+                "#/shared/ui",
+                "#/shared/hooks",
+                "#/themes",
+              ],
+              message:
+                "Use CSS Modules and direct, server-safe imports on Studio surfaces.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // TypeScript-specific config with parser options
   {
     files: ["**/*.{ts,tsx}"],

@@ -139,7 +139,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     ),
   );
   const runDisabled =
-    isEditingNodes || (runMode === "structure" && isParsingTrees);
+    !textModel ||
+    textModel.isDisposed() ||
+    !codeInput.trim() ||
+    isEditingNodes ||
+    (runMode === "structure" && isParsingTrees);
   const error = useAppSelector(selectCallstackError);
   const playbackSourceLine = useAppSelector(selectPlaybackSourceLine);
   const store = useAppStore();
@@ -255,6 +259,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     }
 
     startTransition(() => {
+      setCodeInput(newCode);
       setFormatUiPending(false);
       if (!isFormattingAvailable) setIsFormattingAvailable(true);
       dispatch(projectSlice.actions.loadFinish());
@@ -262,7 +267,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load editor when solution slug/language/model changes; avoid re-running on unrelated state
-  }, [cancelFormattingRefs, currentSolution.data?.slug, language, textModel]);
+  }, [cancelFormattingRefs, currentSolution.data?.id, language, textModel]);
 
   // Handle code errors
   useEffect(() => {
@@ -365,12 +370,9 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   };
 
   const handleRunCode = async () => {
-    if (runDisabled) return;
+    if (runDisabled || isProcessing) return;
     const run = runMode === "benchmark" ? runBenchmark : runCode;
     const result = await run();
-    if (runMode === "benchmark") {
-      console.log("Worker: bench result: ", result);
-    }
     if (result) {
       onRunComplete?.();
     }
@@ -388,6 +390,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       solutionSlug &&
       isEditable &&
       !currentSolution.data?.projectId.startsWith("offline:") &&
+      !currentSolution.data?.projectId.startsWith("studio:") &&
       currentSolution.data
     ) {
       setEditorState(EditorState.PENDING_CHANGES);

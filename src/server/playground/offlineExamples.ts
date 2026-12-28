@@ -83,53 +83,64 @@ export function readOfflineExamples(source: unknown) {
   if (!isDeepStrictEqual(snapshot.data, approved)) return [];
   if (new Set(examples.map(({ slug }) => slug)).size !== examples.length)
     return [];
-  return examples.map(
-    ({ slug, title, description, category, args, code, pythonCode }) => {
-      const id = `offline:v${version}:${slug}`;
-      const dates = { createdAt: published, updatedAt: published };
-      const child = { ...dates, projectId: id, order: 0, description: null };
-      const project = {
-        id,
-        ...dates,
-        slug,
-        title,
-        category,
-        description,
-        difficulty: null,
-        lcLink: null,
-        isPublic: true,
-        isExample: true,
-        userId: null,
-        author: null,
-        isNew: false,
-      };
-      return {
-        project,
-        cases: [
-          {
-            ...child,
-            id: id + ":case",
-            slug: "case-1",
-            title: "Case 1",
-            args,
-            input: null,
-          },
-        ],
-        solutions: [
-          {
-            ...child,
-            id: id + ":solution",
-            slug: "solution-1",
-            title: "Solution 1",
-            code,
-            pythonCode,
-            timeComplexity: null,
-            spaceComplexity: null,
-          },
-        ],
-      };
-    },
+  return examples.map((example) =>
+    createBundledProblem(
+      example,
+      `offline:v${version}:${example.slug}`,
+      published,
+    ),
   );
+}
+
+export function createBundledProblem(
+  example: z.infer<typeof exampleSchema>,
+  id: string,
+  published: string,
+) {
+  const { slug, title, description, category, args, code, pythonCode } =
+    exampleSchema.parse(example);
+  const dates = { createdAt: published, updatedAt: published };
+  const child = { ...dates, projectId: id, order: 0, description: null };
+  const project = {
+    id,
+    ...dates,
+    slug,
+    title,
+    category,
+    description,
+    difficulty: null,
+    lcLink: null,
+    isPublic: true,
+    isExample: true,
+    userId: null,
+    author: null,
+    isNew: false,
+  };
+  return {
+    project,
+    cases: [
+      {
+        ...child,
+        id: id + ":case",
+        slug: "case-1",
+        title: "Case 1",
+        args,
+        input: null,
+      },
+    ],
+    solutions: [
+      {
+        ...child,
+        id: id + ":solution",
+        slug: "solution-1",
+        title: "Solution 1",
+        code,
+        pythonCode,
+        timeComplexity: null,
+        spaceComplexity: null,
+      },
+    ],
+  };
 }
 
 const originalEdition = {

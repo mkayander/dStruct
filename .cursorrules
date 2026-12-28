@@ -21,7 +21,7 @@ dStruct is a LeetCode-style problem visualization app: data-structure views, cod
 | Area | Choice |
 |------|--------|
 | Framework | **Next.js** (Pages Router: `src/pages/`), **React 19**, **TypeScript** |
-| UI | **MUI (Material UI) v7**, **Emotion** (`sx`, `styled`, theme) |
+| UI | **CSS Modules**, existing **MUI v9** and **Emotion** (`sx`, `styled`, theme) |
 | Global UI state | **Redux Toolkit** — not for server/async query state |
 | Server state | **TanStack Query** via **`@trpc/react-query`** / **`api.*.useQuery`** |
 | API | **tRPC** (primary for app data), **GraphQL + Apollo** where used |
@@ -73,10 +73,10 @@ Store in Redux only **derived UI** or **IDs/selections** that queries should not
 
 ## Styling
 
-1. **MUI** components + **`sx`** and theme from **`#/themes`** (`createCustomTheme`, `theme.appDesign`).
-2. **`styled`** (Emotion) when a styled primitive is clearer than repeated `sx`.
-3. **CSS modules / `.module.scss`** only where that pattern already exists in the feature.
-4. **`clsx`** for conditional `className` strings when not using MUI `sx`.
+1. For new Home, Studio and redesigned Playground surfaces use semantic HTML and static CSS Modules. Share custom properties and controls from src/shared/ui/studio. Use logical properties, visible focus, reduced motion and keyboard support. Keep the static shell server-renderable.
+2. Keep existing MUI and Emotion components in place until their feature is redesigned. Isolate interop in the legacy component. Do not import MUI, Emotion, global feature barrels or editors into Studio primitives.
+3. Lazy-load Three.js inside the interactive stage. Keep the animation clock and dynamic geometry outside React and Redux. Update React on operation changes only.
+4. Use **clsx** for conditional class names.
 5. **No Tailwind** unless reintroduced deliberately.
 
 **Deprecations:** prefer MUI **`slotProps.*`** over legacy `*Props` (e.g. `PaperProps` → `slotProps.paper`). See [MUI migration](https://mui.com/material-ui/migration/).
@@ -122,7 +122,7 @@ src/features/{feature}/
 └── constants/
 ```
 
-Use **MUI** consistently; follow a **nearby feature** for file naming and folder layout.
+Follow the static CSS boundary above; follow a **nearby feature** for file naming and folder layout.
 
 ---
 
@@ -258,7 +258,7 @@ Skip heavy paperwork for **trivial** fixes (typos, one-line bugs) unless the tic
 
 - **pnpm** only for package scripts.
 - **Redux** for UI state — **not** tRPC query mirrors.
-- **MUI + Emotion** for styling — **no Tailwind** unless explicitly reintroduced.
+- **CSS Modules** for new UI — **no Tailwind** unless explicitly reintroduced.
 - **notistack** for transient notifications.
 - **typesafe-i18n** for copy; **no hardcoded user-facing strings** in UI.
 - Follow **`.cursor/rules/*.mdc`** for hooks, types, and `useEffect` comments.

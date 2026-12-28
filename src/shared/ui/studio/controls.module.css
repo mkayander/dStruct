@@ -1,0 +1,70 @@
+.theme {
+  --night: #070c18;
+  --panel: #10192a;
+  --border: #28354c;
+  --quiet: #b1bed3;
+  --ink: #f4f8ff;
+  --active: #5bf4d1;
+  --warm: #ffba76;
+  --display: var(--font-app-display), sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  color: var(--ink);
+  background: var(--night);
+  font-family: var(--font-app-sans), sans-serif;
+  line-height: 1.55;
+}
+.theme :is(a, button, summary, input, select):focus-visible {
+  outline: 3px solid var(--warm);
+  outline-offset: 3px;
+}
+.control,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  background: var(--panel);
+  border-radius: 12px;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  font:
+    600 0.875rem/1.2 var(--font-app-sans),
+    sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.control:is(:hover, [aria-pressed="true"], [aria-expanded="true"]):enabled {
+  background: #193445;
+  border-color: #339a91;
+  color: var(--active);
+}
+.control:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.primary,
+.control[data-primary="true"] {
+  background: var(--active);
+  color: #061e20;
+  border-color: transparent;
+}
+.primary {
+  min-height: 54px;
+  padding-inline: 24px;
+  font-size: 1rem;
+}
+.primary:hover,
+.control[data-primary="true"]:hover:enabled {
+  color: var(--night);
+  background: #abffed;
+}
+.label {
+  font: 600 0.725rem/1.4 var(--mono);
+  letter-spacing: 0.13em;
+  color: var(--active);
+  text-transform: uppercase;
+}

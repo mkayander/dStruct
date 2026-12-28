@@ -11,6 +11,8 @@ import {
   Tab,
   useTheme,
 } from "@mui/material";
+import dynamic from "next/dynamic";
+import { useSearchParams } from "next/navigation";
 import React, { useRef, useState } from "react";
 
 import { hasGraphArgumentsSelector } from "#/entities/dataStructures/node/model/nodeSlice";
@@ -39,6 +41,12 @@ import {
   type ViewerPanHandle,
 } from "../hooks";
 import { resetStructuresState } from "../lib";
+
+const ExamplePreview = dynamic(() =>
+  import("#/features/studio/ExamplePreview").then(
+    (module) => module.ExamplePreview,
+  ),
+);
 
 type ZoomControlsProps = {
   viewerPanRef: React.RefObject<ViewerPanHandle | null>;
@@ -239,6 +247,7 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
   const [sliderValue, setSliderValue] = useState(100);
 
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
+  const showExample = useSearchParams().has("demo");
   const isCallstackReady = useAppSelector(selectCallstackIsReady);
 
   const viewerPanRef = useRef<ViewerPanHandle>(null);
@@ -337,7 +346,12 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
             p: 0,
             flexGrow: 1,
           }}
-          overlay={overlay}
+          overlay={
+            <>
+              {overlay}
+              {showExample && <ExamplePreview />}
+            </>
+          }
         >
           <div
             ref={viewerRef}

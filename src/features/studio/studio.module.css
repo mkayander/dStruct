@@ -1,0 +1,347 @@
+.hero {
+  max-width: 1512px;
+  margin: auto;
+  padding: clamp(96px, 12vh, 154px) clamp(20px, 4vw, 76px)
+    clamp(48px, 8vh, 118px);
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.55fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(30px, 5vw, 110px);
+  align-items: end;
+  row-gap: 32px;
+}
+.lead {
+  grid-row: 1;
+  align-self: end;
+}
+.lead h1 {
+  font: 700 clamp(2.6rem, 4.26vw, 4.1rem)/1.01 var(--display);
+  letter-spacing: -0.055em;
+  margin: 22px 0;
+  text-wrap: balance;
+}
+.lead p {
+  font-size: clamp(1rem, 1.25vw, 1.15rem);
+  line-height: 1.75;
+  color: var(--quiet);
+  margin: 0;
+  max-width: 39ch;
+}
+.actions {
+  align-self: start;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex-direction: column;
+}
+.actions span {
+  font-size: 0.8rem;
+  color: var(--quiet);
+}
+.gallery {
+  grid-column: 2;
+  grid-row: 1/3;
+  min-width: 0;
+  align-self: center;
+  container-type: inline-size;
+}
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.tabs button {
+  min-width: 0;
+  justify-content: flex-start;
+  padding: 7px;
+  gap: 10px;
+  overflow: hidden;
+}
+.tabs img {
+  border-radius: 8px;
+  object-fit: cover;
+}
+.player {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  overflow: hidden;
+  container-type: inline-size;
+  box-shadow: 0 25px 90px -24px #020814ba;
+}
+.frame {
+  background: #080f20;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+}
+.frame[data-focus="true"],
+.frame:fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1600;
+  width: 100%;
+  height: 100dvh;
+  overflow: auto;
+  box-sizing: border-box;
+  justify-content: center;
+  padding: max(8px, env(safe-area-inset-top)) 0
+    max(8px, env(safe-area-inset-bottom));
+}
+.frame[data-focus="true"] .world {
+  height: 100%;
+  min-height: 180px;
+  aspect-ratio: auto;
+}
+.frame[data-focus="true"] .view {
+  flex: 1;
+}
+.top,
+.transport,
+.readout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 14px 18px;
+}
+.top {
+  border-bottom: 1px solid #ffffff0f;
+}
+.top > div {
+  flex: 1;
+}
+.top h2 {
+  margin: 0;
+  font: 600 1rem/1.35 var(--display);
+}
+.top > div span {
+  color: var(--quiet);
+  font: 500 0.72rem var(--mono);
+}
+.top button,
+.transport button {
+  padding: 0 10px;
+}
+.view {
+  display: flex;
+  position: relative;
+  min-width: 0;
+  background: #04091a;
+}
+.world {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 1.9;
+  min-width: 0;
+}
+.world img {
+  object-fit: contain;
+}
+.mount,
+.mount canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.view pre {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 48%;
+  overflow: auto;
+  background: #080e1cf5;
+  border-left: 1px solid var(--border);
+  font: 500 0.8rem/1.8 var(--mono);
+  margin: 0;
+  padding: 12px 0;
+  overscroll-behavior: contain;
+}
+.world:has(+ pre) {
+  margin-inline-end: 48%;
+  aspect-ratio: 1;
+}
+.view code {
+  display: block;
+  width: max-content;
+  min-width: 100%;
+  padding-inline: 10px;
+}
+.view code[aria-current] {
+  background: #143439;
+  color: var(--active);
+}
+.view code span {
+  color: var(--quiet);
+  display: inline-block;
+  width: 2ch;
+  text-align: end;
+}
+.readout {
+  justify-content: space-between;
+  font-size: 0.92rem;
+  padding-block: 12px 4px;
+  gap: 4px;
+}
+.readout span,
+.transport span {
+  font: 500 0.78rem/1.55 var(--mono);
+  color: var(--quiet);
+}
+.readout b {
+  color: var(--active);
+}
+.transport {
+  gap: 7px;
+}
+.transport select {
+  min-height: 44px;
+  cursor: pointer;
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0 5px;
+}
+.transport input {
+  min-height: 44px;
+  min-width: 64px;
+  cursor: pointer;
+  flex: 1;
+  margin: 0 8px;
+  accent-color: var(--active);
+}
+.reason {
+  color: var(--quiet);
+  margin: 0 18px 16px;
+  font-size: 0.9rem;
+}
+@container (max-width:620px) {
+  .tabs button {
+    flex-direction: column;
+    gap: 5px;
+    font-size: 0.77rem;
+  }
+  .tabs {
+    gap: 6px;
+  }
+  .tabs img {
+    width: 100%;
+    height: 46px;
+    object-fit: contain;
+    background: #050a1d;
+  }
+  .top button span {
+    display: none;
+  }
+  .top,
+  .transport,
+  .readout {
+    padding-inline: 10px;
+  }
+  .top {
+    gap: 4px;
+    padding-block: 9px;
+  }
+  .top h2 {
+    font-size: 0.84rem;
+  }
+  .world {
+    aspect-ratio: 1.4;
+  }
+  .transport input {
+    order: -1;
+    flex: 1 0 92%;
+    margin: 0;
+    min-height: 30px;
+  }
+  .transport {
+    padding-top: 0;
+    justify-content: space-between;
+    gap: 3px;
+  }
+  .view {
+    flex-direction: column;
+  }
+  .world:has(+ pre) {
+    margin-inline-end: 0;
+    aspect-ratio: 1.6;
+  }
+  .view pre {
+    position: relative;
+    width: 100%;
+    height: 155px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+}
+@media (max-width: 950px) {
+  .hero {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto;
+    gap: 20px;
+    max-width: 780px;
+    padding-top: 90px;
+  }
+  .gallery,
+  .lead,
+  .actions {
+    grid-area: auto;
+  }
+  .actions {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+  .lead h1 {
+    margin: 8px 0;
+    font-size: clamp(2.4rem, 7.5vw, 3.8rem);
+  }
+  .lead p {
+    max-width: 64ch;
+    line-height: 1.5;
+  }
+}
+@media (max-width: 560px) {
+  .hero {
+    padding: 78px 12px 40px;
+    gap: 14px;
+  }
+  .lead {
+    padding-inline: 6px;
+  }
+  .lead p {
+    font-size: 0.92rem;
+  }
+  .actions {
+    grid-row: 2;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .actions span {
+    display: none;
+  }
+  .actions a {
+    min-height: 46px;
+    width: 100%;
+  }
+}
+.preview {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  overflow: auto;
+  background: #070c18;
+  color: white;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+}
+.preview > button {
+  align-self: flex-end;
+}
+.preview .player {
+  flex-shrink: 0;
+}
