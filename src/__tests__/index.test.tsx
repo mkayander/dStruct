@@ -7,6 +7,7 @@ import { LANDING_PRIMARY_PLAYGROUND_HREF } from "#/features/homePage/lib/landing
 import { MarketingHomeView } from "#/features/homePage/ui/MarketingHomeView";
 import { mockUseSearchParam } from "#/features/project/ui/ProjectBrowser/__tests__/testUtils";
 import { QuestionOfTodayDocument } from "#/graphql/generated";
+import { createTranslationFunctions } from "#/i18n/createTranslationFunctions";
 import en from "#/i18n/en/index";
 import type { Translation } from "#/i18n/i18n-types";
 import { withNextTRPC } from "#/shared/lib/trpc-test-decorator";
@@ -72,7 +73,10 @@ describe("MarketingHomeView", () => {
           <RuntimeDeviceHintProvider initialSsrDeviceType="desktop">
             <StateThemeProvider>
               <I18nProvider locale="en" i18n={i18n}>
-                <MarketingHomeView />
+                <MarketingHomeView
+                  locale="en"
+                  LL={createTranslationFunctions("en", i18n.translations.en)}
+                />
               </I18nProvider>
             </StateThemeProvider>
           </RuntimeDeviceHintProvider>
@@ -83,6 +87,26 @@ describe("MarketingHomeView", () => {
 
     const ctaButton = screen.getByTestId("cta-to-playground");
 
+    expect(
+      screen.getByRole("heading", {
+        name: i18n.translations.en.HOME_LANDING_TITLE,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        name: i18n.translations.en.HOME_SECTION_WHY_DSTUCT,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        name: i18n.translations.en.HOME_SECTION_FAQ,
+      }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", {
+        name: i18n.translations.en.HOME_SECTION_TRY_DEMOS,
+      }),
+    ).toHaveAttribute("href", "/projects");
     expect(ctaButton).toBeInTheDocument();
     expect(ctaButton).toHaveAttribute("href", LANDING_PRIMARY_PLAYGROUND_HREF);
   });

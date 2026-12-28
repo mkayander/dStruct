@@ -1,23 +1,15 @@
-"use client";
-
-/**
- * Marketing home UI. Public `/` and `app/[lang]` reuse this.
- */
 import { HomeLandingFaq } from "#/features/homePage/ui/landing/HomeLandingFaq";
 import { HomeLandingHero } from "#/features/homePage/ui/landing/HomeLandingHero";
 import { HomeLandingSections } from "#/features/homePage/ui/landing/HomeLandingSections";
-import { useMarketingScrollViewport } from "#/features/marketing/context/MarketingScrollContext";
-import { useI18nContext } from "#/shared/hooks";
+import type { Locales, TranslationFunctions } from "#/i18n/i18n-types";
 
-export const MarketingHomeView: React.FC = () => {
-  const { LL } = useI18nContext();
-  const pageScrollViewport = useMarketingScrollViewport();
-
-  return (
-    <>
-      <HomeLandingHero LL={LL} pageScrollViewport={pageScrollViewport} />
-      <HomeLandingSections LL={LL} />
-      <HomeLandingFaq LL={LL} />
-    </>
-  );
-};
+export const MarketingHomeView: React.FC<{
+  LL: TranslationFunctions;
+  locale: Locales;
+}> = ({ LL, locale }) => (
+  <>
+    <HomeLandingHero LL={LL} locale={locale} />
+    <HomeLandingSections LL={LL} locale={locale} />
+    <HomeLandingFaq LL={LL} />
+  </>
+);

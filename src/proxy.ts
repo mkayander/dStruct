@@ -89,6 +89,7 @@ export const config = {
   matcher: [
     "/api/config",
     "/",
+    "/projects",
     "/privacy",
     "/daily",
     "/playground/:path*",

@@ -108,14 +108,12 @@ export const TreeViewer: React.FC<TreeViewerProps> = ({
 
   return (
     <Box
-      onMouseLeave={() => {
-        if (nodeDragState) dispatch(editorSlice.actions.clear());
+      onLostPointerCapture={(event) => {
+        if (nodeDragState?.pointerId === event.pointerId)
+          dispatch(editorSlice.actions.clear());
       }}
-      onMouseUp={() => {
-        if (nodeDragState) dispatch(editorSlice.actions.clear());
-      }}
-      onMouseMove={(ev: React.MouseEvent) => {
-        if (!nodeDragState) return;
+      onPointerMove={(ev) => {
+        if (!nodeDragState || ev.pointerId !== nodeDragState.pointerId) return;
 
         dispatch(
           treeNodeSlice.actions.dragNode({

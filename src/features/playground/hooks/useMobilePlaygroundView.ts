@@ -67,6 +67,9 @@ export const useMobilePlaygroundView = () => {
     if (route?.basePath === undefined) return;
     if (!hasProjectSlug) return;
     if (view !== "") return;
+    // The drawer can open while App Router still exposes its initial query snapshot.
+    const liveView = new URLSearchParams(window.location.search).get("view");
+    if (isPlaygroundView(liveView)) return;
 
     setView("code", { replace: true });
   }, [hasProjectSlug, view, setView, route?.basePath]);

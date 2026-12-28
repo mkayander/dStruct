@@ -3,7 +3,7 @@ export function isDefaultLocalePublicMarketingPath(pathname: string): boolean {
   if (pathname === "/") {
     return true;
   }
-  if (pathname === "/privacy" || pathname === "/daily") {
+  if (pathname === "/projects" || pathname === "/privacy" || pathname === "/daily") {
     return true;
   }
   if (pathname === "/playground" || pathname.startsWith("/playground/")) {

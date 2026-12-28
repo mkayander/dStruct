@@ -15,11 +15,11 @@ describe("playgroundProjectSeoCache", () => {
 
     expect(mockRevalidateTag).toHaveBeenCalledWith(
       "playground-project-seo:two-sum",
-      "hours",
+      { expire: 0 },
     );
     expect(mockRevalidateTag).toHaveBeenCalledWith(
       "playground-public-projects-brief",
-      "hours",
+      { expire: 0 },
     );
   });
 });

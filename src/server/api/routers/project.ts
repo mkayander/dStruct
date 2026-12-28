@@ -29,6 +29,13 @@ import {
   ProjectCategory,
   ProjectDifficulty,
 } from "#/server/db/generated/client";
+import { loadCachedPublicProjectsBrief } from "#/server/playground/loadCachedPublicProjectsBrief";
+import {
+  browseCatalog,
+  childBrief,
+  loadPublicCatalog,
+  loadPublicProblem,
+} from "#/server/playground/publicCatalog";
 
 const getDefaultArguments = (category: ProjectCategory): ArgumentObjectMap => {
   switch (category) {
@@ -177,7 +184,7 @@ const getSolutionIndex = async (projectId: string, db: AppPrismaClient) => {
 };
 
 const projectOwnerProcedure = protectedProcedure.use(
-  async ({ ctx, next, getRawInput }) => {
+  async ({ ctx, next, getRawInput, path }) => {
     const input = await getRawInput();
     const projectId: string | undefined = (input as any)?.projectId;
     if (!projectId)
@@ -201,11 +208,16 @@ const projectOwnerProcedure = protectedProcedure.use(
       });
     }
 
-    return next({
+    const result = await next({
       ctx: {
         project,
       },
     });
+    // Child edits, deletes and reorder operations change the public detail payload.
+    if (result.ok && project.isPublic && /(?:Case|Solution)s?$/.test(path)) {
+      revalidatePublicPlaygroundProject(project.slug);
+    }
+    return result;
   },
 );
 
@@ -213,6 +225,10 @@ export const projectRouter = createTRPCRouter({
   // Select public and personal projects if authenticated
   all: publicProcedure.query(async ({ ctx }) => {
     const userId = ctx.session?.user.id;
+    if (!userId)
+      return (await loadPublicCatalog()).projects.map(
+        ({ author: _, isNew: _isNew, ...project }) => project,
+      );
     return ctx.db.playgroundProject.findMany({
       where: {
         OR: userId ? [{ isPublic: true }, { userId }] : [{ isPublic: true }],
@@ -222,6 +238,7 @@ export const projectRouter = createTRPCRouter({
 
   allBrief: publicProcedure.query(async ({ ctx }) => {
     const userId = ctx.session?.user.id;
+    if (!userId) return loadCachedPublicProjectsBrief();
     const args = {
       where: {
         OR: userId ? [{ isPublic: true }, { userId }] : [{ isPublic: true }],
@@ -264,16 +281,28 @@ export const projectRouter = createTRPCRouter({
         isExample: z.boolean().optional(),
       }),
     )
-    .query(async ({ ctx, input }) =>
-      ctx.db.playgroundProject.findMany({
+    .query(async ({ ctx, input }) => {
+      if (!ctx.session?.user.id) {
+        const { projects } = await loadPublicCatalog();
+        return projects
+          .filter((project) =>
+            Object.entries(input).every(
+              ([key, value]) =>
+                value === undefined ||
+                project[key as keyof typeof project] === value,
+            ),
+          )
+          .map(({ author: _, isNew: _isNew, ...project }) => project);
+      }
+      return ctx.db.playgroundProject.findMany({
         where: {
           AND: [
             input,
             { OR: [{ isPublic: true }, { userId: ctx.session?.user.id }] },
           ],
         },
-      }),
-    ),
+      });
+    }),
 
   browseProjects: publicProcedure
     .input(
@@ -300,6 +329,8 @@ export const projectRouter = createTRPCRouter({
     )
     .query(async ({ ctx, input }) => {
       const userId = ctx.session?.user.id;
+      if (!userId)
+        return browseCatalog((await loadPublicCatalog()).projects, input);
       const {
         page,
         pageSize,
@@ -457,10 +488,23 @@ export const projectRouter = createTRPCRouter({
 
   // Select a single project
   getBySlug: publicProcedure.input(z.string()).query(async ({ ctx, input }) => {
+    const viewer = ctx.session?.user;
+    if (!viewer) {
+      const problem = await loadPublicProblem({ slug: input });
+      if (!problem) throw new TRPCError({ code: "NOT_FOUND" });
+      return {
+        ...problem.project,
+        cases: problem.cases.map(childBrief),
+        solutions: problem.solutions.map(childBrief),
+      };
+    }
     const project = await ctx.db.playgroundProject
       .findUniqueOrThrow({
         where: {
           slug: input,
+          ...(viewer.isAdmin
+            ? {}
+            : { OR: [{ isPublic: true }, { userId: viewer.id }] }),
         },
         include: {
           cases: {
@@ -679,11 +723,26 @@ export const projectRouter = createTRPCRouter({
         slug: z.string(),
       }),
     )
-    .query(async ({ input, ctx }) =>
-      ctx.db.playgroundTestCase
+    .query(async ({ input, ctx }) => {
+      const viewer = ctx.session?.user;
+      if (!viewer) {
+        const problem = await loadPublicProblem({ id: input.projectId });
+        const testCase = problem?.cases.find(
+          (item) =>
+            item.slug === input.slug && item.projectId === input.projectId,
+        );
+        if (!testCase) throw new TRPCError({ code: "NOT_FOUND" });
+        return testCase;
+      }
+      return ctx.db.playgroundTestCase
         .findUniqueOrThrow({
           where: {
             projectId_slug: input,
+            ...(viewer.isAdmin
+              ? {}
+              : {
+                  project: { OR: [{ isPublic: true }, { userId: viewer.id }] },
+                }),
           },
         })
         .catch((error: unknown) => {
@@ -697,8 +756,8 @@ export const projectRouter = createTRPCRouter({
             });
           }
           throw error;
-        }),
-    ),
+        });
+    }),
 
   addCase: projectOwnerProcedure
     .input(
@@ -770,7 +829,7 @@ export const projectRouter = createTRPCRouter({
     )
     .mutation(async ({ input: { caseId, ...data }, ctx }) =>
       ctx.db.playgroundTestCase.update({
-        where: { id: caseId },
+        where: { id: caseId, projectId: ctx.project.id },
         data,
       }),
     ),
@@ -784,7 +843,7 @@ export const projectRouter = createTRPCRouter({
     )
     .mutation(async ({ input: { caseId }, ctx }) =>
       ctx.db.playgroundTestCase.delete({
-        where: { id: caseId },
+        where: { id: caseId, projectId: ctx.project.id },
       }),
     ),
 
@@ -801,6 +860,7 @@ export const projectRouter = createTRPCRouter({
           ctx.db.playgroundTestCase.update({
             where: {
               id,
+              projectId: ctx.project.id,
             },
             data: {
               order: index + 1,
@@ -818,10 +878,28 @@ export const projectRouter = createTRPCRouter({
       }),
     )
     .query(async ({ input, ctx }) => {
+      const viewer = ctx.session?.user;
+      if (!viewer) {
+        const problem = await loadPublicProblem({ id: input.projectId });
+        const solution = problem?.solutions.find(
+          (item) =>
+            item.slug === input.slug && item.projectId === input.projectId,
+        );
+        if (!problem || !solution) throw new TRPCError({ code: "NOT_FOUND" });
+        return {
+          ...solution,
+          ...getMergedCodeContent(problem.project.category, solution),
+        };
+      }
       const solution = await ctx.db.playgroundSolution
         .findUniqueOrThrow({
           where: {
             projectId_slug: input,
+            ...(viewer.isAdmin
+              ? {}
+              : {
+                  project: { OR: [{ isPublic: true }, { userId: viewer.id }] },
+                }),
           },
           include: {
             project: { select: { category: true } },
@@ -914,6 +992,7 @@ export const projectRouter = createTRPCRouter({
       ctx.db.playgroundSolution.update({
         where: {
           id: solutionId,
+          projectId: ctx.project.id,
         },
         data,
       }),
@@ -930,6 +1009,7 @@ export const projectRouter = createTRPCRouter({
       ctx.db.playgroundSolution.delete({
         where: {
           id: input.solutionId,
+          projectId: ctx.project.id,
         },
       }),
     ),
@@ -947,6 +1027,7 @@ export const projectRouter = createTRPCRouter({
           ctx.db.playgroundSolution.update({
             where: {
               id,
+              projectId: ctx.project.id,
             },
             data: {
               order: index + 1,

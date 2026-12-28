@@ -27,10 +27,12 @@ const BROWSE_PROJECTS_ERROR_KEY = "browse-projects-error";
 export const useBrowseProjects = () => {
   const dispatch = useAppDispatch();
   const {
+    viewerId,
     searchQuery,
     selectedCategories,
     selectedDifficulties,
     showOnlyNew,
+    showOnlyMine,
     sortBy,
     sortOrder,
   } = useProjectBrowserContext();
@@ -46,6 +48,7 @@ export const useBrowseProjects = () => {
       selectedCategories,
       selectedDifficulties,
       showOnlyNew,
+      showOnlyMine,
       sortBy,
       sortOrder,
     }),
@@ -55,19 +58,20 @@ export const useBrowseProjects = () => {
       selectedCategories,
       selectedDifficulties,
       showOnlyNew,
+      showOnlyMine,
       sortBy,
       sortOrder,
     ],
   );
 
-  const queryParams = useMemo(
-    () => ({ ...filterParams, page: currentPage }),
-    [filterParams, currentPage],
-  );
-
   const queryKey = useMemo(
-    () => getBrowseProjectsQueryKey(filterParams),
-    [filterParams],
+    () => JSON.stringify([viewerId, getBrowseProjectsQueryKey(filterParams)]),
+    [filterParams, viewerId],
+  );
+  const page = queryKey === lastQueryKey ? currentPage : 1;
+  const queryParams = useMemo(
+    () => ({ ...filterParams, page }),
+    [filterParams, page],
   );
 
   const allBrief = api.project.allBrief.useQuery();
@@ -85,6 +89,7 @@ export const useBrowseProjects = () => {
     void browseProjects.refetch();
   }, [allBrief, browseProjects]);
 
+  // Offer a retry for either failed browser query.
   useEffect(() => {
     if (error) {
       const errorMessage =
@@ -126,7 +131,7 @@ export const useBrowseProjects = () => {
   useEffect(() => {
     if (!browseProjects.data?.projects) return;
 
-    if (currentPage === 1) {
+    if (page === 1) {
       dispatch(
         projectBrowserSlice.actions.setAccumulatedProjects(
           browseProjects.data.projects,
@@ -138,8 +143,9 @@ export const useBrowseProjects = () => {
     dispatch(
       projectBrowserSlice.actions.appendProjects(browseProjects.data.projects),
     );
-  }, [browseProjects.data?.projects, currentPage, dispatch]);
+  }, [browseProjects.data?.projects, page, dispatch]);
 
+  // Existing pagination controls share loading state between the drawer and mobile pane.
   useEffect(() => {
     dispatch(
       projectBrowserSlice.actions.setIsLoading(
@@ -148,6 +154,7 @@ export const useBrowseProjects = () => {
     );
   }, [allBrief.isLoading, browseProjects.isLoading, dispatch]);
 
+  // Stop infinite scrolling once the server returns the last page.
   useEffect(() => {
     if (browseProjects.data?.hasMore !== undefined) {
       dispatch(
@@ -157,6 +164,7 @@ export const useBrowseProjects = () => {
   }, [browseProjects.data?.hasMore, dispatch]);
 
   return {
+    isCurrentFilter: queryKey === lastQueryKey,
     isLoading: allBrief.isLoading || browseProjects.isLoading,
     allBrief,
     browseProjects,

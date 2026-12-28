@@ -22,9 +22,19 @@ test.describe("home hero preview instant navigation", () => {
       name: "Time-travel playback",
       exact: true,
     });
-    await expect(previewHeading).toBeVisible();
     const playButton = page.getByRole("button", { name: "Play", exact: true });
-    await expect(playButton).toBeEnabled({ timeout: 30_000 });
+    const verifyPlayback = async () => {
+      await expect(previewHeading).toBeVisible();
+      // Autoplay changes Play to Pause and Replay. Manual stepping puts playback
+      // into a stable paused state and exercises the controls after navigation.
+      const stepBack = page.getByRole("button", { name: "Step back" });
+      if (!(await stepBack.isEnabled())) {
+        await page.getByRole("button", { name: "Step forward" }).click();
+      }
+      await stepBack.click();
+      await expect(playButton).toBeEnabled({ timeout: 30_000 });
+    };
+    await verifyPlayback();
 
     await instant(page, async () => {
       await clickFooterPrivacyPolicyLink(page);
@@ -36,7 +46,6 @@ test.describe("home hero preview instant navigation", () => {
       await page.waitForURL((url) => url.pathname === "/");
     });
 
-    await expect(previewHeading).toBeVisible();
-    await expect(playButton).toBeEnabled({ timeout: 30_000 });
+    await verifyPlayback();
   });
 });

@@ -69,11 +69,21 @@ export const getCodeKey = (language: ProgrammingLanguage | "") => {
 export const toErrorInfo = (
   errorValue: unknown,
 ): { name: string; message: string; stack?: string } => {
-  if (errorValue instanceof Error) {
+  if (
+    errorValue !== null &&
+    typeof errorValue === "object" &&
+    "name" in errorValue &&
+    typeof errorValue.name === "string" &&
+    "message" in errorValue &&
+    typeof errorValue.message === "string"
+  ) {
     return {
       name: errorValue.name,
       message: errorValue.message,
-      stack: errorValue.stack,
+      stack:
+        "stack" in errorValue && typeof errorValue.stack === "string"
+          ? errorValue.stack
+          : undefined,
     };
   }
   return {

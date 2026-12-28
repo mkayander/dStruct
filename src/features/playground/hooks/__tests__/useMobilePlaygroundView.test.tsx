@@ -128,6 +128,19 @@ describe("useMobilePlaygroundView", () => {
   });
 
   describe("implicit view param sync", () => {
+    it("preserves a newly opened drawer while the router snapshot catches up", () => {
+      mockPathname = "/playground/project-a";
+      mockParams = { slug: ["project-a"] };
+      const previousUrl = window.location.href;
+      try {
+        window.history.replaceState(null, "", mockPathname + "?view=browse");
+        renderHook(() => useMobilePlaygroundView(), { wrapper });
+        expect(window.location.search).toBe("?view=browse");
+      } finally {
+        window.history.replaceState(null, "", previousUrl);
+      }
+    });
+
     it("replaces URL with ?view=code when a project slug is present but view is omitted", async () => {
       mockPathname = "/playground/project-a";
       mockParams = { slug: ["project-a"] };

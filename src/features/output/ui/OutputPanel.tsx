@@ -1,5 +1,14 @@
 import { TabContext, TabList } from "@mui/lab";
-import { alpha, Box, Stack, Tab, Typography, useTheme } from "@mui/material";
+import {
+  alpha,
+  Box,
+  FormControlLabel,
+  Stack,
+  Switch,
+  Tab,
+  Typography,
+  useTheme,
+} from "@mui/material";
 import React, { useState } from "react";
 
 import {
@@ -17,18 +26,51 @@ import { StyledTabPanel } from "#/shared/ui/templates/StyledTabPanel";
 import { TabListWrapper } from "#/shared/ui/templates/TabListWrapper";
 import { useAppSelector } from "#/store/hooks";
 
-const ConsoleOutput: React.FC = () => {
+export const ConsoleOutput: React.FC = () => {
   const theme = useTheme();
 
   const { LL } = useI18nContext();
 
   const logs = useAppSelector(selectConsoleLogs);
 
+  const [timestamps, setTimestamps] = useState(false);
+  const [follow, setFollow] = useState(false);
+  const start = useAppSelector((state) => state.callstack.startTimestamp);
+  const index = useAppSelector((state) =>
+    follow ? state.callstack.frameIndex : null,
+  );
   if (!logs.length) return null;
 
   return (
-    <Typography variant="caption">
-      {LL.CONSOLE_OUTPUT()}:
+    <Typography component="div" variant="caption">
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 2 }}
+      >
+        {LL.CONSOLE_OUTPUT()}
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={timestamps}
+              onChange={(_, checked) => setTimestamps(checked)}
+            />
+          }
+          label={LL.CONSOLE_TIMESTAMPS()}
+          slotProps={{ typography: { variant: "caption" } }}
+        />
+        <FormControlLabel
+          control={
+            <Switch
+              size="small"
+              checked={follow}
+              onChange={(_, checked) => setFollow(checked)}
+            />
+          }
+          label={LL.CONSOLE_PLAYBACK()}
+          slotProps={{ typography: { variant: "caption" } }}
+        />
+      </Stack>
       <Box
         component="div"
         sx={{
@@ -40,11 +82,24 @@ const ConsoleOutput: React.FC = () => {
           },
         }}
       >
-        <pre>
-          {logs.map((log) => (
-            <div key={log.id}>{log.args.join(" ")}</div>
-          ))}
-        </pre>
+        <Box sx={{ fontFamily: "monospace" }}>
+          {logs.map(
+            (log) =>
+              (index === null || log.frameIndex <= index) && (
+                <div key={log.id}>
+                  {timestamps && start !== null && (
+                    <Box
+                      component="span"
+                      sx={{ color: "text.secondary", mr: 1 }}
+                    >
+                      +{(log.timestamp - start).toFixed(2)} {LL.MS()}
+                    </Box>
+                  )}
+                  {log.args.join(" ")}
+                </div>
+              ),
+          )}
+        </Box>
       </Box>
     </Typography>
   );

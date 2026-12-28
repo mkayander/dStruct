@@ -168,6 +168,45 @@ const createWrapper =
   );
 
 describe("useNodesRuntimeUpdates", () => {
+  it("restores programmatic node labels when stepping backward", () => {
+    const store = createStoreWithCallstack(
+      {
+        frames: {
+          ids: ["label"],
+          entities: {
+            label: {
+              id: "label",
+              timestamp: 1,
+              name: "setInfo",
+              treeName: "head",
+              nodeId: "root",
+              structureType: "treeNode",
+              argType: ArgumentType.BINARY_TREE,
+              args: { info: { depth: 4 } },
+              prevArgs: { info: { depth: 2 } },
+            },
+          },
+        },
+      },
+      { treeNode: seedCrossTreeForPlayback("head", "child") },
+    );
+    renderHook(() => useNodesRuntimeUpdates(100), {
+      wrapper: createWrapper(store),
+    });
+    act(() => {
+      store.dispatch(callstackSlice.actions.setFrameIndex(0));
+    });
+    expect(store.getState().treeNode.head?.nodes.entities.root?.info).toEqual({
+      depth: 4,
+    });
+    act(() => {
+      store.dispatch(callstackSlice.actions.setFrameIndex(-1));
+    });
+    expect(store.getState().treeNode.head?.nodes.entities.root?.info).toEqual({
+      depth: 2,
+    });
+  });
+
   it("reverting setRightChild after cross-tree attach restores subtree to the child bucket", () => {
     const parentTree = "parentRuntime";
     const childTree = "childRuntime";

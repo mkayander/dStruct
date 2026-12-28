@@ -1,6 +1,7 @@
 import { alpha, Box, useTheme } from "@mui/material";
 import React, { useMemo } from "react";
 
+import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import { arrayDataItemSelectors } from "#/entities/dataStructures/array/model/arraySlice";
 import { type ArrayStructureViewProps } from "#/entities/dataStructures/array/ui/ArrayStructureView";
 import { StructureDisplayLabel } from "#/entities/dataStructures/array/ui/StructureDisplayLabel";
@@ -20,10 +21,16 @@ export const MapStructureView: React.FC<MapStructureViewProps> = ({
   );
 
   const { displayLabel } = data;
+  const isObject = data.argType === ArgumentType.OBJECT;
 
   return (
     <Box sx={{ width: "fit-content", ...sx }}>
       {displayLabel ? <StructureDisplayLabel label={displayLabel} /> : null}
+      {isObject && (
+        <Box component="code" sx={{ color: "primary.light" }}>
+          {"{"}
+        </Box>
+      )}
       <Box
         component="table"
         sx={{
@@ -32,6 +39,12 @@ export const MapStructureView: React.FC<MapStructureViewProps> = ({
           borderSpacing: 0,
           border: `1px solid ${alpha(theme.palette.primary.light, 0.3)}`,
           borderRadius: "4px",
+          ...(isObject && {
+            ml: 2,
+            fontFamily: "monospace",
+            border: "none",
+            "& tr": { height: 30 },
+          }),
           "&:hover": {
             border: `1px solid ${alpha(theme.palette.primary.light, 0.8)}`,
           },
@@ -65,10 +78,11 @@ export const MapStructureView: React.FC<MapStructureViewProps> = ({
             <MapItem
               key={item.id}
               item={item}
+              isObject={isObject}
               colorMap={data.colorMap ?? parentColorMap}
             />
           ))}
-          {items.length === 0 && (
+          {!isObject && items.length === 0 && (
             <tr>
               <Box
                 component="td"
@@ -81,6 +95,11 @@ export const MapStructureView: React.FC<MapStructureViewProps> = ({
           )}
         </tbody>
       </Box>
+      {isObject && (
+        <Box component="code" sx={{ color: "primary.light" }}>
+          {"}"}
+        </Box>
+      )}
     </Box>
   );
 };

@@ -126,6 +126,7 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
 }) => {
   const dispatch = useAppDispatch();
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
+  const { LL } = useI18nContext();
   const hasGraphArguments = useAppSelector(hasGraphArgumentsSelector);
   const theme = useTheme();
   const { saveGraphNodePositions, clearGraphNodePositions } =
@@ -161,19 +162,25 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
             }}
           >
             <Button
-              title={`${isEditingNodes ? "Save" : "Edit"} graph node positions`}
+              title={
+                isEditingNodes
+                  ? LL.GRAPH_POSITION_SAVE()
+                  : LL.GRAPH_POSITION_EDIT()
+              }
               color={isEditingNodes ? "success" : "info"}
               onClick={handleEditButtonClick}
             >
-              {isEditingNodes ? "Save" : "Edit"}
+              {isEditingNodes
+                ? LL.GRAPH_POSITION_SAVE()
+                : LL.GRAPH_POSITION_EDIT()}
             </Button>
             {isEditingNodes && (
               <Button
-                title="Your changes will be lost"
+                title={LL.GRAPH_RECALCULATE()}
                 color="warning"
                 onClick={clearGraphNodePositions}
               >
-                Recalculate
+                {LL.GRAPH_RECALCULATE()}
               </Button>
             )}
           </Stack>
@@ -323,6 +330,7 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
         </TabListWrapper>
         <StyledTabPanel
           value="structure"
+          keepMounted
           sx={{
             position: "relative",
             height: "100%",

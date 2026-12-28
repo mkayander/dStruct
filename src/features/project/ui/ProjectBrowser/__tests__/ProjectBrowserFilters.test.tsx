@@ -5,7 +5,9 @@ import { Provider as ReduxProvider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { I18nContext } from "#/context";
+import { createTranslationFunctions } from "#/i18n/createTranslationFunctions";
 import en from "#/i18n/en/index";
+import type { Translation } from "#/i18n/i18n-types";
 import { makeStore } from "#/store/makeStore";
 import { theme } from "#/themes";
 
@@ -18,9 +20,13 @@ import {
   resetAllMocks,
 } from "./testUtils";
 
+const session = vi.hoisted(() => ({ signedIn: false }));
 // Mock next-auth
 vi.mock("next-auth/react", () => ({
-  useSession: vi.fn(() => ({ data: null, status: "unauthenticated" })),
+  useSession: () =>
+    session.signedIn
+      ? { data: { user: { id: "owner" } }, status: "authenticated" }
+      : { data: null, status: "unauthenticated" },
 }));
 
 // Setup mocks at top level (vi.mock() must be hoisted)
@@ -41,20 +47,10 @@ vi.mock("next/router", () => ({
   })),
 }));
 
-// Create mock i18n context value
-const createMockI18n = () => {
-  const LL = {} as Record<string, () => string>;
-  // Add all translation functions
-  Object.keys(en).forEach((key: string) => {
-    // @ts-expect-error - key is a string
-    LL[key] = () => en[key];
-  });
-
-  return {
-    locale: "en" as const,
-    LL: LL as any,
-  };
-};
+const createMockI18n = () => ({
+  locale: "en" as const,
+  LL: createTranslationFunctions("en", en as Translation),
+});
 
 const renderWithProviders = (ui: React.ReactElement) => {
   const store = makeStore();
@@ -76,6 +72,51 @@ describe("ProjectBrowserFilters", () => {
 
   beforeEach(() => {
     resetAllMocks();
+    session.signedIn = false;
+  });
+
+  it("does not offer an owner filter to signed-out visitors, even on a shared URL", () => {
+    mockUseSearchParam.mockImplementation((param) => [
+      param === "mine" ? "true" : "",
+      vi.fn(),
+    ]);
+    renderWithProviders(
+      <ProjectBrowserFilters
+        anchorEl={mockAnchorEl}
+        open
+        onClose={mockOnClose}
+      />,
+    );
+    expect(
+      screen.queryByRole("checkbox", { name: /my projects/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Clear all filters")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["", "true"],
+    ["true", ""],
+  ])("toggles the signed-in owner filter from '%s'", async (current, next) => {
+    session.signedIn = true;
+    const setMine = vi.fn();
+    mockUseSearchParam.mockImplementation((param) =>
+      param === "mine" ? [current, setMine] : ["", vi.fn()],
+    );
+    const user = userEvent.setup();
+    renderWithProviders(
+      <ProjectBrowserFilters
+        anchorEl={mockAnchorEl}
+        open
+        onClose={mockOnClose}
+      />,
+    );
+    const checkbox = screen.getByRole("checkbox", {
+      name: "Show only my projects",
+    });
+    expect(checkbox).toBeEnabled();
+    expect(checkbox).toHaveProperty("checked", Boolean(current));
+    await user.click(checkbox);
+    expect(setMine).toHaveBeenCalledWith(next);
   });
 
   it("should render filters panel when open", () => {
@@ -244,12 +285,16 @@ describe("ProjectBrowserFilters", () => {
       </ReduxProvider>,
     );
 
+    window.history.replaceState(
+      null,
+      "",
+      "/?view=browse&difficulties=EASY,MEDIUM&new=true",
+    );
     const clearButton = screen.getByText("Clear all filters");
     await user.click(clearButton);
 
-    // Verify setters were called to clear URL params
-    expect(mockSetDifficultiesParam).toHaveBeenCalledWith("");
-    expect(mockSetNewParam).toHaveBeenCalledWith("");
+    expect(window.location.search).toBe("?view=browse");
+    window.history.replaceState(null, "", "/");
   });
 
   it("should call onClose when close button is clicked", async () => {

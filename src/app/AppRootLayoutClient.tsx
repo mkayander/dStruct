@@ -23,7 +23,7 @@ type AppRootLayoutClientProps = {
 };
 
 /**
- * App Router provider shell (locale i18n + device hint stay outside SessionGate).
+ * App Router provider shell inside the session boundary.
  */
 export const AppRootLayoutClient: React.FC<AppRootLayoutClientProps> = ({
   children,
