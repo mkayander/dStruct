@@ -302,7 +302,7 @@ function bars(tr, op, fraction) {
     }
   }
 }
-function tree(tr, op, fraction) {
+function tree(tr, op, fraction, next) {
   const list = op.a;
   const layer = (i) => Math.floor(Math.log2(1 + i));
   function loc(i) {
@@ -360,16 +360,18 @@ function tree(tr, op, fraction) {
       duration = layer(i);
     let activeN = active === i && !op.done,
       child = !op.visit && Math.floor((i - 1) / 2) === active && !op.done;
-    let color = activeN
-      ? orange
-      : child
-        ? amber
-        : op.done
-          ? blend(tint[i], aqua, 0.73)
-          : tint[i];
-    let value =
-      1.11 - duration * 0.098 + (stretch - 1) * 0.21 + (activeN ? 0.12 : 0);
-    let values = activeN ? 0.66 : child ? 0.31 : 0.04;
+    const weight =
+      op.visit && next && !reduced
+        ? mix(
+            Number(activeN),
+            Number(next.i === i && !next.done),
+            ease(clamp((fraction - 0.1) / 0.8)),
+          )
+        : Number(activeN);
+    const base = child ? amber : op.done ? blend(tint[i], aqua, 0.73) : tint[i];
+    const color = blend(base, orange, weight);
+    let value = 1.11 - duration * 0.098 + (stretch - 1) * 0.21 + 0.12 * weight;
+    let values = mix(child ? 0.31 : 0.04, 0.66, weight);
     art.balls.put(
       point.x,
       point.y,
@@ -419,7 +421,7 @@ function tree(tr, op, fraction) {
     }
   }
 }
-function grid(tr, op, fraction) {
+function grid(tr, op, fraction, next) {
   let { n: size, walls, dist, start, goal, max, path } = tr.aux;
   let loc = (i) =>
     vector(
@@ -472,6 +474,11 @@ function grid(tr, op, fraction) {
         flash = 0.05;
       }
     }
+    if (!reduced && radius === next?.depth && radius > op.depth) {
+      const incoming = ease(clamp((fraction - 0.25) / 0.75));
+      color = blend(color, cool, incoming);
+      flash = 1.09 * incoming;
+    }
     if (prog.includes(i)) {
       color = i === head ? pearl : amber;
       height += i === head ? 0.21 * Math.sin(fraction * PI) : 0.085;
@@ -514,6 +521,13 @@ function grid(tr, op, fraction) {
       target = loc(prog[i - 1]);
     values.y = target.y = 0.36;
     art.line(values, target, pearl, 0.95);
+  }
+  if (!reduced && count != null && next?.pathAt > count) {
+    const from = loc(head);
+    const tip = from.clone().lerp(loc(path[max - next.pathAt]), ease(fraction));
+    from.y = tip.y = 0.36;
+    art.line(from, tip, pearl, 0.95);
+    dot(tip, 0.78, pearl, 1);
   }
   for (let i of [start, goal]) {
     let point = loc(i),
@@ -596,10 +610,10 @@ export function paint(renderer, tr, lookup, view) {
     center,
     z,
     az,
-    el,
+    Math.max(0.06, Math.min(1.43, el)),
     width / scale,
-    view.panel / (2 * width),
-    (view.top - view.bottom) / (2 * height),
+    view.panel / (2 * width) + (view.panX ?? 0),
+    (view.top - view.bottom) / (2 * height) + (view.panY ?? 0),
     now,
     item.done ? fraction : 0,
   );
@@ -607,6 +621,7 @@ export function paint(renderer, tr, lookup, view) {
     tr,
     item,
     reduced && !item.done ? (fraction < 0.5 ? 0.03 : 0.985) : fraction,
+    tr.steps?.[lookup.idx + 1],
   );
   art.render();
   art = light = undefined;
