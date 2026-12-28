@@ -14,7 +14,13 @@ type Mark = {
 export type Snapshot = {
   kind: "tree" | "list" | "graph" | "array" | "matrix";
   marks: Mark[];
-  edges: { from: string; to: string; label?: string }[];
+  edges: {
+    from: string;
+    to: string;
+    label?: string;
+    highlighted?: boolean;
+    directed?: boolean;
+  }[];
   width: number;
   height: number;
 };
