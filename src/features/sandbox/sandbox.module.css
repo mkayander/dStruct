@@ -118,3 +118,17 @@
     min-height: 300px;
   }
 }
+
+.mapping select {
+  display: block;
+  min-height: 44px;
+  background: var(--night);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px;
+  max-width: 160px;
+}
+.mapping {
+  margin-top: 12px;
+}

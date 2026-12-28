@@ -6,7 +6,7 @@ export type RecordValue = {
   $id: number;
   more: boolean;
 };
-function container(value: unknown): value is RecordValue {
+export function container(value: unknown): value is RecordValue {
   return (
     !!value &&
     typeof value === "object" &&
@@ -57,9 +57,23 @@ export function inspect(text: string) {
     container(root) && ["object", "dict"].includes(root.kind)
       ? Object.entries(root.fields)
       : [["return", root] as const];
+  // Only resolve IDs within this observation. Do not copy or follow cyclic references.
+  const byId = new Map<number, RecordValue>();
+  function collect(value: unknown, depth: number) {
+    if (depth > 6 || !container(value) || byId.has(value.$id)) return;
+    byId.set(value.$id, value);
+    for (const child of Object.values(value.fields)) collect(child, depth + 1);
+  }
+  collect(root, 0);
   return variables.map(([name, value]) => ({
     name,
-    value,
+    value:
+      value &&
+      typeof value === "object" &&
+      "$ref" in value &&
+      typeof value.$ref === "number"
+        ? (byId.get(value.$ref) ?? value)
+        : value,
     text: display(value),
   }));
 }
