@@ -1,0 +1,112 @@
+.dialog {
+  color: var(--ink);
+  background: var(--night);
+  width: min(980px, 96vw);
+  max-height: 94dvh;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  color-scheme: dark;
+  overscroll-behavior: contain;
+}
+.dialog::backdrop {
+  background: #010719df;
+}
+.body {
+  text-align: start;
+  padding: clamp(14px, 3vw, 30px);
+}
+.dialog .body h2 {
+  margin: 0 auto 0 0;
+  font: 600 1.65rem var(--display);
+}
+.dialog .body p,
+.dialog .body output {
+  font: 500 0.9rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  margin: 10px 0;
+  padding: 0;
+  text-align: start;
+}
+.dialog .body strong,
+.dialog .body output {
+  color: var(--active);
+}
+.dialog .body [role="alert"] {
+  color: var(--warm);
+}
+.row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr);
+  gap: 20px;
+}
+.stage {
+  position: relative;
+  min-height: clamp(230px, 36vh, 340px);
+  background: radial-gradient(ellipse, #192843, #080f20);
+  border-radius: 16px;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.stage > div {
+  inset: 0;
+}
+.dialog form {
+  border: 1px solid var(--border);
+  background: var(--panel);
+  padding: 16px;
+  border-radius: 16px;
+  align-self: start;
+}
+.dialog input,
+.dialog textarea {
+  font: 1rem/1.4 var(--mono);
+  color: var(--ink);
+  accent-color: var(--active);
+}
+.dialog textarea,
+.dialog input:not([type]) {
+  display: block;
+  background: var(--night);
+  border: 1px solid var(--border);
+  padding: 8px;
+  width: 100%;
+  margin-bottom: 8px;
+  border-radius: 8px;
+  min-height: 44px;
+}
+.dialog textarea:focus-visible {
+  outline: 2px solid var(--warm);
+}
+.dialog input:not([type]) {
+  max-width: 90px;
+}
+.dialog input[type="range"] {
+  width: 100%;
+  min-height: 44px;
+}
+@media (max-width: 750px) {
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 500px) {
+  .stage {
+    min-height: 210px;
+  }
+  .body > .row:first-child {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--night);
+    padding-block: 6px;
+  }
+}
