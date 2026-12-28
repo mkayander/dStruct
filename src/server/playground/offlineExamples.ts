@@ -1,6 +1,44 @@
+import { isDeepStrictEqual } from "node:util";
 import { z } from "zod";
 
 import { ProjectCategory } from "#/server/db/generated/enums";
+
+import { authoredExercises } from "./authoredExercises";
+
+const identifier = z.string().regex(/^[a-z][A-Za-z0-9_]*$/);
+const numericRow = z.array(z.number()).min(1).max(64);
+const inputSchemas = {
+  number: z.number(),
+  binaryTree: z.array(z.number().nullable()).max(127),
+  linkedList: numericRow,
+  array: z.array(z.union([z.number(), z.string()])).max(64),
+  matrix: z.array(numericRow).min(1).max(64),
+  graph: z.array(z.tuple([z.number(), z.number()])).max(64),
+};
+
+const argumentSchema = z
+  .strictObject({
+    name: identifier,
+    input: z.string().max(4096),
+    type: z.enum([
+      "binaryTree",
+      "linkedList",
+      "array",
+      "string",
+      "matrix",
+      "graph",
+      "number",
+    ]),
+    order: z.number().int().nonnegative(),
+  })
+  .refine(({ type, input }) => {
+    if (type === "string") return true;
+    try {
+      return inputSchemas[type].safeParse(JSON.parse(input)).success;
+    } catch {
+      return false;
+    }
+  });
 
 const exampleSchema = z
   .object({
@@ -10,15 +48,17 @@ const exampleSchema = z
     category: z.enum(ProjectCategory),
     isPublic: z.literal(true),
     offlinePublication: z.literal(true),
-    args: z.record(
-      z.string(),
-      z.object({
-        name: z.string(),
-        input: z.string(),
-        type: z.enum(["binaryTree", "array", "number"]),
-        order: z.number().int().nonnegative(),
-      }),
-    ),
+    args: z.record(identifier, argumentSchema).refine((args) => {
+      const entries = Object.entries(args).sort(
+        ([, left], [, right]) => left.order - right.order,
+      );
+      return (
+        entries.length > 0 &&
+        entries.every(
+          ([name, arg], index) => arg.name === name && arg.order === index,
+        )
+      );
+    }),
     code: z.string().min(1),
     pythonCode: z.string().min(1),
   })
@@ -26,7 +66,7 @@ const exampleSchema = z
 
 const snapshotSchema = z
   .object({
-    version: z.literal(1),
+    version: z.union([z.literal(1), z.literal(2)]),
     published: z.iso.datetime(),
     examples: z.array(exampleSchema).min(1),
   })
@@ -36,12 +76,16 @@ const snapshotSchema = z
 export function readOfflineExamples(source: unknown) {
   const snapshot = snapshotSchema.safeParse(source);
   if (!snapshot.success) return [];
-  const { published, examples } = snapshot.data;
+  const { published, examples, version } = snapshot.data;
+  // Approval belongs to these exact first-party fixtures. Flags on a different
+  // record, even one with the same slug, cannot authorize offline publication.
+  const approved = version === 1 ? originalEdition : extendedEdition;
+  if (!isDeepStrictEqual(snapshot.data, approved)) return [];
   if (new Set(examples.map(({ slug }) => slug)).size !== examples.length)
     return [];
   return examples.map(
     ({ slug, title, description, category, args, code, pythonCode }) => {
-      const id = `offline:v1:${slug}`;
+      const id = `offline:v${version}:${slug}`;
       const dates = { createdAt: published, updatedAt: published };
       const child = { ...dates, projectId: id, order: 0, description: null };
       const project = {
@@ -88,7 +132,7 @@ export function readOfflineExamples(source: unknown) {
   );
 }
 
-export const offlineExamples = readOfflineExamples({
+const originalEdition = {
   version: 1,
   published: "2026-12-28T00:00:00.000Z",
   examples: [
@@ -150,4 +194,15 @@ export const offlineExamples = readOfflineExamples({
     return []`,
     },
   ],
-});
+};
+
+const extendedEdition = {
+  version: 2,
+  published: "2026-12-28T00:00:00.000Z",
+  examples: authoredExercises.map(({ example }) => example),
+};
+
+export const offlineExamples = [
+  ...readOfflineExamples(originalEdition),
+  ...readOfflineExamples(extendedEdition),
+];

@@ -22,10 +22,20 @@ test("outage only offers bundled exercises, including through the problem list a
   const list = await request.get("/api/trpc/project.allBrief");
   expect(list.ok()).toBe(true);
   const rows = (await list.json()).result.data.json;
-  expect(rows.map((project: { id: string }) => project.id)).toEqual([
+  expect(rows).toHaveLength(50);
+  const ids = rows.map((project: { id: string }) => project.id);
+  expect(new Set(ids).size).toBe(50);
+  expect(ids.slice(0, 2)).toEqual([
     "offline:v1:invert-binary-tree",
     "offline:v1:two-sum",
   ]);
+  expect(ids).toContain("offline:v2:house-robber");
+  for (const row of rows) {
+    expect(row.id).toMatch(/^offline:v[12]:/);
+    expect(row.author).toBeNull();
+    expect(row).not.toHaveProperty("userId");
+    expect(row).not.toHaveProperty("code");
+  }
   const sitemap = await request.get("/sitemap.xml");
   expect(await sitemap.text()).not.toContain("/playground/");
   for (const path of [
@@ -60,6 +70,23 @@ test("outage only offers bundled exercises, including through the problem list a
       .locator("pre:visible")
       .filter({ hasText: /\[\s*1,\s*2\s*\]/ })
       .first(),
+  ).toBeVisible({ timeout: 15000 });
+  await page.goto("/de/playground/house-robber");
+  await expect(page).toHaveURL(
+    /\/de\/playground\/house-robber\/case-1\/solution-1/,
+  );
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(
+    page.locator(".monaco-editor .view-lines:visible").first(),
+  ).toContainText("amounts");
+  await page.goto("/playground/house-robber/case-1/solution-1");
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(
+    page.locator(".monaco-editor .view-lines:visible").first(),
+  ).toContainText("amounts");
+  await page.getByRole("button", { name: /^Run$/i }).click();
+  await expect(
+    page.locator("pre:visible").filter({ hasText: /^21$/ }).first(),
   ).toBeVisible({ timeout: 15000 });
   expect(errors).toEqual([]);
 });
