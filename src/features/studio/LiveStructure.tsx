@@ -10,7 +10,7 @@ import styles from "./live.module.css";
 import { arraySnapshot, nodeSnapshot, type Snapshot } from "./liveSnapshot";
 import type { liveStage } from "./scene/live";
 
-function Surface({
+export function Surface({
   snapshot,
   nodeId,
   fail,
