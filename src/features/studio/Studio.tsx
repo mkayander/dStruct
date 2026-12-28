@@ -63,6 +63,7 @@ export function StudioHero({
       </div>
       <div className={styles.actions}>
         <Link
+          data-testid="cta-to-playground"
           prefetch={false}
           href={studioHref(locale, scene, step)}
           className={ui.primary}
@@ -112,7 +113,7 @@ export function Player({
   // Keep the stage outside the React tree. Discard imports that finish after navigation.
   useEffect(() => {
     const host = mount.current;
-    if (!host) return;
+    if (!host || typeof IntersectionObserver === "undefined") return;
     let cancelled = false;
     const observer = new IntersectionObserver((entries) => {
       if (!entries.some((entry) => entry.isIntersecting)) return;
