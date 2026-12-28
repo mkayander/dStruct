@@ -5,7 +5,7 @@ import {
   callstackSelectors,
   callstackSlice,
 } from "#/features/callstack/model/callstackSlice";
-import { useI18nContext } from "#/shared/hooks";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 import { lessonLine } from "./lesson";
