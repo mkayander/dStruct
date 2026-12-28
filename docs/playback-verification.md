@@ -5,6 +5,7 @@
 | Build setting | Effect |
 | --- | --- |
 | No override | Interactive Home. Sound starts off. Optional journey events stay off. |
+| `DSTRUCT_LEGACY_SHELL=1` | Rebuild with the legacy application providers around the Studio Home. |
 | `DSTRUCT_LEGACY_HOME=1` | Restore the previous Home on rebuild. |
 | `NEXT_PUBLIC_DSTRUCT_RENDERER=canvas` | Use Canvas in both interactive viewers. |
 | `NEXT_PUBLIC_DSTRUCT_RENDERER=poster` | Keep Home still and use the standard live viewer. Scene links and code remain available. |
@@ -36,6 +37,14 @@ One cold local production navigation per viewport in a fresh Chromium page with 
 
 The first sample added 18,226 bytes and the phone-sized sample had a slower LCP. Continue measuring application providers, delayed renderer transfer and real phone performance. Record the deployment SHA, device, network, graphics mode and consent state. Compare at least five cold and warm runs per configuration. Report device frame intervals, input latency, layout shift, context loss and memory over three minutes separately from field data. The automated test attaches measurements to the Playwright report and checks structural budgets. Never report synthetic input delay as field INP.
 
+## Home provider boundary
+
+Keep one document root. The root still reads the proxy request header to set language and direction. In the production build Next reports dynamic rendering for `/` and localized Home paths. The hero, scene links and FAQ arrive in the server HTML, even with JavaScript disabled. This change does not convert the site to static export.
+
+The Home page loads the locale dictionary, the shared consent owner, an SSR header, links and the interactive studio. A native dialog requests account state on demand. New locale navigation also updates the persistent document language and direction. App and marketing route groups still own session hydration, request device hints, the Emotion cache, theme, Redux, notifications and application data providers. Daily, Playground, Privacy, Projects and Profile keep their existing consumers. Home does not fetch the session before menu intent. Consent persistence failures are announced in the banner.
+
+Use the default Turbopack build for the two rollback switches. The build alias keeps the legacy provider graph out of the default entry. In the same local setup the first provider split with a server dynamic import transferred 984,098 JS bytes. The separate default entry plus #289 transferred 312,914 bytes at both viewports after the stage loaded, about 74% less than the earlier playable Home sample. Single desktop and mobile LCP observations were 2,672 and 840 ms. The timing samples vary under build load. Keep the smaller payload and continue field verification before claiming a rendering improvement. Test the menu, keyboard return, no-JavaScript HTML, locale change, Privacy return and context restoration with `e2e/home-shell.spec.ts` and `e2e/home-webgl-nav.spec.ts`.
+
 ## Reading consented event counts
 
 When enabled, the document can emit each stage once. The clock begins with an eligible consented entry. Withdrawal clears memory. No visit identifier is stored. WebDriver sessions, unsupported pages, denied consent and automatic playback are excluded. The fields describe a broad entry route, viewport, edition source, language, outcome and elapsed whole seconds capped at 121. Never add a user identifier, full URL, problem name, query, source, input, result or error string.
@@ -43,3 +52,5 @@ When enabled, the document can emit each stage once. The clock begins with an el
 For one fixed deployment window, group aggregate event counts by entry route. Divide the count of `playback_activated` by `playback_entry`. A successful result panel and deliberate live step or seek must occur in the same run within 120 seconds. Entries that never reach the editor remain in the denominator. `playback_demo` measures intentional interaction with a recording separately. Compare `playback_edit` with `playback_rerun` for the edit loop. For Daily use `playback_open_exact` over `playback_daily_exact` and `playback_open_related` over `playback_daily_related`, retaining `playback_daily_none` for coverage.
 
 The measure is per consented document. A reload starts over and an app navigation that replaces the document can break attribution. An eligible visit after a previous visit is indistinguishable from a first visit. This cannot measure unique first-time users or seven-day returns. No real visitor baseline has been inferred from local tests.
+
+Set `DSTRUCT_CHECK_HOME_BUDGET=1` on a production build test against `127.0.0.1` to enforce the 450,000-byte cold Home JavaScript ceiling. Exclude both legacy variant builds from this check.
