@@ -165,6 +165,7 @@ export type CallstackState = {
   isReady: boolean;
   isPlaying: boolean;
   result: string | number | null;
+  expected?: string;
   runtime: number | null;
   startTimestamp: number | null;
   error: Error | null;
@@ -214,7 +215,12 @@ export const callstackSlice = createSlice({
     },
     removeAll: (state) => {
       state.isReady = false;
+      state.frameIndex = -1;
+      state.isPlaying = false;
+      state.benchmarkResults = undefined;
+      state.resetVersion += 1;
       state.result = null;
+      state.expected = undefined;
       state.runtime = null;
       state.startTimestamp = null;
       state.error = null;
@@ -264,6 +270,7 @@ export const callstackSlice = createSlice({
       state.isReady = isReady;
       state.frameIndex = -1;
       state.result = result;
+      state.expected = action.payload.expected;
       state.runtime = runtime;
       state.benchmarkResults = benchmarkResults;
       state.startTimestamp = startTimestamp;
