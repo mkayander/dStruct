@@ -1,5 +1,7 @@
 # Obsidian Home Rollout TODO
 
+> Historical rollout. See [Studio UI](Studio-UI.md) and [#219](https://github.com/mkayander/dStruct/issues/219) for current Home behavior and release criteria.
+
 ## Phase 1. Theme Foundation
 
 - [x] Update `src/themes.ts` with Obsidian palette, typography, surface tokens, and component overrides.

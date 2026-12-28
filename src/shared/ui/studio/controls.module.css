@@ -1,16 +1,16 @@
 .theme {
-  --night: #070c18;
-  --panel: #10192a;
-  --border: #28354c;
-  --quiet: #b1bed3;
-  --ink: #f4f8ff;
-  --active: #5bf4d1;
-  --warm: #ffba76;
-  --display: var(--font-app-display), sans-serif;
-  --mono: ui-monospace, SFMono-Regular, Consolas, monospace;
+  --night: var(--ds-surface);
+  --panel: var(--ds-panel);
+  --border: var(--ds-outline);
+  --quiet: var(--ds-secondary);
+  --ink: var(--ds-text);
+  --active: var(--ds-action);
+  --warm: var(--ds-focus);
+  --display: var(--ds-font-display);
+  --mono: var(--ds-font-mono);
   color: var(--ink);
   background: var(--night);
-  font-family: var(--font-app-sans), sans-serif;
+  font-family: var(--ds-font-body);
   line-height: 1.55;
 }
 .theme :is(a, button, summary, input, select):focus-visible {
@@ -26,9 +26,9 @@
   color: var(--ink);
   border: 1px solid var(--border);
   background: var(--panel);
-  border-radius: 12px;
-  min-height: 44px;
-  min-width: 44px;
+  border-radius: var(--ds-radius-control);
+  min-height: var(--ds-touch);
+  min-width: var(--ds-touch);
   padding: 0 12px;
   font:
     600 0.875rem/1.2 var(--font-app-sans),
@@ -49,7 +49,7 @@
 .primary,
 .control[data-primary="true"] {
   background: var(--active);
-  color: #061e20;
+  color: var(--ds-on-action);
   border-color: transparent;
 }
 .primary {
@@ -67,4 +67,21 @@
   letter-spacing: 0.13em;
   color: var(--active);
   text-transform: uppercase;
+}
+
+.theme :is(output, input[type="range"]) {
+  font-variant-numeric: tabular-nums;
+}
+@media (forced-colors: active) {
+  .theme :is(button, a, summary, input, select, textarea):focus-visible {
+    outline-color: Highlight;
+  }
+  .control:is([aria-pressed="true"], [aria-expanded="true"]) {
+    outline: 2px solid Highlight;
+    outline-offset: -4px;
+  }
+  .control:disabled {
+    opacity: 1;
+    color: GrayText;
+  }
 }
