@@ -1,3 +1,5 @@
+"use client";
+
 import { Box } from "@mui/material";
 import type { SxProps, Theme } from "@mui/material/styles";
 import React, { useRef } from "react";

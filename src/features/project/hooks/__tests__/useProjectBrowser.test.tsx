@@ -12,6 +12,10 @@ import {
 } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
 
+vi.mock("next-auth/react", () => ({
+  useSession: () => ({ data: null, status: "unauthenticated" }),
+}));
+
 // Setup mocks at top level (vi.mock() must be hoisted)
 vi.mock("#/shared/hooks", async (importOriginal) => {
   // eslint-disable-next-line @typescript-eslint/consistent-type-imports

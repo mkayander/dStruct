@@ -1,3 +1,4 @@
+import { useSession } from "next-auth/react";
 import React, {
   createContext,
   type ReactNode,
@@ -118,8 +119,14 @@ export const serializeBoolean = (value: boolean): string => {
 };
 
 /**
- * Constants for sort validation and defaults.
+ * Browser filters belong to the client and should not re-fetch the current page.
  */
+const BROWSER_FILTER_OPTIONS = {
+  defaultValue: "",
+  shallow: true,
+  validate: (value: unknown): value is string => typeof value === "string",
+};
+
 const VALID_SORT_BY = ["title", "difficulty", "date", "category"] as const;
 type ValidSortBy = (typeof VALID_SORT_BY)[number];
 type ValidSortOrder = "asc" | "desc";
@@ -201,11 +208,11 @@ export const serializeSort = (
  * All state is synchronized with URL query parameters for shareable URLs.
  */
 type ProjectBrowserContextValue = {
-  /** Opens the project browser drawer by setting URL param `browser=true` */
+  /** Opens the project browser drawer by setting URL param `view=browse` */
   openBrowser: () => void;
-  /** Closes the project browser drawer by clearing URL param `browser` */
+  /** Closes the project browser drawer by clearing URL param `view` */
   closeBrowser: () => void;
-  /** Whether the browser drawer is currently open (read from URL param `browser`) */
+  /** Whether the browser drawer is currently open (read from URL param `view`) */
   isOpen: boolean;
 
   /** Current search query string (read from URL param `search`) */
@@ -222,6 +229,11 @@ type ProjectBrowserContextValue = {
   selectedDifficulties: ProjectDifficulty[];
   /** Updates the difficulties URL parameter */
   setSelectedDifficulties: (difficulties: ProjectDifficulty[]) => void;
+
+  /** The session determines the owner, never the URL. */
+  showOnlyMine: boolean;
+  setShowOnlyMine: (show: boolean) => void;
+  viewerId: string | undefined;
 
   /** Whether to show only new projects (read from URL param `new`) */
   showOnlyNew: boolean;
@@ -289,10 +301,11 @@ type ProjectBrowserProviderProps = {
  * All state changes update the URL, enabling shareable filtered project lists.
  *
  * URL Parameters:
- * - `browser` - Controls drawer open/close (boolean: "true" or empty)
+ * - `view=browse` - Opens the drawer on desktop and browse view on mobile
  * - `search` - Search query string
  * - `categories` - Comma-separated category values (e.g., "ARRAY,HEAP")
  * - `difficulties` - Comma-separated difficulty values (e.g., "EASY,MEDIUM")
+ * - `mine` - Only this viewer's projects when signed in
  * - `new` - Show only new projects flag (boolean: "true" or empty)
  * - `sort` - Combined sort value (e.g., "titleAsc", "difficultyDesc")
  *
@@ -314,12 +327,29 @@ export const ProjectBrowserProvider: React.FC<ProjectBrowserProviderProps> = ({
   const isOpen = !isMobile && view === "browse";
 
   // Filters
-  const [searchParam, setSearchParam] = useSearchParam("search");
-  const [categoriesParam, setCategoriesParam] = useSearchParam("categories");
-  const [difficultiesParam, setDifficultiesParam] =
-    useSearchParam("difficulties");
-  const [newParam, setNewParam] = useSearchParam("new");
-  const [sortParam, setSortParam] = useSearchParam("sort");
+  const [searchParam, setSearchParam] = useSearchParam(
+    "search",
+    BROWSER_FILTER_OPTIONS,
+  );
+  const [categoriesParam, setCategoriesParam] = useSearchParam(
+    "categories",
+    BROWSER_FILTER_OPTIONS,
+  );
+  const [difficultiesParam, setDifficultiesParam] = useSearchParam(
+    "difficulties",
+    BROWSER_FILTER_OPTIONS,
+  );
+  const viewerId = useSession().data?.user.id;
+  const [mineParam, setMineParam] = useSearchParam(
+    "mine",
+    BROWSER_FILTER_OPTIONS,
+  );
+  const showOnlyMine = Boolean(viewerId) && parseBoolean(mineParam);
+  const [newParam, setNewParam] = useSearchParam("new", BROWSER_FILTER_OPTIONS);
+  const [sortParam, setSortParam] = useSearchParam(
+    "sort",
+    BROWSER_FILTER_OPTIONS,
+  );
 
   const setOpened = useCallback(
     (newState: boolean) => {
@@ -373,6 +403,11 @@ export const ProjectBrowserProvider: React.FC<ProjectBrowserProviderProps> = ({
     [setDifficultiesParam],
   );
 
+  const setShowOnlyMine = useCallback(
+    (show: boolean) => setMineParam(serializeBoolean(show)),
+    [setMineParam],
+  );
+
   const setShowOnlyNew = useCallback(
     (show: boolean) => {
       setNewParam(serializeBoolean(show));
@@ -395,19 +430,21 @@ export const ProjectBrowserProvider: React.FC<ProjectBrowserProviderProps> = ({
     [setSortParam],
   );
 
+  // One history entry avoids racing several pushes based on the same stale URL.
   const resetFilters = useCallback(() => {
-    setSearchParam("");
-    setCategoriesParam("");
-    setDifficultiesParam("");
-    setNewParam("");
-    setSortParam("");
-  }, [
-    setSearchParam,
-    setCategoriesParam,
-    setDifficultiesParam,
-    setNewParam,
-    setSortParam,
-  ]);
+    const url = new URL(window.location.href);
+    for (const key of [
+      "search",
+      "categories",
+      "difficulties",
+      "new",
+      "mine",
+      "sort",
+    ]) {
+      url.searchParams.delete(key);
+    }
+    window.history.pushState(null, "", url);
+  }, []);
 
   const value = useMemo<ProjectBrowserContextValue>(
     () => ({
@@ -420,6 +457,9 @@ export const ProjectBrowserProvider: React.FC<ProjectBrowserProviderProps> = ({
       setSelectedCategories,
       selectedDifficulties,
       setSelectedDifficulties,
+      viewerId,
+      showOnlyMine,
+      setShowOnlyMine,
       showOnlyNew,
       setShowOnlyNew,
       sortBy,
@@ -432,6 +472,9 @@ export const ProjectBrowserProvider: React.FC<ProjectBrowserProviderProps> = ({
       searchParam,
       selectedCategories,
       selectedDifficulties,
+      viewerId,
+      showOnlyMine,
+      setShowOnlyMine,
       showOnlyNew,
       sortBy,
       sortOrder,

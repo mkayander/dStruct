@@ -60,8 +60,13 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
 }) => {
   const dispatch = useAppDispatch();
   const isMobile = useMobileLayout();
-  const { searchQuery, selectedCategories, selectedDifficulties, showOnlyNew } =
-    useProjectBrowserContext();
+  const {
+    searchQuery,
+    selectedCategories,
+    selectedDifficulties,
+    showOnlyNew,
+    showOnlyMine,
+  } = useProjectBrowserContext();
   const currentPage = useAppSelector(selectCurrentPage);
   const hasMoreData = useAppSelector(selectHasMore);
 
@@ -183,7 +188,8 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
       searchQuery.trim().length > 0 ||
       selectedCategories.length > 0 ||
       selectedDifficulties.length > 0 ||
-      showOnlyNew;
+      showOnlyNew ||
+      showOnlyMine;
     return (
       <ProjectBrowserEmpty searchQuery={searchQuery} hasFilters={hasFilters} />
     );

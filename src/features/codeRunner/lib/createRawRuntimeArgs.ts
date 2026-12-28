@@ -23,6 +23,7 @@ export const createRawRuntimeArgs = (args: ArgumentObject[]) =>
       case ArgumentType.MATRIX:
       case ArgumentType.LINKED_LIST:
       case ArgumentType.BINARY_TREE:
+      case ArgumentType.OBJECT:
       case ArgumentType.GRAPH:
         return JSON.parse(arg.input);
     }

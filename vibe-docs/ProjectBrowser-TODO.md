@@ -111,7 +111,7 @@
 - [x] MUI `Popover` opens from filter button
 - [x] Difficulty toggle buttons (Easy/Medium/Hard) with color coding
 - [x] "Show only new" checkbox
-- [x] "Show only mine" checkbox (placeholder, disabled)
+- [x] "Show only mine" checkbox for signed-in viewers via `mine=true`
 - [x] "Clear all filters" button
 - [x] Connected to Redux state
 - [x] Visual indicator on filter button when active

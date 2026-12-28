@@ -6,6 +6,11 @@ import type { PlaygroundInitialData } from "#/server/playground/getPlaygroundIni
  */
 export function serializePlaygroundInitialData(
   initialData: PlaygroundInitialData,
-): PlaygroundInitialData {
-  return JSON.parse(JSON.stringify(initialData)) as PlaygroundInitialData;
+) {
+  return {
+    initialData: JSON.parse(
+      JSON.stringify(initialData),
+    ) as PlaygroundInitialData,
+    fetchedAt: Date.now(),
+  };
 }

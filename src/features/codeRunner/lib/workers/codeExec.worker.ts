@@ -107,16 +107,16 @@ self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
   switch (data.type) {
     case "run": {
       const { code, caseArgs, arrayStore, treeStore } = data;
-      const args = createCaseRuntimeArgs(
-        callstack,
-        treeStore,
-        arrayStore,
-        caseArgs,
-      );
-      const { code: codeToRun } = instrumentUserJsForLineTracking(code);
-      const prefixedCode = `${globalDefinitionsPrefix}\n${codeToRun}`;
       const startTimestamp = performance.now();
       try {
+        const { code: codeToRun } = instrumentUserJsForLineTracking(code);
+        const prefixedCode = `${globalDefinitionsPrefix}\n${codeToRun}`;
+        const args = createCaseRuntimeArgs(
+          callstack,
+          treeStore,
+          arrayStore,
+          caseArgs,
+        );
         const getInputFunction = new Function(prefixedCode);
         const runFunction = getInputFunction();
         callstack.clear();

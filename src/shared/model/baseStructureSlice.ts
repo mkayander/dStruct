@@ -184,6 +184,7 @@ export const getBaseStructureReducers = <N extends StructureNode>(
             id: node.id,
             changes: {
               color: null,
+              info: undefined,
               animation: null,
               animationCount: 0,
               isHighlighted: false,

@@ -12,9 +12,20 @@ describe("buildPublicSitemap", () => {
       `${SITE_ORIGIN}/daily`,
       `${SITE_ORIGIN}/playground`,
       `${SITE_ORIGIN}/privacy`,
+      `${SITE_ORIGIN}/projects`,
     ]);
     expect(entries[0]?.priority).toBe(1);
     expect(entries[1]?.changeFrequency).toBe("daily");
+  });
+
+  it("keeps unchanged pages stable and filters duplicate and malformed paths", () => {
+    const item = { slug: "demo", updatedAt: "2026-01-15T12:00:00.000Z" };
+    expect(
+      buildPublicSitemap([item, item, { ...item, slug: "../private" }]),
+    ).toEqual(buildPublicSitemap([item]));
+    expect(
+      buildPublicSitemap([]).every((entry) => entry.lastModified === undefined),
+    ).toBe(true);
   });
 
   it("maps public playground projects to playground URLs", () => {

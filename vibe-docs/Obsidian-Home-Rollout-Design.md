@@ -18,14 +18,20 @@ It explicitly does not attempt a full product-wide restyle in one pass.
 
 - Stitch desktop landing: `projects/15702891587373846228/screens/2eaaf8d5102c4234889ea7f3243fafe6`
 - Stitch mobile landing: `projects/15702891587373846228/screens/9e898179bac54d6092777b4bb26d7533`
-- Manual design-system export: `C:\Users\maxim\Downloads\DESIGN.md`
 
-## Current State
+## Implementation audit
 
-- `src/themes.ts` still uses a generic dark palette with bright default primary and secondary colors.
-- `src/features/appBar/ui/MainAppBar.tsx` relies on primary-tinted glass and a visible bottom border.
-- `src/pages/index.tsx` still uses a gradient + clipped hero with the 3D logo as the main focal element.
-- The landing sections and FAQ already exist, but they follow the older visual language.
+The original Stitch screen IDs above are the design references. Their live preview required an authenticated Stitch session during this pass. This audit compares the implementation against the written design below and rendered local desktop and mobile layouts. Pixel-level parity with those screens remains unverified.
+
+| Area | Existing implementation | Changes in this pass |
+| --- | --- | --- |
+| Theme | Obsidian colors, Space Grotesk display, Inter body, 4px base radius and MUI overrides already existed. | Share plain palette constants with Server Components in `src/shared/lib/obsidianTokens.ts`. Preserve the existing theme provider. |
+| App shell | Header stayed transparent until scroll. Drawer already used blur. | Tint the header and drawer with Obsidian colors, keep the scrolled divider subtle and increase drawer opacity for legibility. |
+| Hero | App Router already used a coded execution preview and decorative WebGL logo. | Server-render localized copy and links. Keep the 3D animation and playback hooks in client islands, scale the background gradients to the hero and retain the FAQ anchor. |
+| Features and examples | The first feature title doubled as the section title. Long headings appeared inside pills. The trie URL was absent from the sample data. | Use a capabilities heading and wrapping feature titles. Use 4px corners without accidental sx radius multiplication. Link to the public Replace Words trie example and the screenshot gallery. |
+| FAQ | The background was hard-coded and all questions required an accordion runtime for interaction. | Native details disclosures inherit tonal surfaces, support keyboard use and expand independently. The first opens by default. Keep the fixed header clear of the anchor. |
+
+The server passes rendered children into the existing animation wrappers. `LandingLink` is the client reference used in MUI link slots. Metadata, home, gallery, privacy and daily use the same cached locale dictionary as the layout. The daily heading is available while its LeetCode request streams separately.
 
 ## Target State
 
@@ -56,7 +62,7 @@ It explicitly does not attempt a full product-wide restyle in one pass.
 flowchart TD
   Theme[ObsidianTheme]
   Shell[AppShell]
-  Home[IndexPage]
+  Home[MarketingHomePage]
   Hero[HomeLandingHero]
   Preview[HeroPreview]
   Sections[HomeLandingSections]
@@ -104,7 +110,7 @@ Tasks:
 
 Files:
 
-- `src/pages/index.tsx`
+- `src/app/locale-app/pages/marketingHomePage.tsx`
 - new landing hero components under `src/features/homePage/ui/landing/`
 - `src/shared/ui/molecules/LogoModelView.tsx`
 

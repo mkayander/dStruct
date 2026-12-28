@@ -1,17 +1,10 @@
 import ExpandMore from "@mui/icons-material/ExpandMore";
-import {
-  Accordion,
-  AccordionDetails,
-  AccordionSummary,
-  alpha,
-  Box,
-  Container,
-  Typography,
-} from "@mui/material";
-import React from "react";
+import { Box, Container, Typography } from "@mui/material";
+import { alpha } from "@mui/material/styles";
 
 import { LandingReveal } from "#/features/homePage/ui/landing/LandingReveal";
 import type { TranslationFunctions } from "#/i18n/i18n-types";
+import { obsidianTokens } from "#/shared/lib/obsidianTokens";
 
 export type HomeLandingFaqProps = {
   LL: TranslationFunctions;
@@ -42,7 +35,8 @@ export const HomeLandingFaq: React.FC<HomeLandingFaqProps> = ({ LL }) => {
       aria-labelledby="landing-faq-heading"
       sx={{
         py: { xs: 6, md: 8 },
-        bgcolor: alpha("#181c1f", 0.72),
+        scrollMarginTop: "72px",
+        bgcolor: alpha(obsidianTokens.surfaceLow, 0.72),
       }}
     >
       <Container maxWidth="lg" sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
@@ -62,39 +56,48 @@ export const HomeLandingFaq: React.FC<HomeLandingFaqProps> = ({ LL }) => {
             sx={{ mb: 1.25 }}
             staggerMs={Math.min(index * 42, 520)}
           >
-            <Accordion
-              disableGutters
-              elevation={0}
-              defaultExpanded={index === 0}
+            <Box
+              component="details"
+              open={index === 0}
               sx={{
-                bgcolor: (theme) => alpha(theme.appDesign.surface, 0.88),
-                border: (theme) =>
-                  `1px solid ${alpha(theme.appDesign.outline, index === 0 ? 0.2 : 0.12)}`,
-                borderRadius: "8px !important",
-                "&:before": { display: "none" },
-                overflow: "hidden",
+                bgcolor: obsidianTokens.surface,
+                borderRadius: 1,
+                "&[open]": { bgcolor: obsidianTokens.surfaceHigh },
+                "&[open] svg": { transform: "rotate(180deg)" },
               }}
             >
-              <AccordionSummary
-                expandIcon={<ExpandMore />}
+              <Box
+                component="summary"
                 sx={{
+                  display: "flex",
+                  gap: 2,
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  px: { xs: 2, md: 3 },
+                  py: 2,
                   fontWeight: 600,
-                  "& .MuiAccordionSummary-content": { my: 1.25 },
+                  cursor: "pointer",
+                  "&::-webkit-details-marker": { display: "none" },
+                  "&:focus-visible": {
+                    outline: `2px solid ${obsidianTokens.accentSoft}`,
+                  },
                 }}
               >
                 {item.q}
-              </AccordionSummary>
-              <AccordionDetails
+                <ExpandMore color="secondary" />
+              </Box>
+              <Typography
                 sx={{
-                  pt: 0,
-                  pb: 2,
+                  px: { xs: 2, md: 3 },
+                  pb: 2.5,
+                  maxWidth: "78ch",
                   color: "text.secondary",
-                  lineHeight: 1.65,
+                  lineHeight: 1.75,
                 }}
               >
                 {item.a}
-              </AccordionDetails>
-            </Accordion>
+              </Typography>
+            </Box>
           </LandingReveal>
         ))}
       </Container>

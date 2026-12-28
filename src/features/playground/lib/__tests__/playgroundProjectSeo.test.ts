@@ -1,34 +1,45 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const mockFindUnique = vi.fn();
+const mockFindMany = vi.fn();
+vi.mock("next/cache", () => ({ cacheTag: vi.fn(), cacheLife: vi.fn() }));
 
 vi.mock("#/server/db/client", () => ({
   db: {
     playgroundProject: {
-      findUnique: mockFindUnique,
+      findMany: mockFindMany,
     },
   },
 }));
 
-describe("queryPublicProjectSeoFields", () => {
+describe("loadPublicProjectSeoFields", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockFindUnique.mockResolvedValue({
-      title: "Two Sum",
-      description: "Find two numbers",
-    });
+    mockFindMany.mockResolvedValue([
+      {
+        slug: "two-sum",
+        isPublic: true,
+        title: "Two Sum",
+        description: "Find two numbers",
+      },
+      { slug: "private", isPublic: false, title: "Private" },
+    ]);
   });
 
   it("queries only public projects by slug", async () => {
-    const { queryPublicProjectSeoFields } =
-      await import("#/features/playground/lib/queryPublicProjectSeoFields");
-    const result = await queryPublicProjectSeoFields("two-sum");
+    const { loadPublicProjectSeoFields } =
+      await import("#/features/playground/lib/loadPublicProjectSeoFields");
+    const result = await loadPublicProjectSeoFields("two-sum");
 
-    expect(mockFindUnique).toHaveBeenCalledWith({
-      where: { slug: "two-sum", isPublic: true },
-      select: { title: true, description: true },
+    expect(mockFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { isPublic: true },
+      }),
+    );
+    expect(result).toEqual({
+      title: "Two Sum",
+      description: "Find two numbers",
     });
-    expect(result?.title).toBe("Two Sum");
+    expect(await loadPublicProjectSeoFields("private")).toBeNull();
   });
 });
 

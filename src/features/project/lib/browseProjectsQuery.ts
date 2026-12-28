@@ -12,6 +12,7 @@ export type BrowseProjectsFilterParams = {
   selectedCategories: ProjectCategory[];
   selectedDifficulties: ProjectDifficulty[];
   showOnlyNew: boolean;
+  showOnlyMine?: boolean;
   sortBy: BrowseProjectsSortBy;
   sortOrder: BrowseProjectsSortOrder;
 };
@@ -28,10 +29,7 @@ const toApiSortBy = (
 /**
  * Builds the query parameters for browseProjects API call.
  */
-export const getBrowseProjectsQueryParams = (
-  params: BrowseProjectsQueryParams,
-) => ({
-  page: params.page,
+const getBrowseProjectsFilters = (params: BrowseProjectsFilterParams) => ({
   pageSize: params.pageSize,
   search: params.searchQuery.trim() || undefined,
   categories:
@@ -43,9 +41,16 @@ export const getBrowseProjectsQueryParams = (
       ? params.selectedDifficulties
       : undefined,
   showOnlyNew: params.showOnlyNew || undefined,
-  showOnlyMine: false,
+  showOnlyMine: Boolean(params.showOnlyMine),
   sortBy: toApiSortBy(params.sortBy),
   sortOrder: params.sortOrder,
+});
+
+export const getBrowseProjectsQueryParams = (
+  params: BrowseProjectsQueryParams,
+) => ({
+  ...getBrowseProjectsFilters(params),
+  page: params.page,
 });
 
 /**
@@ -54,20 +59,4 @@ export const getBrowseProjectsQueryParams = (
  */
 export const getBrowseProjectsQueryKey = (
   params: BrowseProjectsFilterParams,
-): string =>
-  JSON.stringify({
-    pageSize: params.pageSize,
-    search: params.searchQuery.trim() || undefined,
-    categories:
-      params.selectedCategories.length > 0
-        ? params.selectedCategories
-        : undefined,
-    difficulties:
-      params.selectedDifficulties.length > 0
-        ? params.selectedDifficulties
-        : undefined,
-    showOnlyNew: params.showOnlyNew || undefined,
-    showOnlyMine: false,
-    sortBy: toApiSortBy(params.sortBy),
-    sortOrder: params.sortOrder,
-  });
+): string => JSON.stringify(getBrowseProjectsFilters(params));

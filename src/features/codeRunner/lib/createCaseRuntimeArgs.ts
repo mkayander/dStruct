@@ -3,6 +3,7 @@ import type { ArgumentObject } from "#/entities/argument/model/types";
 import { createRuntimeArray } from "#/entities/dataStructures/array/lib";
 import type { ArrayDataState } from "#/entities/dataStructures/array/model/arraySlice";
 import { createRuntimeGraph } from "#/entities/dataStructures/graph/lib";
+import { createRuntimeObject } from "#/entities/dataStructures/map/model/objectStructure";
 import { createRuntimeMatrix } from "#/entities/dataStructures/matrix/lib";
 import { createRuntimeTree } from "#/entities/dataStructures/node/lib";
 import type { TreeDataState } from "#/entities/dataStructures/node/model/nodeSlice";
@@ -40,6 +41,14 @@ export const createCaseRuntimeArgs = (
 
       case ArgumentType.MATRIX:
         return createRuntimeMatrix(arrayStore, arg, callstack);
+
+      case ArgumentType.OBJECT:
+        return createRuntimeObject(
+          arg.input,
+          arg.name,
+          arrayStore[arg.name]?.nodes,
+          callstack,
+        );
 
       case ArgumentType.GRAPH:
         return createRuntimeGraph(treeStore[arg.name], arg, callstack);

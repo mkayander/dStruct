@@ -26,7 +26,7 @@ export const ProjectBrowserContent: React.FC<ProjectBrowserContentProps> = ({
   searchInputRef: searchInputRefProp,
 }) => {
   const { searchQuery, setSearchQuery } = useProjectBrowserContext();
-  const { allBrief, browseProjects } = useBrowseProjects();
+  const { allBrief, browseProjects, isCurrentFilter } = useBrowseProjects();
   const accumulatedProjects = useAppSelector(selectAccumulatedProjects);
   const { projectSlug = "" } = usePlaygroundSlugs();
   const internalSearchRef = useRef<HTMLInputElement | null>(null);
@@ -42,8 +42,8 @@ export const ProjectBrowserContent: React.FC<ProjectBrowserContentProps> = ({
       />
       <Box sx={{ flex: 1, overflow: "hidden" }}>
         <ProjectBrowserList
-          projects={accumulatedProjects}
-          isLoading={browseProjects.isLoading}
+          projects={isCurrentFilter ? accumulatedProjects : undefined}
+          isLoading={!isCurrentFilter || browseProjects.isLoading}
           selectedProjectSlug={projectSlug}
           onSelectProject={onSelectProject}
         />

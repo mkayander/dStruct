@@ -1,3 +1,5 @@
+"use client";
+
 import { Box } from "@mui/material";
 import React, { useRef } from "react";
 import { type OrbitControls as ThreeOrbitControls } from "three-stdlib";

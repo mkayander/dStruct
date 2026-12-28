@@ -9,6 +9,7 @@ import {
 
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import type { ArgumentTreeType } from "#/entities/argument/model/types";
+import { getEdgeId } from "#/entities/dataStructures/node/lib/getEdgeId";
 import { type NodeDragState } from "#/features/treeViewer/model/editorSlice";
 import {
   type BaseStructureItem,
@@ -40,13 +41,7 @@ export type EdgeData = {
   label?: string;
 };
 
-export const getEdgeId = (sourceId: string, targetId: string) => {
-  if (sourceId > targetId) {
-    [sourceId, targetId] = [targetId, sourceId];
-  }
-
-  return `${sourceId}-${targetId}`;
-};
+export { getEdgeId };
 
 export type TreeData = BaseStructureItem<TreeNodeData> & {
   type: ArgumentTreeType;
@@ -444,13 +439,14 @@ export const treeNodeSlice = createSlice({
             startY,
             startClientX,
             startClientY,
+            scale = 1,
             clientX,
             clientY,
           },
         } = action;
 
-        const deltaX = clientX - startClientX;
-        const deltaY = clientY - startClientY;
+        const deltaX = (clientX - startClientX) / scale;
+        const deltaY = (clientY - startClientY) / scale;
 
         treeNodeDataAdapter.updateOne(treeState.nodes, {
           id: nodeId,

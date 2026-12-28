@@ -1,6 +1,4 @@
-import { createInnerTRPCContext } from "#/server/api/context";
-import { createCaller } from "#/server/api/root";
-import { getRequestSession } from "#/server/auth/getRequestSession";
+import type { createCaller } from "#/server/api/root";
 import type { RouterOutputs } from "#/shared/api";
 import { appendPlaygroundMobileViewQuery } from "#/shared/lib/appendPlaygroundMobileViewQuery";
 import {
@@ -14,19 +12,13 @@ import {
 } from "#/shared/lib/playgroundRoute";
 import type { SsrDeviceType } from "#/themes";
 
-import { loadProjectBySlug } from "./getPlaygroundInitialData";
+import {
+  getPlaygroundCaller,
+  loadProjectBySlug,
+} from "./getPlaygroundInitialData";
 import { loadCachedPublicProjectsBrief } from "./loadCachedPublicProjectsBrief";
 
 type ProjectBySlug = RouterOutputs["project"]["getBySlug"];
-
-async function createPlaygroundCaller() {
-  const session = await getRequestSession();
-  return createCaller(
-    await createInnerTRPCContext({
-      session,
-    }),
-  );
-}
 
 async function resolveProjectSlug(
   caller: ReturnType<typeof createCaller>,
@@ -106,7 +98,7 @@ export async function resolveCanonicalPlaygroundRedirect({
 
   const restoredPath = getRestorablePlaygroundPath(lastPathCookie, basePath);
 
-  const caller = await createPlaygroundCaller();
+  const caller = await getPlaygroundCaller();
   const project = await resolveProjectSlug(
     caller,
     slug,

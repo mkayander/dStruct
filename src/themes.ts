@@ -8,31 +8,9 @@ import {
   appFontStackDisplay,
   appFontStackSans,
 } from "#/shared/fonts/fontVariables";
+import { obsidianTokens } from "#/shared/lib/obsidianTokens";
 
 export type SsrDeviceType = "mobile" | "desktop";
-
-const obsidianTokens = {
-  /** App shell canvas (body / CssBaseline); landing sections can use `background` for lifted tones. */
-  canvas: "#121212",
-  background: "#101417",
-  surfaceLow: "#181c1f",
-  surface: "#1c2023",
-  surfaceHigh: "#262a2d",
-  surfaceHighest: "#2f3438",
-  surfaceLowest: "#0b0f11",
-  outline: "#444749",
-  accent: "#026be0",
-  accentSoft: "#adc7ff",
-  accentLight: "#88aef7",
-  accentDark: "#4d8fff",
-  accentGlow: "#d9e7ff",
-  textPrimary: "#f5f7fa",
-  textSecondary: "#a6b0ba",
-  textMuted: "#88929b",
-  success: "#63d2a1",
-  warning: "#e0b267",
-  error: "#ee7d77",
-} as const;
 
 const getViewportWidth = (deviceType: SsrDeviceType) =>
   deviceType === "mobile" ? 375 : 1280;

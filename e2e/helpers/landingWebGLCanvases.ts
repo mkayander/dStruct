@@ -13,7 +13,10 @@ export async function readLandingWebGLCanvasStates(
   return page.evaluate(() => {
     const states: WebGLCanvasState[] = [];
 
-    for (const canvas of document.querySelectorAll("canvas")) {
+    // getContext() on an uninitialized canvas would create a new context before R3F runs.
+    for (const canvas of document.querySelectorAll(
+      "canvas[data-webgl-ready]",
+    )) {
       if (!(canvas instanceof HTMLCanvasElement)) {
         continue;
       }
@@ -79,7 +82,9 @@ export async function forceLoseActiveLandingWebGLContexts(
 ): Promise<number> {
   return page.evaluate((minDimension) => {
     let lost = 0;
-    for (const canvas of document.querySelectorAll("canvas")) {
+    for (const canvas of document.querySelectorAll(
+      "canvas[data-webgl-ready]",
+    )) {
       if (!(canvas instanceof HTMLCanvasElement)) {
         continue;
       }

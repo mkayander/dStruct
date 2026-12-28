@@ -16,7 +16,6 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { useSession } from "next-auth/react";
 import React from "react";
 
 import { getDifficultyColor } from "#/entities/difficulty/lib/getDifficultyColor";
@@ -39,8 +38,10 @@ export const ProjectBrowserFilters: React.FC<ProjectBrowserFiltersProps> = ({
 }) => {
   const { LL } = useI18nContext();
   const theme = useTheme();
-  const session = useSession();
   const {
+    viewerId,
+    showOnlyMine,
+    setShowOnlyMine,
     selectedDifficulties,
     showOnlyNew,
     setSelectedDifficulties,
@@ -63,7 +64,8 @@ export const ProjectBrowserFilters: React.FC<ProjectBrowserFiltersProps> = ({
     resetFilters();
   };
 
-  const hasActiveFilters = selectedDifficulties.length > 0 || showOnlyNew;
+  const hasActiveFilters =
+    selectedDifficulties.length > 0 || showOnlyNew || showOnlyMine;
 
   return (
     <Popover
@@ -179,28 +181,19 @@ export const ProjectBrowserFilters: React.FC<ProjectBrowserFiltersProps> = ({
           />
         </Box>
 
-        {session.data && (
+        {viewerId && (
           <Box>
             <FormControlLabel
               control={
                 <Checkbox
-                  checked={false}
-                  disabled
+                  checked={showOnlyMine}
+                  onChange={(_, checked) => setShowOnlyMine(checked)}
                   icon={<CheckBoxOutlineBlank />}
                   checkedIcon={<CheckBox />}
                 />
               }
               label={LL.SHOW_ONLY_MINE()}
             />
-            <Typography
-              variant="caption"
-              sx={{
-                color: "text.secondary",
-                ml: 4,
-              }}
-            >
-              Coming soon
-            </Typography>
           </Box>
         )}
 
