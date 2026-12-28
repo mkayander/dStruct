@@ -1,12 +1,21 @@
-import type { ReactNode } from "react";
-
 import { MarketingLayoutClient } from "#/features/marketing/ui/MarketingLayoutClient";
 
-/** Shared marketing shell (home, privacy) — instant navigations keep scroll + app bar. */
-export default function LangMarketingLayout({
+import { LocaleAppLayout } from "#/app/locale-app/LocaleAppLayout";
+
+/** Locale shell — cached i18n + SSR device hint; session resolved in layout (P10). */
+export const instant = false;
+
+export default async function LangLayout({
   children,
+  params,
 }: {
-  children: ReactNode;
+  children: React.ReactNode;
+  params: Promise<{ lang: string }>;
 }) {
-  return <MarketingLayoutClient>{children}</MarketingLayoutClient>;
+  const { lang } = await params;
+  return (
+    <LocaleAppLayout localeParam={lang}>
+      <MarketingLayoutClient>{children}</MarketingLayoutClient>
+    </LocaleAppLayout>
+  );
 }

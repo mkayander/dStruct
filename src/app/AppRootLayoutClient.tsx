@@ -4,6 +4,7 @@ import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import React, { type ReactNode } from "react";
 import "symbol-observable";
 
+import { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/ui/CookieConsentBannerWithDismissEffect";
 import { CookieConsentRoot } from "#/features/cookieConsent/ui/CookieConsentRoot";
 import { type I18nProps } from "#/i18n/getI18nProps";
 import type { Locales } from "#/i18n/i18n-types";
@@ -34,7 +35,9 @@ export const AppRootLayoutClient: React.FC<AppRootLayoutClientProps> = ({
       <RuntimeDeviceHintProvider initialSsrDeviceType={ssrDeviceType}>
         <AppShellProviders ssrDeviceType={ssrDeviceType}>
           <I18nProvider locale={locale} i18n={i18n}>
-            <CookieConsentRoot>{children}</CookieConsentRoot>
+            <CookieConsentRoot Banner={CookieConsentBannerWithDismissEffect}>
+              {children}
+            </CookieConsentRoot>
           </I18nProvider>
         </AppShellProviders>
       </RuntimeDeviceHintProvider>
