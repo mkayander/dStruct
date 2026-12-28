@@ -1,3 +1,10 @@
+## [1.400.1](https://github.com/mkayander/dStruct/compare/v1.400.0...v1.400.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* restore Studio colors and test playback, consent and isolated execution ([e3cedb9](https://github.com/mkayander/dStruct/commit/e3cedb9930cbc670b98d451b8db98fbd9ebd0357))
+
 # [1.400.0](https://github.com/mkayander/dStruct/compare/v1.399.0...v1.400.0) (2026-12-28)
 
 
