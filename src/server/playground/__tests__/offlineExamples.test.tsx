@@ -275,6 +275,12 @@ for exercise in json.load(sys.stdin):
           arrayStore: structuredClone(state.arrayStructure),
           treeStore: structuredClone(state.treeNode),
         }).catch((error: Error) => ({ output: error.message }));
+        if ("callstack" in response) {
+          expect(
+            () => structuredClone(response.callstack),
+            example.slug,
+          ).not.toThrow();
+        }
         if (example.slug.startsWith("practice-v1-")) {
           const checked = reviewedExpectation(
             example.slug,
