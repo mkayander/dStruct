@@ -106,6 +106,35 @@ beforeEach(() => {
 });
 
 describe("anonymous reads", () => {
+  it("strips enumerable Prisma symbols from cached parents, authors and nested children", async () => {
+    const inspect = Symbol.for("nodejs.util.inspect.custom");
+    const metadata = { [inspect]: () => "Prisma result" };
+    const author = { id: "owner", name: "Author", bucketImage: null };
+    const args = { values: { name: "values", input: "[4,3]", ...metadata } };
+    mocks.list.mockResolvedValue([
+      { ...published, author: { ...author, ...metadata }, ...metadata },
+    ]);
+    mocks.detail.mockResolvedValue({
+      cases: [{ ...child, args, ...metadata }],
+      solutions: [{ ...solution, ...metadata }],
+    });
+
+    const result = await loadPublicProblem({ slug: published.slug });
+    expect(result?.project.author).toStrictEqual(author);
+    expect(result?.project.createdAt).toEqual(published.createdAt);
+    expect(result?.cases[0]?.args).toStrictEqual({
+      values: { name: "values", input: "[4,3]" },
+    });
+    for (const row of [
+      result?.project,
+      result?.project.author,
+      result?.cases[0],
+      result?.solutions[0],
+    ]) {
+      expect(Object.getOwnPropertySymbols(row)).toEqual([]);
+    }
+  });
+
   it("only exposes the published parent and its linked cases and solutions", async () => {
     const api = caller();
     expect((await api.allBrief()).map((project) => project.id)).toEqual([
