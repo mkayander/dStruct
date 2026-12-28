@@ -1,3 +1,10 @@
+# [1.393.0](https://github.com/mkayander/dStruct/compare/v1.392.3...v1.393.0) (2026-12-28)
+
+
+### Features
+
+* keep the playground usable during outages and improve visualization and browsing ([#217](https://github.com/mkayander/dStruct/issues/217)) ([c586e6b](https://github.com/mkayander/dStruct/commit/c586e6bf053d42b52d9a9c5f398ddbcf4f3380b1))
+
 ## [1.392.3](https://github.com/mkayander/dStruct/compare/v1.392.2...v1.392.3) (2026-12-21)
 
 
