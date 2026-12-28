@@ -34,6 +34,10 @@ export interface ExecWorkerInterface {
       code: string;
       input: unknown[];
       count: number;
+      structures?: Pick<
+        ExecWorkerInterface["run"]["request"],
+        "caseArgs" | "treeStore" | "arrayStore"
+      >;
     };
     response: {
       type: "benchmark";
@@ -154,13 +158,23 @@ self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
         globalThis.recordReads = false;
 
         const getInputFunction = new Function(prefixedCode);
-        const runFunction = getInputFunction();
+        const { structures } = data;
         const timeData: number[] = [];
         let output: unknown;
 
         for (let i = 0; i < count; i++) {
+          // Prepare fresh input and closure outside the measured interval.
+          const args = structures
+            ? createCaseRuntimeArgs(
+                noOpCallstack,
+                structures.treeStore,
+                structures.arrayStore,
+                structures.caseArgs,
+              )
+            : structuredClone(input);
+          const runFunction = getInputFunction();
           const start = performance.now();
-          output = runFunction(...input);
+          output = runFunction(...args);
           timeData.push(performance.now() - start);
           const current = i + 1;
           self.postMessage({
@@ -170,7 +184,7 @@ self.addEventListener("message", (event: MessageEvent<WorkerRequest>) => {
           });
         }
 
-        const totalTime = performance.now() - startTimestamp;
+        const totalTime = timeData.reduce((sum, duration) => sum + duration, 0);
         const averageTime = totalTime / count;
         const sortedTimeData = timeData.toSorted((left, right) => left - right);
         const medianTime = sortedTimeData[Math.floor(count / 2)];

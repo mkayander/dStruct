@@ -157,33 +157,34 @@ export class BinaryTreeNode<
   }
 
   public toString(): string {
-    const result = [];
-    const queue: Queue<BinaryTreeNode<T> | null> = new Queue();
+    const result: (T | null | string)[] = [];
+    const queue = new Queue<BinaryTreeNode<T> | null>();
+    const seen = new Map<BinaryTreeNode<T>, number>();
     queue.enqueue(this);
-    const circularRefs = new Map();
-
     const recordReads = globalThis.recordReads;
     globalThis.recordReads = false;
-    while (!queue.isEmpty()) {
-      const node = queue.dequeue();
-
-      result.push(node?.val ?? "null");
-
-      if (node) {
-        if (circularRefs.has(node)) {
-          result.push(`Circular Ref to ${circularRefs.get(node)}`);
+    try {
+      while (!queue.isEmpty()) {
+        const node = queue.dequeue();
+        if (!node) {
+          result.push(null);
           continue;
         }
-        circularRefs.set(node.left, node.val);
+        const previous = seen.get(node);
+        if (previous !== undefined) {
+          result.push(`Ref to #${previous}`);
+          continue;
+        }
+        seen.set(node, result.length);
+        result.push(node.val);
         queue.enqueue(node.left);
         queue.enqueue(node.right);
       }
+      while (result.at(-1) === null) result.pop();
+      return `Binary Tree [${result.map((value) => value ?? "null").join(",")}]`;
+    } finally {
+      globalThis.recordReads = recordReads;
     }
-    globalThis.recordReads = recordReads;
-
-    while (result.at(-1) === "null") result.pop();
-
-    return `Binary Tree [${String(result)}]`;
   }
 }
 

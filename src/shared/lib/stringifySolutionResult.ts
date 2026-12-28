@@ -40,7 +40,13 @@ export const safeStringify = (val: unknown): string => {
             let current = value as LinkedListNode<any> | null;
             const output = [];
 
+            const seen = new Set<LinkedListNode<any>>();
             while (current) {
+              if (seen.has(current)) {
+                output.push("[cycle]");
+                break;
+              }
+              seen.add(current);
               output.push(current._val);
               current = current._next;
             }
@@ -69,9 +75,11 @@ export const safeStringify = (val: unknown): string => {
 };
 
 export const stringifySolutionResult = (result?: unknown) => {
+  const previous = globalThis.recordReads;
   globalThis.recordReads = false;
-  const string = safeStringify(result);
-  globalThis.recordReads = true;
-
-  return string;
+  try {
+    return safeStringify(result);
+  } finally {
+    globalThis.recordReads = previous;
+  }
 };

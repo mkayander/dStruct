@@ -129,7 +129,9 @@ export const SidePanel: React.FC<SidePanelProps> = ({ isOpen, setIsOpen }) => {
             ) : null}
             <NavItem title="GitHub" href={GITHUB_URL} />
             <NavItem title={LL.FEEDBACK()} href={`${GITHUB_URL}/issues`} />
-            <NavItem title={LL.LOGOUT()} onClick={() => signOut()} />
+            {session.status === "authenticated" && (
+              <NavItem title={LL.LOGOUT()} onClick={() => signOut()} />
+            )}
           </List>
 
           <Divider />

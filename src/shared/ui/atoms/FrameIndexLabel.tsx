@@ -4,5 +4,5 @@ import { useAppSelector } from "#/store/hooks";
 export const FrameIndexLabel = () => {
   const frameIndex = useAppSelector(selectCallstackFrameIndex);
 
-  return <span className="text-xs min-w-[3ch]">{frameIndex}</span>;
+  return frameIndex < 0 ? null : <span>{frameIndex + 1}</span>;
 };

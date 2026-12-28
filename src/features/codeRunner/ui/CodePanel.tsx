@@ -123,7 +123,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   const skipFormatCancelRef = useRef(false);
   const saveTimeoutControllerRef = useRef(createLatestOnlyTimeoutController());
 
-  const { projectSlug = "", solutionSlug = "" } = usePlaygroundSlugs();
+  const {
+    projectSlug = "",
+    caseSlug = "",
+    solutionSlug = "",
+  } = usePlaygroundSlugs();
   const serverInitialData = usePlaygroundInitialData();
   const isEditable = useAppSelector(selectIsEditable);
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
@@ -173,7 +177,24 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   const { isProcessing, runCode, runBenchmark } = useCodeExecution(
     codeInput,
     language || "javascript",
+    projectSlug,
   );
+
+  const executionKey = JSON.stringify([
+    projectSlug,
+    caseSlug,
+    solutionSlug,
+    language,
+    runMode,
+  ]);
+  const previousExecutionKey = useRef(executionKey);
+  // Invalidate outstanding worker replies even if the new route has identical arguments.
+  useEffect(() => {
+    if (previousExecutionKey.current !== executionKey) {
+      previousExecutionKey.current = executionKey;
+      dispatch(callstackSlice.actions.removeAll());
+    }
+  }, [executionKey, dispatch]);
 
   // Reset to run mode when switching to Python (benchmark is JS-only)
   useEffect(() => {

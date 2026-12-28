@@ -47,6 +47,12 @@ describe("codeExec.worker", () => {
 
     expect(response.type).toBe("benchmark");
     expect(response.averageTime).toBeLessThan(1);
+    expect(response.averageTime).toBe(
+      response.results.reduce(
+        (sum: number, duration: number) => sum + duration,
+        0,
+      ) / response.results.length,
+    );
     expect(response.medianTime).toBeLessThan(1);
     expect(response.p75Time).toBeLessThan(1);
     expect(response.p90Time).toBeLessThan(1);
@@ -72,6 +78,16 @@ describe("codeExec.worker", () => {
     } catch (error: unknown) {
       expect(error).toBeTruthy();
     }
+  });
+
+  it("isolates nested mutable arguments and local state across benchmark iterations", async () => {
+    const response = await requestWorkerAction(worker, "benchmark", {
+      type: "benchmark",
+      code: "let count = 0; return rows => [++count, rows[0].reverse()];",
+      input: [[[1, 2]]],
+      count: 4,
+    });
+    expect(response.output).toBe("[1, [2, 1]]");
   });
 
   // afterAll(() => {
