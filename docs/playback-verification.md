@@ -36,6 +36,12 @@ The dedicated Playwright config starts and stops both servers. Keep ports 3113 a
 
 The browser fixtures use synthetic inputs and static assets. They provide regression coverage only. Keep the separate hosted checks, independent held-out cases and physical-device validation in the [runner release plan](../scripts/runner/README.md).
 
+## Vercel preview checks
+
+GitHub receives a separate deployment status for each Vercel project. The browser workflow accepts successful public app previews from Vercel, including the project-specific `Preview – dstruct` label. It checks out the deployed SHA. Keep the app hostname suffix in sync if the team is renamed. The static runner has a separate release process.
+
+This workflow uses anonymous requests. It fails on HTTP 401 or 403 and never injects a deployment secret into browser requests. If deployment protection is enabled later, provision access restricted to that exact app origin before restoring the hosted checks. The production-build suite above runs independently of Vercel.
+
 ## Repeatable checks
 
 Run a production build and start it on loopback. With Chromium installed, set `PLAYWRIGHT_BASE_URL` to that server and run:
