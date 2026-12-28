@@ -25,6 +25,7 @@ export const useDailyQuestionData = (
 
   return {
     ...questionDataQuery,
+    loading: questionOfTodayQuery.loading || questionDataQuery.loading,
     error,
   };
 };

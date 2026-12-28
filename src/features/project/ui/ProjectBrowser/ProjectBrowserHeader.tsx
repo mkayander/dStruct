@@ -4,6 +4,7 @@ import Search from "@mui/icons-material/Search";
 import SwapVert from "@mui/icons-material/SwapVert";
 import {
   Box,
+  Button,
   IconButton,
   InputAdornment,
   Menu,
@@ -167,7 +168,12 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
               onChange={handleChange}
               onClick={handlePropagation}
               onKeyDown={handlePropagation}
-              sx={{ pointerEvents: "auto" }}
+              sx={{
+                pointerEvents: "auto",
+                "& .MuiOutlinedInput-notchedOutline": {
+                  borderColor: "text.secondary",
+                },
+              }}
               timeout={200}
               slotProps={{
                 input: {
@@ -185,6 +191,7 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
             size="small"
             onClick={handleClear}
             sx={{ pointerEvents: "auto" }}
+            disabled={!searchValue}
             aria-label="Clear search"
           >
             <Backspace fontSize="small" />
@@ -196,32 +203,43 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
           sx={{
             alignItems: "center",
             justifyContent: "flex-start",
+            flexWrap: "wrap",
+            rowGap: 1,
           }}
         >
           <Tooltip title={sortLabel || LL.SORT_BY()} arrow>
-            <IconButton
+            <Button
               onClick={handleSortMenuOpen}
               size="small"
+              variant="outlined"
               aria-label={LL.SORT_BY()}
               aria-haspopup="true"
               aria-expanded={Boolean(sortMenuAnchor)}
               sx={{
+                minHeight: 44,
+                gap: 0.6,
+                textTransform: "none",
                 border: 1,
                 borderColor: "divider",
                 borderRadius: 1,
               }}
             >
-              <SwapVert fontSize="small" />
-            </IconButton>
+              <SwapVert fontSize="small" /> {currentSortOption?.label}{" "}
+              {sortOrder === "asc" ? "↑" : "↓"}
+            </Button>
           </Tooltip>
           <Tooltip title="Advanced filters" arrow>
-            <IconButton
+            <Button
               onClick={handleFilterClick}
               size="small"
+              variant="outlined"
               aria-label="Advanced filters"
               aria-haspopup="true"
               aria-expanded={filterPopoverOpen}
               sx={{
+                minHeight: 44,
+                gap: 0.6,
+                textTransform: "none",
                 border: 1,
                 borderColor: hasActiveFilters ? "primary.main" : "divider",
                 borderRadius: 1,
@@ -236,8 +254,10 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
                 },
               }}
             >
-              <FilterList fontSize="small" />
-            </IconButton>
+              <FilterList fontSize="small" /> {LL.FILTER_BY_DIFFICULTY()}{" "}
+              {selectedDifficulties.length > 0 &&
+                "· " + selectedDifficulties.length}
+            </Button>
           </Tooltip>
         </Stack>
       </Stack>

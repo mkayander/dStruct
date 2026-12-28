@@ -1,7 +1,9 @@
 import { scenes } from "#/features/studio/manifest";
 import { fixture } from "#/features/studio/recording";
 
+import { authoredExercises } from "./authoredExercises";
 import { createBundledProblem } from "./offlineExamples";
+import { practiceExamples } from "./practiceExamples";
 
 const starters = [
   {
@@ -53,6 +55,8 @@ const starters = [
       "Return a shortest path from top left to bottom right as zero-based row-major cell IDs. Zero is open. Visit right, down, left, up. Return [] when blocked.",
     pythonCode: `def run(maze):
     from collections import deque
+    if not maze or not maze[0]:
+        return []
     width = len(maze[0])
     goal = len(maze) * width - 1
     if maze[0][0] or maze[-1][-1]:
@@ -68,7 +72,7 @@ const starters = [
                 cell = prev[cell]
             return path[::-1]
         for other in (cell + 1, cell + width, cell - 1, cell - width):
-            if 0 <= other <= goal and abs(other % width - cell % width) <= 1:
+            if 0 <= other <= goal and abs(other % width - cell % width) + abs(other // width - cell // width) == 1:
                 if other not in prev and not maze[other // width][other % width]:
                     prev[other] = cell
                     queue.append(other)
@@ -97,8 +101,21 @@ const examples = scenes.map((scene) => {
   );
 });
 
+const prefix = createBundledProblem(
+  {
+    ...authoredExercises.find(
+      ({ example }) => example.slug === "replace-words",
+    )!.example,
+    slug: "studio-prefix-v1",
+    isPublic: true,
+    offlinePublication: true,
+  },
+  "studio:prefix-v1",
+  "2026-12-28T00:00:00.000Z",
+);
+
 export function studioProblem(key: { id: string } | { slug: string }) {
-  return examples.find(({ project }) =>
+  return [prefix, ...examples, ...practiceExamples].find(({ project }) =>
     "id" in key ? key.id === project.id : key.slug === project.slug,
   );
 }

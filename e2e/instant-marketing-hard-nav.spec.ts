@@ -63,8 +63,8 @@ test.describe("instant marketing hard navigation (L5)", () => {
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(
         page.getByRole("heading", {
-          level: 4,
-          name: "Not sure what to solve?",
+          level: 1,
+          name: "Daily problem",
           exact: true,
         }),
       ).toBeVisible({ timeout: 30_000 });

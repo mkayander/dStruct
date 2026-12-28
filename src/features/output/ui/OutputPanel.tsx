@@ -170,7 +170,9 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   const expected = useAppSelector((state) => state.callstack.expected);
   const benchmark = useAppSelector((state) => state.callstack.benchmarkResults);
   const checked = expected !== undefined && !benchmark;
-  const matches = checked && matchesExpectedSequence(String(result), expected);
+  const checkedSlug = useAppSelector((state) => state.callstack.checkedSlug);
+  const matches =
+    checked && matchesExpectedSequence(String(result), expected, checkedSlug);
   const error = useAppSelector(selectCallstackError);
 
   const tabBar = (

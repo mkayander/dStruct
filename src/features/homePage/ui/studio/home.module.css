@@ -122,3 +122,18 @@
     padding-block: 40px;
   }
 }
+
+.practice {
+  border-block: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.practice summary {
+  cursor: pointer;
+  padding: 16px 0;
+  font-weight: 600;
+}
+.practice a {
+  display: inline-block;
+  margin: 0 24px 12px 0;
+  padding: 8px 0;
+}

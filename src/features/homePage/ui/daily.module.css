@@ -1,0 +1,49 @@
+.page {
+  min-height: 100dvh;
+  padding: clamp(36px, 6vw, 80px) 20px;
+}
+.wrap {
+  max-width: 900px;
+  margin: auto;
+}
+.wrap h2 {
+  font: 650 clamp(2rem, 4vw, 3rem)/1.13 var(--display);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+  margin: 16px 0;
+}
+.wrap a:not([class]) {
+  color: var(--active);
+  text-underline-offset: 4px;
+  padding-block: 10px;
+}
+.tags,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px 18px;
+  flex-wrap: wrap;
+  color: var(--quiet);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.tags strong {
+  color: var(--warm);
+}
+.actions {
+  margin-top: 20px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 22px;
+}
+.actions a {
+  text-align: center;
+}
+.wrap footer {
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.loading {
+  height: 320px;
+  background: var(--panel);
+  border-radius: 18px;
+}
