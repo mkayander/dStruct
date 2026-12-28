@@ -1,3 +1,10 @@
+## [1.393.1](https://github.com/mkayander/dStruct/compare/v1.393.0...v1.393.1) (2026-12-28)
+
+
+### Performance Improvements
+
+* **playground:** reuse public reads across sessions and expand outage coverage ([#218](https://github.com/mkayander/dStruct/issues/218)) ([df51fcc](https://github.com/mkayander/dStruct/commit/df51fccecb94333a29fd3a694b6915c7433a5036))
+
 # [1.393.0](https://github.com/mkayander/dStruct/compare/v1.392.3...v1.393.0) (2026-12-28)
 
 
