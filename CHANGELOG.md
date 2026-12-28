@@ -1,3 +1,10 @@
+# [1.398.0](https://github.com/mkayander/dStruct/compare/v1.397.0...v1.398.0) (2026-12-28)
+
+
+### Features
+
+* teach a skipped tree swap and seek through live operations ([2c32a24](https://github.com/mkayander/dStruct/commit/2c32a24960d8f1db8a27dfeff4b2e64ee44899ba))
+
 # [1.397.0](https://github.com/mkayander/dStruct/compare/v1.396.0...v1.397.0) (2026-12-28)
 
 
