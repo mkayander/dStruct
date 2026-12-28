@@ -46,10 +46,26 @@ test.describe("home landing WebGL canvases", () => {
     await dismissCookieBannerIfVisible(page);
     await waitForActiveLandingWebGLCanvases(page, 1, 30_000);
 
+    const advance = page.getByRole("button", { name: "Step forward" });
+    await page
+      .getByRole("button", { name: "Invert tree", exact: true })
+      .click();
+    await waitForActiveLandingWebGLCanvases(page);
+    await advance.click();
+    const link = page.getByTestId("cta-to-playground");
+    await expect(link).toHaveAttribute("href", /demo=tree-v1&step=1$/);
     const lostCount = await forceLoseActiveLandingWebGLContexts(page);
     expect(lostCount).toBe(1);
 
     const recovered = await waitForActiveLandingWebGLCanvases(page, 1, 30_000);
     expect(recovered.length).toBe(1);
+
+    // Repeated context loss should fall back in place, keeping the same trace.
+    expect(await forceLoseActiveLandingWebGLContexts(page)).toBe(1);
+    await expect(page.locator('canvas[data-renderer="canvas"]')).toBeVisible();
+    await expect(page.locator("canvas")).toHaveCount(1);
+    await expect(link).toHaveAttribute("href", /demo=tree-v1&step=1$/);
+    await advance.click();
+    await expect(link).toHaveAttribute("href", /demo=tree-v1&step=2$/);
   });
 });

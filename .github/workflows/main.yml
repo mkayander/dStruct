@@ -99,6 +99,16 @@ jobs:
       - name: Build Project
         run: pnpm build
 
+      - name: Verify the production build and isolated sandbox in Chromium
+        timeout-minutes: 10
+        env:
+          GITHUB_TOKEN: ""
+          NEXTAUTH_SECRET: synthetic-browser-fixture
+          NEXTAUTH_URL: http://127.0.0.1:3113
+        run: |
+          pnpm exec playwright install --with-deps chromium
+          pnpm run test:critical
+
       - name: ES Guard
         run: pnpm exec es-guard --skip
 
