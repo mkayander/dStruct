@@ -19,14 +19,16 @@ it("renders localized content and exact starter links before WebGL loads", async
     </I18nProvider>,
   );
   expect(
-    screen.getByRole("heading", { name: en.HOME_LANDING_TITLE }),
-  ).toBeVisible();
-  expect(screen.getByRole("heading", { name: en.STUDIO_WORKED })).toBeVisible();
-  expect(
-    screen.getByRole("heading", { name: en.HOME_SECTION_FAQ }),
+    screen.getByRole("heading", { name: translations.en.HOME_LANDING_TITLE }),
   ).toBeVisible();
   expect(
-    screen.getByRole("group", { name: en.HOME_SECTION_TRY_DEMOS }),
+    screen.getByRole("heading", { name: translations.en.STUDIO_WORKED }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("heading", { name: translations.en.HOME_SECTION_FAQ }),
+  ).toBeVisible();
+  expect(
+    screen.getByRole("group", { name: translations.en.HOME_SECTION_TRY_DEMOS }),
   ).toBeVisible();
   const edit = screen.getByTestId("cta-to-playground");
   expect(edit).toHaveAttribute(
