@@ -104,3 +104,49 @@ test("phone comparison switches the active trace, counters and editor link", asy
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
 });
+
+test("phone code language follows the example, survives reload and opens Python", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const active = page.locator('code[aria-current="step"]');
+  await button("View code").click();
+  await button("Python").click();
+  await expect(active).toContainText("values[i], values[j]");
+  await expect(active).toBeInViewport();
+  await page.reload();
+  await button("View code").click();
+  await expect(button("Python")).toHaveAttribute("aria-pressed", "true");
+  for (const [family, statement] of [
+    ["Maze", "queue.append"],
+    ["Graph", "frontier"],
+    ["Tree", "run(root.left)"],
+  ] as const) {
+    await button(family).click();
+    await button("View code").click();
+    await expect(active).toContainText(statement);
+    await expect(button("Python")).toHaveAttribute("aria-pressed", "true");
+  }
+  await button("JavaScript").click();
+  await expect(active).toContainText("invert(node.left)");
+  const link = page.getByTestId("cta-to-playground");
+  await expect(link).not.toHaveAttribute("href", /language=python/);
+  await button("Python").click();
+  await button("Step forward").click();
+  await expect(link).toHaveAttribute(
+    "href",
+    /language=python&demo=tree-v1&step=1/,
+  );
+  await link.click();
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(
+    page
+      .getByTestId("playground-monaco-editor")
+      .locator(".view-lines:visible")
+      .first(),
+  ).toContainText(/def\s+run\(root\)/);
+});

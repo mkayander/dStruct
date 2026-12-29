@@ -1,9 +1,11 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
 import styles from "./graph.module.css";
+import { graphCode } from "./graphCode";
 import type { Snapshot } from "./liveSnapshot";
 import { LiveSound } from "./LiveSound";
 import {
@@ -14,6 +16,7 @@ import {
   type Search,
   searchNetwork,
 } from "./routes";
+import { SourcePanel, usePython } from "./SourcePanel";
 import { Surface } from "./Surface";
 
 type Draft = { text: string; directed: boolean; start: string; goal: string };
@@ -87,6 +90,9 @@ function run(draft: Draft, method: Search) {
 }
 export default function GraphPlayer() {
   const initial = "BFS";
+  const { LL } = useI18nContext();
+  const python = usePython();
+  const [code, setCode] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [toll, setToll] = useState(9);
   const restoreFocus = useRef(false);
@@ -397,6 +403,10 @@ export default function GraphPlayer() {
               Change A → T from {toll} to {toll === 9 ? 3 : 9}
             </Control>
           )}
+          <Control aria-expanded={code} onClick={() => setCode(!code)}>
+            <Glyph name="code" />
+            {LL.STUDIO_CODE()}
+          </Control>
           <button
             className={styles.edit}
             ref={trigger}
@@ -408,6 +418,9 @@ export default function GraphPlayer() {
             Edit graph
           </button>
         </div>
+        {code && (
+          <SourcePanel label={method} {...graphCode(method, moment, python)} />
+        )}
       </section>
     );
   return (

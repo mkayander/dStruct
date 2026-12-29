@@ -20,6 +20,8 @@ import ui from "#/shared/ui/studio/controls.module.css";
 import { families, type Scene, scenes, studioHref } from "./manifest";
 import { recording } from "./recording";
 import type { Stage, StageState } from "./scene/runtime";
+import { SourcePanel, usePython } from "./SourcePanel";
+import { pythonStep } from "./starters";
 import styles from "./studio.module.css";
 
 const GraphPlayer = lazy(() => import("./GraphPlayer"));
@@ -120,6 +122,7 @@ export function StudioHero({
 }) {
   const [scene, setScene] = useState<Scene>(scenes[0]);
   const [step, setStep] = useState(0);
+  const python = usePython();
   const [graph, setGraph] = useState(false);
   function choose(item: Scene) {
     if (item !== scene || graph) {
@@ -203,13 +206,15 @@ export function StudioHero({
             data-testid="cta-to-playground"
             onClick={() => recordJourney("open")}
             prefetch={false}
-            href={studioHref(locale, scene, step)}
+            href={studioHref(locale, scene, step, python)}
             className={ui.primary}
           >
             {LL.STUDIO_EDIT()}
             <Glyph name="arrow" />
           </Link>
-          <span>{scene.title} · JavaScript</span>
+          <span>
+            {scene.title} · {python ? "Python" : "JavaScript"}
+          </span>
         </div>
       )}
     </section>
@@ -247,7 +252,7 @@ export function Player({
   const [audioFailed, setAudioFailed] = useState(false);
   const [code, setCode] = useState(false);
   const [focus, setFocus] = useState(false);
-  const codeLine = useRef<HTMLElement>(null);
+  const python = usePython();
   const frame = useRef<HTMLDivElement>(null);
   const { playing, step, sound, fallback } = status;
   const operation = trace.steps[step]!;
@@ -301,13 +306,6 @@ export function Player({
       stage.current = null;
     };
   }, [trace, initial, intro, onStep]);
-  // Scroll only the snippet, keeping page scroll and keyboard focus unchanged.
-  useEffect(() => {
-    const line = codeLine.current;
-    const panel = line?.parentElement;
-    if (line && panel)
-      panel.scrollTop = line.offsetTop - panel.clientHeight / 2;
-  }, [code, operation.line]);
   // Follow the browser when Escape or the system Back gesture exits fullscreen.
   useEffect(() => {
     function update() {
@@ -404,21 +402,12 @@ export function Player({
           )}
         </div>
         {code && (
-          <pre tabIndex={0} aria-label={trace.meta[3]}>
-            {trace.src.split("\n").map((line, index) => {
-              const active = index + 1 === operation.line;
-              return (
-                <code
-                  key={index}
-                  ref={active ? codeLine : null}
-                  aria-current={active ? "step" : undefined}
-                >
-                  <span>{index + 1}</span> {line}
-                  {"\n"}
-                </code>
-              );
-            })}
-          </pre>
+          <SourcePanel
+            label={trace.meta[3]}
+            {...(python
+              ? pythonStep(scene, operation)
+              : { source: trace.src, line: operation.line })}
+          />
         )}
       </div>
       {failed && <p role="status">{LL.HOME_LANDING_PREVIEW_LOAD_FAILED()}</p>}

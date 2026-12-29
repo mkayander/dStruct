@@ -29,6 +29,7 @@ export type Network = {
   goal: string;
 };
 export type Moment = {
+  action: "start" | "visit" | "return" | "discover";
   node: string;
   from?: string;
   note: string;
@@ -100,8 +101,14 @@ export function searchNetwork(
       .sort((left, right) =>
         left.to < right.to ? -1 : left.to > right.to ? 1 : 0,
       );
-  function capture(node: string, note: string, from?: string) {
+  function capture(
+    action: Moment["action"],
+    node: string,
+    note: string,
+    from?: string,
+  ) {
     moments.push({
+      action,
       node,
       note,
       from,
@@ -113,7 +120,7 @@ export function searchNetwork(
   }
   function visit(node: string): boolean {
     seen.add(node);
-    capture(node, "Visit " + node, parent.get(node));
+    capture("visit", node, "Visit " + node, parent.get(node));
     if (node === goal) return true;
     for (const { to } of neighbors(node)) {
       if (seen.has(to)) continue;
@@ -122,17 +129,22 @@ export function searchNetwork(
       frontier.push(to);
       if (visit(to)) return true;
       frontier.pop();
-      capture(node, "Return to " + node);
+      capture("return", node, "Return to " + node);
     }
     return false;
   }
   if (method === "DFS") visit(start);
   else {
-    capture(start, "Start at " + start);
+    capture("start", start, "Start at " + start);
     while (frontier.length) {
       const node = frontier.shift()!;
       seen.add(node);
-      capture(node, (weighted ? "Settle " : "Visit ") + node, parent.get(node));
+      capture(
+        "visit",
+        node,
+        (weighted ? "Settle " : "Visit ") + node,
+        parent.get(node),
+      );
       if (node === goal) break;
       for (const { to, cost } of neighbors(node)) {
         const current = distance.get(node)!;
@@ -147,6 +159,7 @@ export function searchNetwork(
             (left, right) => distance.get(left)! - distance.get(right)!,
           );
         capture(
+          "discover",
           to,
           weighted
             ? node +
