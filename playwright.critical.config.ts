@@ -29,6 +29,8 @@ export default defineConfig({
         "guided-replay.spec.ts",
         "consent.critical.ts",
         "sandbox-local.spec.ts",
+        "sandbox-preparation.spec.ts",
+        "sandbox-isolation.spec.ts",
         "sandbox-cases.spec.ts",
         "sandbox-depth.spec.ts",
         "sandbox-privacy.spec.ts",

@@ -1,7 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { createContext, useContext } from "react";
 
 import { localePathForPage } from "#/i18n/localePathForPage";
@@ -28,12 +27,11 @@ export const SandboxLink: React.FC = () => {
   const { LL, locale } = useI18nContext();
   if (!available) return null;
   return (
-    <Link
+    <a
       className={ui.theme + " " + ui.control}
-      prefetch={false}
       href={localePathForPage(locale, "/playground?view=sandbox")}
     >
       {LL.SANDBOX_OPEN()} ↗
-    </Link>
+    </a>
   );
 };

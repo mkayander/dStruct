@@ -31,6 +31,12 @@ try {
     page.getByRole("button", { name: /reject non-essential/i }),
     (reject) => reject.click(),
   );
+  // Loading a preference never prepares an interpreter. Keep the unprepared
+  // baseline independent of time spent editing after a language click.
+  await page.addInitScript((preferred) => {
+    if (location.origin === "http://localhost:3113")
+      localStorage.setItem("dstruct:studio-language", preferred);
+  }, language);
   const response = await page.goto(
     "http://localhost:3113/playground?view=sandbox",
     { waitUntil: "domcontentloaded", timeout: 90000 },
@@ -38,7 +44,12 @@ try {
   assert(
     response?.ok() && new URL(page.url()).origin === "http://localhost:3113",
   );
-  await button(language === "javascript" ? "JavaScript" : "Python").click();
+  assert.equal(
+    await button(
+      language === "javascript" ? "JavaScript" : "Python",
+    ).getAttribute("aria-pressed"),
+    "true",
+  );
   await button("Plain text").click();
 
   async function edit(fixture) {

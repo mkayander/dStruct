@@ -41,6 +41,7 @@ export async function runnerAssets(host) {
         __GUEST__: JSON.stringify(guest.outputFiles[0].text),
         __WORKERS__: JSON.stringify(workerPaths),
         __RUNNER_PARENT__: JSON.stringify(host),
+        __LOCAL_INTERRUPTS__: JSON.stringify(host === "http://localhost:3113"),
         "globalThis.process": "undefined",
         "process.env.NODE_ENV": '"production"',
       },

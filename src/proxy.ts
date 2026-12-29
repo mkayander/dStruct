@@ -52,6 +52,21 @@ function nextWithLocaleHeader(
   if (parsePlaygroundPathname(pathname)) {
     applyDeviceHintResponseHeaders(response);
   }
+  // Isolate only direct navigations into the local execution lab. Shared
+  // memory stays between its frame and worker, never in the app channel.
+  if (
+    process.env.DSTRUCT_LOCAL_RUNNER === "1" &&
+    request.headers.get("host") === "localhost:3113" &&
+    (pathname === "/playground" || pathname === "/" + locale + "/playground") &&
+    request.nextUrl.searchParams.get("view") === "sandbox"
+  ) {
+    response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+    response.headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+    response.headers.set(
+      "Permissions-Policy",
+      'cross-origin-isolated=(self "http://127.0.0.1:4174")',
+    );
+  }
   return response;
 }
 

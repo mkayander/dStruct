@@ -22,10 +22,20 @@ export const server = createServer((request, response) => {
   const [type, body, policy] = item;
   response.writeHead(200, {
     "Content-Type": type,
+    "Cross-Origin-Embedder-Policy": "require-corp",
     "Content-Security-Policy": policy ?? framePolicy,
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
-    "Cache-Control": "no-store",
+    // Only the pinned, versioned Pyodide distribution is immutable.
+    "Cache-Control": request.url.startsWith("/0.29.4/")
+      ? "private, max-age=31536000, immutable"
+      : "no-store",
+    // Only the empty frame document embeds across origins. CSP still pins
+    // its sole parent and no response grants cross-origin read access.
+    "Cross-Origin-Resource-Policy":
+      request.url === "/" && request.headers["sec-fetch-dest"] === "iframe"
+        ? "cross-origin"
+        : "same-origin",
     "Permissions-Policy":
       "geolocation=(), microphone=(), camera=(), payment=(), usb=()",
   });

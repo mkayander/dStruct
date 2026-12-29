@@ -63,6 +63,8 @@ export function prepare(
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
   frame.title = "Isolated execution";
   frame.referrerPolicy = "no-referrer";
+  if (location.origin === local && window.crossOriginIsolated)
+    frame.allow = "cross-origin-isolated " + origin;
   frame.hidden = true;
   frame.src = origin + "/#" + language;
   const permission = new AbortController();
@@ -71,7 +73,9 @@ export function prepare(
       ? admission(permission.signal).catch(() => null)
       : null;
   let release: Permission | undefined;
-  let expires = Infinity;
+  // Timers can be throttled while the tab is hidden. Also check the
+  // deadline on claim so a resumed tab never reuses a stale interpreter.
+  let expires = Date.now() + 30000;
   let initialized = false,
     closed = false,
     claimed = false;
@@ -119,6 +123,7 @@ export function prepare(
       return;
     }
     window.removeEventListener("message", ready);
+    expires = Date.now() + 75000;
     if (check) {
       const approval = await check;
       if (closed) return;
@@ -133,14 +138,14 @@ export function prepare(
         return;
       }
       release = approval.release;
-      expires = approval.until;
+      expires = Math.min(expires, approval.until);
     }
     timing("sandbox-ready");
     initialized = true;
     clearTimeout(timer);
     timer = setTimeout(
       () => fail("Prepared runtime expired."),
-      Math.min(75000, expires - Date.now()),
+      expires - Date.now(),
     );
     if (onReady) onReady();
     else notify?.("Ready");
