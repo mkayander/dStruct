@@ -7,8 +7,10 @@ import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
+import { CaseControls } from "./CaseControls";
 import {
   blank,
+  changeCase,
   download,
   type Draft,
   type Drafts,
@@ -19,6 +21,7 @@ import {
   restore,
 } from "./drafts";
 import { candidates, planInput } from "./entry";
+import { compare } from "./expectation";
 import { ReplayPanel } from "./ReplayPanel";
 import styles from "./sandbox.module.css";
 import { SourceEditor } from "./SourceEditor";
@@ -86,6 +89,16 @@ const Workspace: React.FC<Props> = ({
     [trace, cursor, pin, caller],
   );
   const draft = drafts[language];
+  const current = draft.cases[draft.selected]!;
+  const comparison = useMemo(
+    () =>
+      !playground || state.returned === undefined
+        ? undefined
+        : state.returned === null || !current.expected.trim()
+          ? "none"
+          : compare(current.expected, state.returned),
+    [playground, current.expected, state.returned],
+  );
   const options = useMemo(
     () => (playground ? candidates(draft.code, language) : []),
     [playground, draft.code, language],
@@ -100,8 +113,8 @@ const Workspace: React.FC<Props> = ({
       : draft.entry;
   const candidate = options.find((option) => option.name === entry);
   const plan = useMemo(
-    () => planInput(draft.input, candidate),
-    [draft.input, candidate],
+    () => planInput(current.input, candidate),
+    [current.input, candidate],
   );
   const diagnostic = plan.error
     ? LL[
@@ -170,7 +183,7 @@ const Workspace: React.FC<Props> = ({
     void state.run({
       language,
       code: draft.code,
-      stdin: draft.stdin,
+      stdin: current.stdin,
       entry,
       input: plan.json,
       trace: record,
@@ -221,6 +234,17 @@ const Workspace: React.FC<Props> = ({
         <output>{busy ? LL.SANDBOX_RUNNING() : state.message}</output>
         {busy && !state.started && <span>{LL.SANDBOX_BOOT()}</span>}
         {state.stale && <span>{LL.SANDBOX_STALE()}</span>}
+        {comparison && (
+          <span aria-live="polite">
+            {comparison === "matches"
+              ? LL.SANDBOX_MATCH()
+              : comparison === "differs"
+                ? LL.SANDBOX_DIFFER()
+                : comparison === "none"
+                  ? LL.SANDBOX_UNCHECKED()
+                  : LL.SANDBOX_UNVERIFIED()}
+          </span>
+        )}
       </div>
       <div className={styles.grid}>
         <section className={styles.code} aria-label={LL.SANDBOX_EDITOR()}>
@@ -277,13 +301,15 @@ const Workspace: React.FC<Props> = ({
               {playground ? LL.SANDBOX_NAMED_INPUT() : LL.SANDBOX_INPUT()}
               <input
                 ref={inputField}
-                value={draft.input}
+                value={current.input}
                 dir="ltr"
                 autoComplete="off"
                 spellCheck={false}
                 aria-invalid={!!diagnostic}
                 maxLength={8192}
-                onChange={(event) => edit({ input: event.target.value })}
+                onChange={(event) =>
+                  edit(changeCase(draft, { input: event.target.value }))
+                }
               />
             </label>
           </div>
@@ -335,6 +361,7 @@ const Workspace: React.FC<Props> = ({
             <summary>{LL.SANDBOX_ADVANCED()}</summary>
             {playground && (
               <>
+                <CaseControls draft={draft} edit={edit} />
                 <p>{LL.SANDBOX_NAMED_HINT()}</p>
                 <p>{LL.SANDBOX_LOCAL_SAVE()}</p>
                 <div className={styles.row}>
@@ -422,9 +449,11 @@ const Workspace: React.FC<Props> = ({
               aria-label={LL.SANDBOX_STDIN()}
               dir="ltr"
               rows={3}
-              value={draft.stdin}
+              value={current.stdin}
               maxLength={4096}
-              onChange={(event) => edit({ stdin: event.target.value })}
+              onChange={(event) =>
+                edit(changeCase(draft, { stdin: event.target.value }))
+              }
             />
           </details>
           {after && (

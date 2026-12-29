@@ -204,6 +204,7 @@ export function execute(
   return new Promise<{
     value: string;
     argumentsAfter: string;
+    stdout?: string;
     limited: boolean;
   }>((resolve, reject) => {
     const prepared = options.prepared;
@@ -303,6 +304,7 @@ export function execute(
       resolve({
         value: data.value,
         argumentsAfter: data.argumentsAfter,
+        stdout: job.trace === false ? data.stdout : undefined,
         limited: data.limited,
       });
     };

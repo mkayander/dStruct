@@ -14,6 +14,7 @@ import { container, display, unpack } from "#/features/sandbox/watch";
 
 type Result = {
   value: string;
+  stdout?: string;
   argumentsAfter: string;
   limited: boolean;
   events: Observation[];
@@ -95,6 +96,7 @@ async function javascript(
                 value: data.value,
                 argumentsAfter: data.argumentsAfter,
                 limited: data.limited,
+                stdout: data.stdout,
               });
           } catch (error) {
             reject(error);
@@ -588,3 +590,75 @@ test("throw retains the original source through finally unless cleanup replaces 
     });
   }
 });
+
+test("QuickJS without recording prints bounded data without accessing guest properties", async () => {
+  const script = `let reads=0;
+    const record = {get trap(){reads++;return 5}};
+    console.log("sum",3,[4,5],record);
+    console.warn("warning");
+    console.error("error");
+    if (reads) throw Error("getter executed");`;
+  const result = await javascript(script, "", [], false);
+  expect(result.stdout).toBe(
+    "sum 3 [4, 5] {trap = [Getter]}\nwarning\nerror\n",
+  );
+  expect(result.events).toEqual([]);
+  expect(result.limited).toBe(false);
+});
+
+test.skipIf(!binary)(
+  "unrecorded Python preserves print spacing, stderr order and the actual result",
+  () => {
+    const result = python(
+      `import sys
+def run():
+    print("first", "second", sep=":", end=" ")
+    print("last",file=sys.stderr)
+    return 17`,
+      "run",
+      [],
+      false,
+    );
+    expect(result.stdout).toBe("first:second last\n");
+    expect(result.events).toEqual([]);
+    expect(result.value).toBe("17");
+  },
+);
+
+for (const language of ["javascript", "python"]) {
+  const js = language === "javascript";
+  const run = js ? javascript : python;
+  test.skipIf(!js && !binary)(
+    language +
+      " bounds unrecorded output in UTF-16 units including the cutoff marker",
+    async () => {
+      const exact = js ? "console.log('a'.repeat(1999))" : "print('a'*1999)";
+      const huge = js
+        ? "console.log(String.fromCodePoint(0x1f600).repeat(100000)); console.log('ignored')"
+        : "print(chr(0x1f600)*100000); print('ignored')";
+      expect((await run(exact, "", [], false)).stdout).toBe(
+        "a".repeat(1999) + "\n",
+      );
+      const result = await run(huge, "", [], false);
+      expect(result.stdout).toBe("😀".repeat(999) + "…");
+      expect(result.events).toEqual([]);
+      expect(result.limited).toBe(false);
+    },
+  );
+
+  test.skipIf(!js && !binary)(
+    language +
+      " never mixes trace events with fallback output after truncation",
+    async () => {
+      const code = js
+        ? "for(let index=0;index<300;index++)console.log('trace')"
+        : "for index in range(300): print('trace')";
+      const trace = await run(code, "", []);
+      expect(trace.events.some((event) => event.kind === "output")).toBe(true);
+      expect(trace.stdout).toBeUndefined();
+      expect(
+        (await run(js ? "1+1" : "pass", "", [], false)).stdout,
+      ).toBeUndefined();
+    },
+  );
+}

@@ -14,12 +14,13 @@ export function display(value: unknown, depth = 0): string {
   if (depth > 6) return "…";
   if (container(value)) {
     const list = ["list", "array", "tuple", "set"].includes(value.kind);
-    const fields = Object.entries(value.fields)
+    const entries = Object.entries(value.fields);
+    const fields = entries
       .slice(0, 16)
       .map(
         ([key, item]) => (list ? "" : key + " = ") + display(item, depth + 1),
       );
-    if (value.more) fields.push("…");
+    if (value.more || fields.length < entries.length) fields.push("…");
     return (list ? "[" : "{") + fields.join(", ") + (list ? "]" : "}");
   }
   if (value && typeof value === "object") {

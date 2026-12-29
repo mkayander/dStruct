@@ -42,7 +42,7 @@ listen("python", async (assets) => {
     });
     try {
       const result = JSON.parse(String(py.runPython(harness)));
-      output.done(result.value, result.argumentsAfter);
+      output.done(result.value, result.argumentsAfter, result.stdout);
     } catch (error) {
       output.fail(error);
     }

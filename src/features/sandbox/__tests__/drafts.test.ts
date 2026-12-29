@@ -7,7 +7,7 @@ it("keeps local edits in memory and separates saved copies by account and langua
   const local = {
     ...initial.javascript,
     code: "function original() {return false}",
-    input: "[0]",
+    cases: [{ input: "[0]", stdin: "", expected: "false" }],
   };
   remember(null, "javascript", local);
   expect(localStorage.length).toBe(0);
@@ -33,4 +33,27 @@ it("never restores unknown data or execution settings from browser storage", () 
   );
   expect(restore("account", "python")).not.toHaveProperty("run");
   localStorage.removeItem(key);
+});
+
+it("migrates single-case drafts and rejects an out-of-range case pointer", () => {
+  const id = 'dstruct:draft:v1:["legacy","sandbox","javascript"]';
+  const source = { code: "const data=1;", entry: "" };
+  localStorage.setItem(
+    id,
+    JSON.stringify({ ...source, input: "[0]", stdin: "copy" }),
+  );
+  expect(restore("legacy", "javascript")).toMatchObject({
+    selected: 0,
+    cases: [{ input: "[0]", stdin: "copy", expected: "" }],
+  });
+  localStorage.setItem(
+    id,
+    JSON.stringify({
+      ...source,
+      cases: [{ input: "[0]", stdin: "copy" }],
+      selected: 5,
+    }),
+  );
+  expect(restore("legacy", "javascript")).toBe(initial.javascript);
+  localStorage.removeItem(id);
 });

@@ -20,6 +20,8 @@ export function useRun(graphics: boolean, playground: boolean) {
   const [started, setStarted] = useState(false);
   const [message, setMessage] = useState("");
   const [after, setAfter] = useState("");
+  const [stdout, setStdout] = useState("");
+  const [returned, setReturned] = useState<string | null>();
   const [id, setId] = useState("");
   const [trace, setTrace] = useState(empty);
   const [cursor, setCursor] = useState(start);
@@ -58,6 +60,8 @@ export function useRun(graphics: boolean, playground: boolean) {
     setCaller(undefined);
     setMessage(status);
     setAfter("");
+    setStdout("");
+    setReturned(undefined);
     positioned.current = false;
     setStale(edited && (stale || !!id));
     setId("");
@@ -153,14 +157,19 @@ export function useRun(graphics: boolean, playground: boolean) {
         },
       );
       if (token.signal.aborted) return;
+      setStdout(result.stdout ?? "");
       setAfter(display(unpack(result.argumentsAfter)));
+      // Python exec has no expression result. Keep its sentinel separate
+      // from the serialized JSON "null" of a function returning None.
+      const script = request.language === "python" && !request.entry;
+      setReturned(script ? null : result.value);
       setMessage(
         (result.limited
           ? LL.SANDBOX_LIMITED({ count: steps.length }) + " "
           : "") +
-          LL.SANDBOX_RESULT() +
-          " · " +
-          display(unpack(result.value)),
+          (script && playground
+            ? LL.SANDBOX_SCRIPT_DONE()
+            : LL.SANDBOX_RESULT() + " · " + display(unpack(result.value))),
       );
     } catch (error) {
       if (!token.signal.aborted)
@@ -193,6 +202,8 @@ export function useRun(graphics: boolean, playground: boolean) {
     caller,
     message,
     after,
+    returned,
+    stdout,
     stale,
     preparation,
     warm,

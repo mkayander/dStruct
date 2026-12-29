@@ -32,6 +32,17 @@ describe("guest trace", () => {
         .success,
     ).toBe(false);
   });
+  it("marks truncation by either the interpreter or the text preview", () => {
+    const sixteen = Array.from({ length: 16 }, (_, index) => index);
+    const complete = { ...values, fields: { ...sixteen } };
+    expect(display(complete)).toBe("[" + sixteen.join(", ") + "]");
+    const abbreviated = "[" + sixteen.join(", ") + ", …]";
+    expect(display({ ...complete, more: true })).toBe(abbreviated);
+    expect(display({ ...values, fields: { ...sixteen, 16: 42 } })).toBe(
+      abbreviated,
+    );
+    expect(display({ ...values, more: true })).toBe("[7, 3, …]");
+  });
   it("shows references without following cycles and avoids drawing partial lists", () => {
     const locals = inspect(
       JSON.stringify({
