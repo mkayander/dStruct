@@ -1,7 +1,9 @@
 import type { Snapshot } from "../liveSnapshot";
+import { ambientClock } from "./ambient";
 import { aqua, createArt, hot, pearl, spectrum, V as vector } from "./art";
 import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
+import { liveBars } from "./draw";
 
 export function liveStage(
   host: HTMLElement,
@@ -10,12 +12,16 @@ export function liveStage(
 ) {
   let art = createArt(host);
   let current: Snapshot | undefined, focus: string | undefined;
+  let priorFocus: string | undefined;
   let previous = new Map<string, Snapshot["marks"][number]>();
   let frame = 0;
   let released = false;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = () => art.renderer.domElement as HTMLCanvasElement;
   let progress = 1;
+  const ambient = ambientClock(host, motion, () => {
+    if (progress === 1) draw();
+  });
   const camera = onCamera
     ? bindCamera(host, motion, () => draw(progress), onCamera, true)
     : undefined;
@@ -25,15 +31,18 @@ export function liveStage(
     const { kind, marks, edges, width, height } = current;
     const matrix = kind === "matrix",
       array = kind === "array";
-    const span = Math.max(
-      width,
-      (height * host.clientWidth) / host.clientHeight,
-    );
+    const aspect = host.clientWidth / host.clientHeight;
+    const stretch = array
+      ? 1 + Math.max(0, Math.min(1, (1.57 - aspect) / 0.54)) * 0.59
+      : 1;
+    const span = array
+      ? Math.max(16.8, 8.92 * stretch * aspect)
+      : Math.max(width, height * aspect);
     art.begin(
       matrix ? 2 : array ? 0 : 1,
       0,
-      matrix ? 0.48 : array ? 2 : (height - 1) / 2,
-      0,
+      matrix ? 0.48 : array ? 1.99 + (stretch - 1) * 2.1 : (height - 1) / 2,
+      array ? -0.53 : 0,
       (matrix ? -0.69 : array ? -0.13 : 0.035) + (camera?.pose.turn ?? 0),
       Math.max(
         0.04,
@@ -45,9 +54,24 @@ export function liveStage(
       span / (camera?.pose.zoom ?? 1),
       camera?.pose.panX ?? 0,
       camera?.pose.panY ?? 0,
-      0,
+      ambient.seconds,
       0,
     );
+    if (array) {
+      liveBars(
+        art,
+        marks,
+        previous,
+        focus,
+        priorFocus,
+        fraction,
+        ambient.seconds,
+        motion.matches,
+        stretch,
+      );
+      art.render();
+      return;
+    }
     // Graph labels use a screen-space minimum so tolls remain legible on phones.
     const graphLabel =
       kind === "graph"
@@ -60,11 +84,13 @@ export function liveStage(
         vector(mark.x, mark.y, mark.z),
         fraction,
       );
+      if (!matrix && !motion.matches)
+        point.y += 0.04 * Math.sin(ambient.seconds * 1.42 + mark.level * 15);
       positions.set(mark.id, point);
       const active = focus === mark.id;
       const color = active ? hot : spectrum(mark.level);
       const { size } = mark;
-      if (matrix || array) {
+      if (matrix) {
         art.blocks.put(
           point.x,
           point.y / 2,
@@ -91,7 +117,19 @@ export function liveStage(
           1,
           active ? 0.7 : 0.06,
         );
-        art.light(point.x, point.y, point.z, size * 2.7, color, 0.58);
+        const glow = motion.matches
+          ? 0.58
+          : 0.58 + 0.12 * Math.sin(ambient.seconds * 2 + mark.level * 6);
+        art.light(point.x, point.y, point.z, size * 2.7, color, glow);
+        art.light(
+          point.x,
+          point.y,
+          point.z,
+          size * 4.4,
+          color,
+          active ? 0.34 : 0.14,
+        );
+        art.light(point.x, 0.035, point.z, 2.1, color, 0.2);
         art.label(
           point.x,
           point.y,
@@ -130,6 +168,13 @@ export function liveStage(
       for (let i = 1; highlighted !== false && i < 20; i++) {
         const point = start.clone().lerp(end, i / 20);
         art.light(point.x, point.y, point.z, 0.22, color, 0.2);
+      }
+      if (!motion.matches && highlighted !== false) {
+        const spark = start
+          .clone()
+          .lerp(end, (ambient.seconds * 0.54 + start.x * 0.1 + 10) % 1);
+        art.light(spark.x, spark.y, spark.z, 0.22, pearl, 1.5, 1);
+        art.light(spark.x, spark.y, spark.z, 0.86, color, 0.74);
       }
       if (label) {
         const point = start.clone().lerp(end, 0.58);
@@ -177,13 +222,19 @@ export function liveStage(
       cancelAnimationFrame(frame);
       const animate =
         current?.kind === snapshot.kind && !motion.matches && !document.hidden;
-      previous = new Map(current?.marks.map((mark) => [mark.id, mark]));
+      previous = new Map(
+        current?.kind === snapshot.kind
+          ? current.marks.map((mark) => [mark.id, mark])
+          : [],
+      );
+      if (focus !== nodeId) priorFocus = focus;
       current = snapshot;
       focus = nodeId;
       if (!animate) {
         draw();
         return;
       }
+      progress = 0;
       const start = performance.now();
       const tick = (stamp: number) => {
         const fraction = Math.min(1, Math.max(0, (stamp - start) / 85));
@@ -194,6 +245,7 @@ export function liveStage(
     },
     dispose() {
       released = true;
+      ambient.dispose();
       camera?.dispose();
       observer.disconnect();
       cancelAnimationFrame(frame);

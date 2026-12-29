@@ -5,6 +5,7 @@ import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
 import styles from "./graph.module.css";
 import type { Snapshot } from "./liveSnapshot";
+import { LiveSound } from "./LiveSound";
 import {
   exampleRoads,
   type Moment,
@@ -236,6 +237,11 @@ export default function GraphPlayer({
                   >
                     <Glyph name="next" />
                   </Control>
+                  <LiveSound
+                    snapshot={scene}
+                    active={moment.node}
+                    operation={index}
+                  />
                   <Control onClick={() => setFlat(!flat)}>
                     {flat ? "Show 3D" : "Text view"}
                   </Control>

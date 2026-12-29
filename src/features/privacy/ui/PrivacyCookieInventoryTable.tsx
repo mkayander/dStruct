@@ -81,6 +81,22 @@ const getCookieRowLabels = (
         duration: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_DURATION(),
         type: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_TYPE(),
       };
+    case "draft":
+      return {
+        name: LL.PRIVACY_COOKIE_DRAFT_NAME(),
+        provider: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_PROVIDER(),
+        purpose: LL.PRIVACY_COOKIE_DRAFT_PURPOSE(),
+        duration: LL.PRIVACY_COOKIE_DRAFT_DURATION(),
+        type: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_TYPE(),
+      };
+    case "sound":
+      return {
+        name: LL.PRIVACY_COOKIE_SOUND_NAME(),
+        provider: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_PROVIDER(),
+        purpose: LL.PRIVACY_COOKIE_SOUND_PURPOSE(),
+        duration: LL.PRIVACY_COOKIE_SOUND_DURATION(),
+        type: LL.PRIVACY_COOKIE_PLAYGROUND_PATH_TYPE(),
+      };
     case "analytics":
       return {
         name: LL.PRIVACY_COOKIE_ANALYTICS_NAME(),
