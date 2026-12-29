@@ -10,13 +10,22 @@ import {
   soundEnabled,
   subscribeToSound,
 } from "./soundPreference";
-import { type Cue, lookup, type Recording } from "./traces";
+import {
+  type Cue,
+  lookup,
+  type Recording,
+  type VariableUpdate,
+} from "./traces";
 
 export type StageState = {
   step: number;
   playing: boolean;
   sound: boolean;
   fallback: boolean;
+};
+export type RangeInspection = {
+  frame: VariableUpdate["frame"];
+  caller?: number;
 };
 export type Stage = ReturnType<typeof mountStage>;
 
@@ -35,6 +44,7 @@ export function mountStage(
     previous = 0,
     speed = 1,
     lastStep = -1;
+  let inspection: RangeInspection | undefined;
   let playing = false,
     visible = false,
     disposed = false,
@@ -106,6 +116,7 @@ export function mountStage(
         ...camera.pose,
         turn: camera.pose.turn + drift,
         reduced: motion.matches,
+        inspection,
       });
     }
     if ((transition?.index ?? cursor.idx) !== lastStep) status();
@@ -317,6 +328,10 @@ export function mountStage(
   return {
     seek,
     step,
+    inspectRanges(value?: RangeInspection) {
+      inspection = value;
+      draw(true);
+    },
     resetView: camera.reset,
     pause,
     toggle() {

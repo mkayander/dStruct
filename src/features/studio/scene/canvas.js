@@ -21,6 +21,7 @@ export function createCanvasArt(host) {
   let solids = [],
     labels = [],
     lights = [],
+    guides = [],
     edges = [],
     reflections = [];
   const circle = (x, y, radius, fill, border, thickness = 1) => {
@@ -77,6 +78,7 @@ export function createCanvasArt(host) {
   }
   function begin(mode, cx, cy, cz, az, el, span, sx, sy, time, wave) {
     solids = [];
+    guides = [];
     edges = [];
     labels = [];
     reflections = [];
@@ -131,8 +133,8 @@ export function createCanvasArt(host) {
     }
     ctx.globalCompositeOperation = "source-over";
   }
-  function line(values, target, color, alpha) {
-    edges.push([
+  function line(values, target, color, alpha, floor = false) {
+    (floor ? guides : edges).push([
       project(values.x, values.y, values.z),
       project(target.x, target.y, target.z),
       color,
@@ -308,9 +310,9 @@ export function createCanvasArt(host) {
       ctx.fillStyle = geometry;
       ctx.fillRect(first - width * k * 0.5, second, k * width, k * 1.6);
     }
-    function emitEdges() {
+    function emitEdges(lines = edges) {
       ctx.lineCap = "round";
-      for (let [[x, y], [first, second], color, alpha] of edges) {
+      for (let [[x, y], [first, second], color, alpha] of lines) {
         ctx.beginPath();
         ctx.moveTo(x, y);
         ctx.lineTo(first, second);
@@ -319,6 +321,7 @@ export function createCanvasArt(host) {
         ctx.stroke();
       }
     }
+    if (guides.length) emitEdges(guides);
     if (index === 1) emitEdges();
     for (let obj of solids.sort((values, target) => values.dep - target.dep))
       if (obj.type === 1) orb(obj);
