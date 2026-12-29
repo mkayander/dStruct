@@ -14,9 +14,9 @@ This change builds on v1.407.0. It connects the guest editor to the existing iso
 
 ## Historical differential diagnostic
 
-Each attempt runs one frozen case twice with the same interpreter, once with recording off and once on. The helpers pass reuses the same 50 JavaScript cases. A return means the interpreter completed, even when the solution is wrong. Preview equality compares the returned value and post-run arguments. Complete means both previews fit. A changed binding is an observed assignment or mutation. Recording can reach the limit even if the run later fails.
+Each attempt runs one frozen case twice with the same interpreter, once with recording off and once on. The helpers pass reuses the same 50 JavaScript cases. A return means the interpreter completed, even when the solution is wrong. Preview equality compares the returned value and post-run arguments. Complete means both previews fit. A changed binding is an observed assignment or mutation. Only returned results report whether recording reached its limit. Failed attempts have unknown cap status.
 
-| Mode | Attempts | Returned off / on | Matching previews | Complete matches | Returned with changed binding | Hit trace cap |
+| Mode | Attempts | Returned off / on | Matching previews | Complete matches | Returned with changed binding | Returned with trace cap |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Plain JavaScript | 50 | 16 / 16 | 16 | 15 | 16 | 1 |
 | With JavaScript helpers | 50 | 47 / 47 | 47 | 45 | 44 | 7 |

@@ -2,7 +2,7 @@ import { afterEach, expect, it, vi } from "vitest";
 
 import { GET } from "#/app/api/sandbox/availability/route";
 
-import { sandboxRelease } from "../release";
+import { playgroundSandbox, sandboxRelease } from "../release";
 
 const host = "dstruct.pro";
 const request = new Request("https://dstruct.pro/api/sandbox/availability", {
@@ -42,4 +42,12 @@ it("requires production, an exact host, global opt-in and separate language appr
   vi.stubEnv("VERCEL_ENV", "production");
   vi.stubEnv("DSTRUCT_SANDBOX", "");
   expect(GET(request).status).toBe(404);
+});
+
+it("offers the local Home and Playground entry only on the approved parent", () => {
+  vi.stubEnv("DSTRUCT_LOCAL_RUNNER", "1");
+  vi.stubEnv("DSTRUCT_SANDBOX", "");
+  expect(playgroundSandbox("localhost:3113").available).toBe(true);
+  for (const other of [null, "127.0.0.1:3113", "localhost:4174", host])
+    expect(playgroundSandbox(other).available).toBe(false);
 });

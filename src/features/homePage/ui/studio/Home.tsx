@@ -1,6 +1,8 @@
+import { headers } from "next/headers";
 import Link from "next/link";
+import { Suspense } from "react";
 
-import { sandboxRelease } from "#/features/sandbox/release";
+import { playgroundSandbox } from "#/features/sandbox/release";
 import { lessonSlug } from "#/features/studio/lesson";
 import { scenes, studioHref } from "#/features/studio/manifest";
 import { practice, practiceHref } from "#/features/studio/practice";
@@ -10,6 +12,17 @@ import { localePathForPage } from "#/i18n/localePathForPage";
 import ui from "#/shared/ui/studio/controls.module.css";
 
 import styles from "./home.module.css";
+
+// Keep the request-specific host check outside the static Home shell.
+async function SandboxAction({ href, label }: { href: string; label: string }) {
+  const { available } = playgroundSandbox((await headers()).get("host"));
+  if (!available) return null;
+  return (
+    <Link href={href} prefetch={false}>
+      {label} ↗
+    </Link>
+  );
+}
 
 export function Home({
   LL,
@@ -100,14 +113,14 @@ export function Home({
           >
             {LL.LESSON_CTA()} →
           </Link>
-          {(sandboxRelease("dstruct.pro").languages.length > 0 ||
+          {(process.env.DSTRUCT_SANDBOX === "enabled" ||
             process.env.DSTRUCT_LOCAL_RUNNER === "1") && (
-            <Link
-              href={localePathForPage(locale, "/playground?view=sandbox")}
-              prefetch={false}
-            >
-              {LL.SANDBOX_OPEN()} ↗
-            </Link>
+            <Suspense fallback={null}>
+              <SandboxAction
+                href={localePathForPage(locale, "/playground?view=sandbox")}
+                label={LL.SANDBOX_OPEN()}
+              />
+            </Suspense>
           )}
           <details className={styles.practice}>
             <summary>{LL.STUDIO_PRACTICE()}</summary>
