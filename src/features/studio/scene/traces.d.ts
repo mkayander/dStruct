@@ -7,13 +7,17 @@ export type Cue = {
   x: number;
   wave?: CellWave;
 };
-export type VariableUpdate = {
+export type CallSite = {
   line: number;
   python: number;
-  frame: readonly (readonly (number | string)[])[];
   values: Record<string, number | string>;
 };
+export type VariableUpdate = CallSite & {
+  frame: readonly (readonly (number | string)[])[];
+  callers?: readonly CallSite[];
+};
 export type Operation = {
+  pending?: number[];
   updates?: VariableUpdate[];
   outer?: number;
   t: number;

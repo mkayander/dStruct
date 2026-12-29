@@ -321,6 +321,12 @@ test("3D is the default outside replay and sound follows the tab into live data"
     await button(name).click();
     await expect(cues).toHaveAttribute("data-channels", "2");
   }
+  const timeline = page.getByRole("slider").first();
+  for (const key of ["ArrowRight", "ArrowLeft"]) {
+    await cues.evaluate((element) => element.removeAttribute("data-channels"));
+    await timeline.press(key);
+    await expect(cues).toHaveAttribute("data-channels", "2");
+  }
   await button("Tree").click();
   await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
   await page.goto(

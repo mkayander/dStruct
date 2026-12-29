@@ -144,7 +144,7 @@ export function depthFirst(base: Recording): Recording {
     sounds.push({
       t: time,
       kind: "cells",
-      wave: { columns: width!, cells: [cell] },
+      wave: { columns: width!, rows: width!, cells: [cell] },
       v: 0,
       x: 0,
     });
@@ -154,12 +154,28 @@ export function depthFirst(base: Recording): Recording {
     const depth = steps.length;
     dist[cell] = depth;
     activate(cell);
+    if (cell !== goal) {
+      for (const next of [cell + 1, cell + width, cell - 1, cell - width]) {
+        if (
+          next < 0 ||
+          next >= walls.length ||
+          Math.abs((next % width) - (cell % width)) > 1 ||
+          walls[next] ||
+          seen.has(next)
+        )
+          continue;
+        parent.set(next, cell);
+        seen.add(next);
+        pending.push(next);
+      }
+    }
     steps.push({
       t: time,
       d: 0.155,
       line: 6,
       depth,
       group: [cell],
+      pending: pending.slice().reverse(),
       stats: [depth + 1, pending.length],
       event: "Visiting cell <b>" + cell + "</b>",
       reason:
@@ -167,19 +183,6 @@ export function depthFirst(base: Recording): Recording {
     });
     time += 0.155;
     if (cell === goal) break;
-    for (const next of [cell + 1, cell + width, cell - 1, cell - width]) {
-      if (
-        next < 0 ||
-        next >= walls.length ||
-        Math.abs((next % width) - (cell % width)) > 1 ||
-        walls[next] ||
-        seen.has(next)
-      )
-        continue;
-      parent.set(next, cell);
-      seen.add(next);
-      pending.push(next);
-    }
   }
   const path = [];
   for (
