@@ -1,7 +1,11 @@
 import type { Snapshot } from "../liveSnapshot";
 import type { Cue } from "./traces";
 
-export function liveCue(snapshot: Snapshot, active: string): Cue | null {
+export function liveCue(
+  snapshot: Snapshot,
+  active: string,
+  azimuth = 0,
+): Cue | null {
   const { marks, kind } = snapshot;
   const index = marks.findIndex((mark) => mark.id === active);
   const mark = marks[index];
@@ -38,6 +42,13 @@ export function liveCue(snapshot: Snapshot, active: string): Cue | null {
     t: 0,
     kind: kind === "array" ? "tick" : "node",
     v: snapshot.network ? mark.level : level,
-    x: Math.max(-1, Math.min(1, (mark.x * 2) / snapshot.width)),
+    x: Math.max(
+      -1,
+      Math.min(
+        1,
+        ((mark.x * Math.cos(azimuth) - mark.z * Math.sin(azimuth)) * 2) /
+          snapshot.width,
+      ),
+    ),
   };
 }

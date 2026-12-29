@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import type { ObservationView } from "#/features/visualization/transition";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
@@ -17,10 +18,12 @@ export function LiveSound({
   snapshot,
   active,
   operation,
+  observation,
 }: {
   snapshot: Snapshot;
   active?: string;
   operation: number;
+  observation?: ObservationView;
 }) {
   const { LL } = useI18nContext();
   const enabled = useSyncExternalStore(
@@ -54,10 +57,23 @@ export function LiveSound({
     const before = previous.current;
     previous.current = { operation, active, snapshot };
     if (before.operation === operation || !enabled || document.hidden) return;
+    if (observation) {
+      const { change, azimuth, scrub } = observation;
+      if (!scrub || !change) player.cancelScrub();
+      if (!change) return;
+      const source = change.removed.includes(change.active)
+        ? change.before
+        : snapshot;
+      const cue = liveCue(source, change.active, azimuth.current);
+      if (!cue) return;
+      if (scrub) player.scrub(cue, azimuth.current);
+      else player.playCue(cue, azimuth.current);
+      return;
+    }
     const source = operation < before.operation ? before : { snapshot, active };
     const cue = source.active ? liveCue(source.snapshot, source.active) : null;
     if (cue) player.playCue(cue);
-  }, [enabled, active, operation, player, snapshot]);
+  }, [enabled, active, operation, player, snapshot, observation]);
 
   return (
     <Control

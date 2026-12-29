@@ -1,0 +1,664 @@
+import { spawnSync } from "node:child_process";
+import { Worker } from "node:worker_threads";
+import { beforeAll, expect, test } from "vitest";
+
+import {
+  eventSchema,
+  type Observation,
+  PROTOCOL_VERSION,
+  type Reply,
+  responseSchema,
+} from "#/features/sandbox/protocol";
+import { replay } from "#/features/sandbox/replay";
+import { container, display, unpack } from "#/features/sandbox/watch";
+
+type Result = {
+  value: string;
+  stdout?: string;
+  argumentsAfter: string;
+  limited: boolean;
+  events: Observation[];
+};
+let workerSource: string;
+
+// Exercise the real compiled QuickJS guest and worker, never evaluate a
+// submission in the test process. Only the browser message transport is mocked.
+beforeAll(() => {
+  const built = spawnSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import {runnerAssets} from "./scripts/runner/assets.mjs";
+    const {files} = await runnerAssets("http://localhost:3113");
+    process.stdout.write(files.get("/javascript.js")[1]);
+  `,
+    ],
+    { encoding: "utf8", maxBuffer: 16 * 1024 * 1024 },
+  );
+  if (built.status !== 0) throw Error(built.stderr);
+  workerSource = `
+    const {parentPort} = require("node:worker_threads");
+    globalThis.postMessage = message => parentPort.postMessage(message);
+    parentPort.on("message", data => globalThis.onmessage({data}));
+    ${built.stdout}
+  `;
+});
+
+async function javascript(
+  code: string,
+  entry: string,
+  input: unknown,
+  trace = true,
+): Promise<Result> {
+  const worker = new Worker(workerSource, { eval: true });
+  const events: Observation[] = [];
+  try {
+    return await new Promise<Result>((resolve, reject) => {
+      worker.on("error", reject);
+      worker.on(
+        "message",
+        (
+          message:
+            Reply | { type: "initialized"; version: number; language: string },
+        ) => {
+          try {
+            if (message.type === "initialized") {
+              expect(message).toMatchObject({
+                language: "javascript",
+                version: PROTOCOL_VERSION,
+              });
+              worker.postMessage({
+                id: crypto.randomUUID(),
+                language: "javascript",
+                version: PROTOCOL_VERSION,
+                code,
+                entry,
+                input: JSON.stringify(input),
+                stdin: "",
+                trace,
+              });
+              return;
+            }
+            const data = responseSchema.parse(message);
+            if (data.type === "batch") {
+              expect(data.start).toBe(events.length);
+              expect(Buffer.byteLength(JSON.stringify(data))).toBeLessThan(
+                32768,
+              );
+              events.push(...data.events);
+            } else if (data.type === "error")
+              reject(Object.assign(Error(data.message), { events }));
+            else
+              resolve({
+                events,
+                value: data.value,
+                argumentsAfter: data.argumentsAfter,
+                limited: data.limited,
+                stdout: data.stdout,
+              });
+          } catch (error) {
+            reject(error);
+          }
+        },
+      );
+      worker.postMessage({});
+    });
+  } finally {
+    await worker.terminate();
+  }
+}
+
+const binary = ["python", "python3"].find(
+  (cmd) => spawnSync(cmd, ["-c", "pass"]).status === 0,
+);
+function python(
+  code: string,
+  entry: string,
+  input: unknown,
+  trace = true,
+): Result {
+  const result = spawnSync(
+    binary!,
+    [
+      "-c",
+      `
+import ast, json, pathlib, sys
+events=[]
+def _observe(item):
+    events.append(json.loads(item))
+    return len(events)<256
+_job=sys.stdin.read()
+tree=ast.parse(pathlib.Path("scripts/runner/trace.py").read_text(encoding="utf-8"))
+last=tree.body.pop()
+exec(compile(tree, "trace.py", "exec"))
+result=json.loads(eval(compile(ast.Expression(last.value), "trace.py", "eval")))
+print(json.dumps(dict(**result, events=events, limited=len(events)>=256)))
+`,
+    ],
+    {
+      encoding: "utf8",
+      input: JSON.stringify({
+        code,
+        entry,
+        input: JSON.stringify(input),
+        trace,
+        stdin: "",
+      }),
+    },
+  );
+  if (result.status !== 0) throw Error(result.stderr);
+  const data = JSON.parse(result.stdout);
+  return {
+    ...data,
+    events: data.events.map((event: unknown) => eventSchema.parse(event)),
+  };
+}
+
+const pairs = `function reducePairs(text) {
+  const pending = []
+  for (const letter of text) {
+    if (pending.at(-1) === letter) pending.pop()
+    else pending.push(letter)
+  }
+  return pending.join("")
+}`;
+const matching = `def collapse(letters):
+    kept = []
+    for current in letters:
+        if kept and kept[-1] == current:
+            kept.pop()
+        else:
+            kept.append(current)
+    return "".join(kept)`;
+
+for (const language of ["javascript", "python"]) {
+  const js = language === "javascript";
+  const run = js ? javascript : python;
+  const fixture = test.skipIf(!js && !binary);
+  fixture(
+    language +
+      " attributes all six edits to the completed line and rewinds each cursor",
+    async () => {
+      const source = js ? pairs : matching;
+      const entry = js ? "reducePairs" : "collapse";
+      const traced = await run(source, entry, ["abbaca"]);
+      const off = await run(source, entry, ["abbaca"], false);
+      expect(off.events).toEqual([]);
+      expect({ ...traced, events: [] }).toEqual(off);
+      expect(unpack(traced.value)).toBe("ca");
+      const steps = replay(traced.events);
+      const mutations = steps.flatMap((step) =>
+        step.changes
+          .filter((change) => change.kind === "mutate")
+          .map((change) => [
+            step.event.line,
+            change.before?.text,
+            change.after?.text,
+          ]),
+      );
+      const push = js ? 5 : 7;
+      const pop = js ? 4 : 5;
+      expect(mutations).toEqual([
+        [push, "[]", "[a]"],
+        [push, "[a]", "[a, b]"],
+        [pop, "[a, b]", "[a]"],
+        [pop, "[a]", "[]"],
+        [push, "[]", "[c]"],
+        [push, "[c]", "[c, a]"],
+      ]);
+      for (let i = steps.length - 1; i >= 0; i--)
+        expect(steps[i]).toEqual(replay(traced.events.slice(0, i + 1)).at(-1));
+      const broken = await run(
+        source.replace(js ? "===" : "==", js ? "!==" : "!="),
+        entry,
+        ["abbaca"],
+      );
+      expect(unpack(broken.value)).not.toBe("ca");
+      const renamed = await run(
+        source.replaceAll(js ? "pending" : "kept", "accumulator"),
+        entry,
+        ["zzX"],
+      );
+      expect(unpack(renamed.value)).toBe("X");
+      expect(
+        replay(renamed.events)
+          .flatMap((step) => step.changes)
+          .filter(
+            (change) =>
+              change.name === "accumulator" && change.kind === "mutate",
+          ),
+      ).toHaveLength(3);
+    },
+  );
+  fixture(
+    language +
+      " keeps aliases, suspended caller state, throw attribution and recursion identities",
+    async () => {
+      const source = js
+        ? `function work(items) {
+      let same = items;
+      let total = 3;
+      function visit(level) {
+        if (level) return visit(level-1);
+        same.push(9);
+        throw Error("failed");
+      }
+      try {total = visit(2)} catch {}
+      total = total;
+      return items;
+    }`
+        : `def work(items):
+    same = items
+    total = 3
+    def visit(level):
+        if level: return visit(level-1)
+        same.append(9)
+        raise ValueError("failed")
+    try: total = visit(2)
+    except ValueError: pass
+    total = total
+    return items`;
+      const traced = await run(source, "work", [[1]]);
+      const steps = replay(traced.events);
+      const calls = steps.filter(
+        (step) => step.event.scope === "visit" && step.event.kind === "call",
+      );
+      expect(new Set(calls.map((step) => step.event.frame)).size).toBe(3);
+      const mutation = steps.find((step) =>
+        step.changes.some((change) => change.kind === "mutate"),
+      );
+      expect(mutation?.event.line).toBe(6);
+      expect(
+        mutation?.frames[0]?.locals.find((item) => item.name === "items")?.text,
+      ).toBe("[1, 9]");
+      expect(
+        steps.filter((step) => step.event.kind === "exception").length,
+      ).toBeGreaterThan(0);
+      expect(
+        steps
+          .flatMap((step) => step.changes)
+          .filter(
+            (change) => change.name === "total" && change.kind === "assign",
+          ),
+      ).toHaveLength(0);
+      expect(display(unpack(traced.argumentsAfter))).toBe("[[1, 9]]");
+    },
+  );
+}
+
+test("QuickJS preserves lexical identity, postfix results, getters, and finally", async () => {
+  const source = `function inspect(items) {
+    "use strict";
+    let count = 0, index = 0;
+    const object = {get key(){count++;return 1}};
+    const next = () => ++count;
+    let result=items[index++]+=next();
+    {let result=1;result++;}
+    try { return object.key } finally { return [index,count,result] }
+  }`;
+  const trace = await javascript(source, "inspect", [[7]]);
+  const off = await javascript(source, "inspect", [[7]], false);
+  expect({ ...trace, events: [] }).toEqual(off);
+  expect(display(unpack(trace.value))).toBe("[1, 2, 8]");
+  const changes = replay(trace.events).flatMap((step) =>
+    step.changes.filter((change) => change.name === "result"),
+  );
+  expect(new Set(changes.map((item) => item.id)).size).toBe(2);
+  expect(display(unpack(trace.events.at(-1)!.value))).toBe("[1, 2, 8]");
+});
+
+test("QuickJS distinguishes separate same-line statements and defers the caller assignment", async () => {
+  const source = `function solve(value) {
+    function add(number){return number + 1}
+    let lo = 0; lo = add(value); lo++;
+    return lo
+  }`;
+  const steps = replay((await javascript(source, "solve", [3])).events);
+  const writes = steps.filter((step) =>
+    step.changes.some((change) => change.name === "lo"),
+  );
+  expect(writes.map((item) => item.event.column)).toEqual([5, 17, 34]);
+  expect(writes[1]?.changes[0]?.after?.value).toBe(4);
+  expect(steps.indexOf(writes[1]!)).toBeGreaterThan(
+    steps.findIndex(
+      (item) => item.event.scope === "add" && item.event.kind === "return",
+    ),
+  );
+});
+
+test("QuickJS class methods, destructuring, and bounded output survive instrumentation", async () => {
+  const code = `class Example { run(values) {
+    const [left,right] = values
+    ;[values[0],values[1]] = [right,left]
+    for(let i=0;i<1000;i++) values[0]++
+    return values
+  }}`;
+  const trace = await javascript(code, "Example.run", [[4, 7]]);
+  expect(trace.events).toHaveLength(256);
+  expect(trace.limited).toBe(true);
+  expect(display(unpack(trace.value))).toBe("[1007, 4]");
+});
+
+test.skipIf(!binary)(
+  "Python captures grouped writes, deletion, aliasing and keyword-only arguments",
+  () => {
+    const code = `class Solution:
+    def solve(self, *, number):
+        rows = [[0] * 2] * 2
+        rows[1][0] = number
+        left = 1; right = 2
+        left, right = right, left
+        del right
+        return rows`;
+    const trace = python(code, "Solution.solve", { number: 9 });
+    const steps = replay(trace.events);
+    const rows = unpack(trace.value);
+    expect(container(rows) && rows.fields["1"]).toEqual({ $ref: 2 });
+    expect(
+      steps
+        .find((step) => step.event.line === 6)
+        ?.changes.map((item) => item.name),
+    ).toEqual(["left", "right"]);
+    expect(steps.find((step) => step.event.line === 7)?.changes[0]?.kind).toBe(
+      "delete",
+    );
+  },
+);
+for (const language of ["javascript", "python"]) {
+  const js = language === "javascript";
+  const run = js ? javascript : python;
+  test.skipIf(!js && !binary)(
+    language +
+      " locates committed partial effects at the throw, never the catch",
+    async () => {
+      const source = js
+        ? `function fail(items) {
+      let target = 7
+      try {
+        target = (items.push(4), missing())
+      } catch (error) {
+        target += 2
+      }
+      return target
+    }`
+        : `def fail(items):
+    target = 7
+    try:
+        items.append(4); target = missing()
+    except NameError:
+        target += 2
+    return target`;
+      const trace = await run(source, "fail", [[]]);
+      const off = await run(source, "fail", [[]], false);
+      expect({ ...trace, events: [] }).toEqual(off);
+      expect(unpack(trace.value)).toBe(9);
+      const steps = replay(trace.events);
+      const mutation = steps.filter((step) =>
+        step.changes.some((change) => change.kind === "mutate"),
+      );
+      expect(mutation).toHaveLength(1);
+      expect(mutation[0]?.event).toMatchObject({ line: 4, phase: "throw" });
+      expect(
+        steps
+          .flatMap((step) => step.changes)
+          .filter(
+            (change) => change.name === "target" && change.kind === "assign",
+          ),
+      ).toMatchObject([{ before: { value: 7 }, after: { value: 9 } }]);
+    },
+  );
+}
+
+test("QuickJS preserves class instance fields and one mutation through a child argument", async () => {
+  const code = `class Box {
+    constructor(items) { this.items=items }
+    append() { this.items.push(4); return this.items }
+  }
+  function change(values) {
+    const box=new Box(values)
+    const result=box.append()
+    return result===values && box.items===values
+  }`;
+  const trace = await javascript(code, "change", [[1]]);
+  const off = await javascript(code, "change", [[1]], false);
+  expect({ ...trace, events: [] }).toEqual(off);
+  expect(unpack(trace.value)).toBe(true);
+  const stack = replay(trace.events);
+  expect(
+    stack
+      .filter((step) => step.changes.some((change) => change.kind === "mutate"))
+      .map((step) => step.event.scope),
+  ).toEqual(["constructor", "append"]);
+  expect(
+    stack.find(
+      (step) => step.event.scope === "append" && step.event.kind === "line",
+    )?.frames[0]?.locals[0]?.text,
+  ).toBe("[1, 4]");
+});
+
+test("QuickJS preserves ASI, labelled continue, unary returns, and finally side effects", async () => {
+  const code = `function run(values){
+    const steps=[]
+    function inspect(flag) {
+      if (flag===0) return(2)
+      if (flag===1) return{value:3}
+      if (flag===2) return!flag
+      if (flag===3) return-flag
+      return
+        100
+    }
+    outer: for (const value of values) {
+      try {
+        for(let index=0; index<2; index++){
+          steps.push(inspect(value))
+          continue outer
+        }
+      } finally {steps.push("ok")}
+    }
+    return steps
+  }`;
+  const trace = await javascript(code, "run", [[0, 1, 2, 3, 4]]);
+  const off = await javascript(code, "run", [[0, 1, 2, 3, 4]], false);
+  expect({ ...trace, events: [] }).toEqual(off);
+  expect(display(unpack(trace.value))).toBe(
+    "[2, ok, {value = 3}, ok, false, ok, -3, ok, undefined, ok]",
+  );
+});
+
+test("QuickJS reports unsupported recording before invoking asynchronous or generator entries", async () => {
+  await expect(
+    javascript("async function run(){return 5}", "run", []),
+  ).rejects.toThrow(/without recording/);
+  await expect(
+    javascript("function* run(){yield 5}", "run", []),
+  ).rejects.toThrow(/Generator entries/);
+  await expect(
+    javascript("async function run(){return 5}", "run", [], false),
+  ).resolves.toMatchObject({ value: "5", events: [] });
+});
+
+test.skipIf(!binary)(
+  "Python leaves postponed annotations and custom accessors untouched",
+  () => {
+    const code = `from __future__ import annotations
+class Box:
+    @property
+    def __dict__(self):
+        raise AssertionError("accessor was called")
+    def __repr__(self):
+        raise AssertionError("repr was called")
+def run(values: MissingType) -> int:
+    box = Box()
+    return len(values)`;
+    const trace = python(code, "run", [[0, 1]]);
+    expect(trace.value).toBe("2");
+    expect({ ...trace, events: [] }).toEqual(
+      python(code, "run", [[0, 1]], false),
+    );
+    expect(() => python("async def run(): return 5", "run", [])).toThrow(
+      /Async and generator/,
+    );
+    expect(() => python("def run(): yield 5", "run", [])).toThrow(
+      /Async and generator/,
+    );
+  },
+);
+
+test("classic loop initialization, test and update keep their original locations", async () => {
+  const code = `function run(){
+    let total=0
+    for(
+      let index=0;
+      index < 3;
+      index++
+    ) total+=index
+    return total
+  }`;
+  const trace = await javascript(code, "run", []);
+  const off = await javascript(code, "run", [], false);
+  expect({ ...trace, events: [] }).toEqual(off);
+  const steps = replay(trace.events);
+  expect(
+    steps.flatMap((step) =>
+      step.changes
+        .filter((change) => change.name === "index")
+        .map((change) => [step.event.line, change.after?.value]),
+    ),
+  ).toEqual([
+    [4, 0],
+    [6, 1],
+    [6, 2],
+    [6, 3],
+  ]);
+});
+
+test("a helper declared before its captured lexical binding owns the completed change", async () => {
+  const code = `function run(){
+    function bump(){ count++ }
+    let count=0
+    bump()
+    return count
+  }`;
+  const trace = await javascript(code, "run", []);
+  const changes = replay(trace.events).filter((step) =>
+    step.changes.some((change) => change.name === "count"),
+  );
+  expect(changes.map((step) => step.event.scope)).toEqual(["run", "bump"]);
+  expect(changes[1]?.frames[0]?.locals[0]?.value).toBe(1);
+});
+
+test("closures from separate loop iterations retain separate cells across repeated invocations", async () => {
+  const code = `function run(){
+    const read=[]
+    for(let index=0;index<3;index++)read.push(()=>index)
+    return [read[0](),read[1](),read[2](),read[0]()]
+  }`;
+  const trace = await javascript(code, "run", []);
+  const off = await javascript(code, "run", [], false);
+  expect({ ...trace, events: [] }).toEqual(off);
+  expect(display(unpack(trace.value))).toBe("[0, 1, 2, 0]");
+  const ids = trace.events
+    .filter((event) => event.phase === "enter" && event.scope === "function")
+    .map((event) => event.bindings?.index);
+  expect(ids).toHaveLength(4);
+  expect(new Set(ids).size).toBe(3);
+  expect(ids[0]).toBe(ids[3]);
+});
+
+test("throw retains the original source through finally unless cleanup replaces the error", async () => {
+  const code = `function run(replace){
+    let total=0
+    try {
+      throw Error("original")
+    } finally {
+      total++
+      if(replace)throw Error("replacement")
+    }
+  }`;
+  for (const replace of [false, true]) {
+    await expect(javascript(code, "run", [replace])).rejects.toMatchObject({
+      message: replace ? "Error: replacement" : "Error: original",
+      events: expect.arrayContaining([
+        expect.objectContaining({
+          kind: "exception",
+          phase: "unwind",
+          line: replace ? 7 : 4,
+        }),
+      ]),
+    });
+  }
+});
+
+test("QuickJS without recording prints bounded data without accessing guest properties", async () => {
+  const script = `let reads=0;
+    const record = {get trap(){reads++;return 5}};
+    console.log("sum",3,[4,5],record);
+    console.warn("warning");
+    console.error("error");
+    if (reads) throw Error("getter executed");`;
+  const result = await javascript(script, "", [], false);
+  expect(result.stdout).toBe(
+    "sum 3 [4, 5] {trap = [Getter]}\nwarning\nerror\n",
+  );
+  expect(result.events).toEqual([]);
+  expect(result.limited).toBe(false);
+});
+
+test.skipIf(!binary)(
+  "unrecorded Python preserves print spacing, stderr order and the actual result",
+  () => {
+    const result = python(
+      `import sys
+def run():
+    print("first", "second", sep=":", end=" ")
+    print("last",file=sys.stderr)
+    return 17`,
+      "run",
+      [],
+      false,
+    );
+    expect(result.stdout).toBe("first:second last\n");
+    expect(result.events).toEqual([]);
+    expect(result.value).toBe("17");
+  },
+);
+
+for (const language of ["javascript", "python"]) {
+  const js = language === "javascript";
+  const run = js ? javascript : python;
+  test.skipIf(!js && !binary)(
+    language +
+      " bounds unrecorded output in UTF-16 units including the cutoff marker",
+    async () => {
+      const exact = js ? "console.log('a'.repeat(1999))" : "print('a'*1999)";
+      const huge = js
+        ? "console.log(String.fromCodePoint(0x1f600).repeat(100000)); console.log('ignored')"
+        : "print(chr(0x1f600)*100000); print('ignored')";
+      expect((await run(exact, "", [], false)).stdout).toBe(
+        "a".repeat(1999) + "\n",
+      );
+      const result = await run(huge, "", [], false);
+      expect(result.stdout).toBe("😀".repeat(999) + "…");
+      expect(result.events).toEqual([]);
+      expect(result.limited).toBe(false);
+    },
+  );
+
+  test.skipIf(!js && !binary)(
+    language +
+      " never mixes trace events with fallback output after truncation",
+    async () => {
+      const code = js
+        ? "for(let index=0;index<300;index++)console.log('trace')"
+        : "for index in range(300): print('trace')";
+      const trace = await run(code, "", []);
+      expect(trace.events.some((event) => event.kind === "output")).toBe(true);
+      expect(trace.stdout).toBeUndefined();
+      expect(
+        (await run(js ? "1+1" : "pass", "", [], false)).stdout,
+      ).toBeUndefined();
+    },
+  );
+}

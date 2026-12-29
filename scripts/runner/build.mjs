@@ -6,6 +6,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { PROTOCOL_VERSION } from "../../src/features/sandbox/protocol.ts";
 import { runnerAssets } from "./assets.mjs";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
@@ -41,7 +42,7 @@ notices.push(
   await readFile(join(dirname(heap), "LICENSE"), "utf8"),
 );
 files.set("/notices.txt", ["text/plain", notices.join("\n\n")]);
-const manifest = { version: 2, parent, assets: {} };
+const manifest = { version: PROTOCOL_VERSION, parent, assets: {} };
 for (const [url, [type, body, policy]] of files) {
   const path = url === "/" ? "/index.html" : url;
   if (type === "text/javascript" || type === "text/html") {

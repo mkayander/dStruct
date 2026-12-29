@@ -10,6 +10,7 @@ import { ArgsEditor } from "#/features/argsEditor/ui/ArgsEditor";
 import { useProjectPanelData } from "#/features/project/hooks/useProjectPanelData";
 import { useProjectBrowserContext } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 import { TestCaseSelectBar } from "#/features/project/ui/TestCaseSelectBar";
+import { SandboxLink } from "#/features/sandbox/SandboxLink";
 import { useI18nContext } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
@@ -101,6 +102,7 @@ export const ProjectPanel: React.FC = () => {
           sx={{ display: "flex", flexFlow: "column nowrap", p: 2, gap: 1 }}
         >
           <ProjectInfo project={selectedProject.data} />
+          <SandboxLink />
 
           <TestCaseSelectBar selectedProject={selectedProject} />
 

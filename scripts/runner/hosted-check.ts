@@ -1,6 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { responseSchema } from "../../src/features/sandbox/protocol";
+import {
+  PROTOCOL_VERSION,
+  responseSchema,
+} from "../../src/features/sandbox/protocol";
 
 const runner = "https://dstruct-runner.vercel.app";
 const app = "https://dstruct.pro";
@@ -28,7 +31,7 @@ for (const language of ["javascript", "python"] as const) {
       expect(new URL(page.url()).origin).toBe(app);
       for (const cancel of [true, false]) {
         const result = await page.evaluate(
-          async ({ runner, language, cancel }) => {
+          async ({ runner, language, cancel, version }) => {
             const iframe = document.createElement("iframe");
             iframe.sandbox.add("allow-scripts", "allow-same-origin");
             iframe.referrerPolicy = "no-referrer";
@@ -48,7 +51,7 @@ for (const language of ["javascript", "python"] as const) {
                     event.origin !== runner ||
                     event.data?.type !== "ready" ||
                     event.data.language !== language ||
-                    event.data?.version !== 2
+                    event.data?.version !== version
                   )
                     return;
                   window.removeEventListener("message", ready);
@@ -83,7 +86,7 @@ for (const language of ["javascript", "python"] as const) {
                 };
                 const job = {
                   id,
-                  version: 2,
+                  version,
                   language,
                   code: cancel
                     ? language === "javascript"
@@ -101,7 +104,7 @@ for (const language of ["javascript", "python"] as const) {
                 stale.port1.onmessage = () =>
                   reject(new Error("Accepted stale job"));
                 iframe.contentWindow!.postMessage(
-                  { ...job, version: 1 },
+                  { ...job, version: 2 },
                   runner,
                   [stale.port2],
                 );
@@ -113,7 +116,7 @@ for (const language of ["javascript", "python"] as const) {
               iframe.remove();
             }
           },
-          { runner, language, cancel },
+          { runner, language, cancel, version: PROTOCOL_VERSION },
         );
         let count = 0;
         const replies = result.messages.map((item) =>

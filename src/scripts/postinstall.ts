@@ -3,6 +3,10 @@ import { existsSync, mkdirSync } from "fs";
 import { join } from "path";
 import { promisify } from "util";
 
+import { stageMonaco } from "./stageMonaco";
+
+stageMonaco();
+
 const execAsync = promisify(exec);
 
 // Detect OS for virtual environment paths

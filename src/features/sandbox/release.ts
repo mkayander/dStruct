@@ -18,3 +18,10 @@ export function sandboxRelease(host: string | null) {
     graphics: process.env.DSTRUCT_SANDBOX_3D === "enabled",
   };
 }
+
+export function playgroundSandbox(host: string | null) {
+  const local =
+    process.env.DSTRUCT_LOCAL_RUNNER === "1" && host === "localhost:3113";
+  const release = sandboxRelease(host);
+  return { local, release, available: local || release.languages.length > 0 };
+}

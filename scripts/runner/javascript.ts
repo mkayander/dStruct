@@ -14,6 +14,7 @@ const outcome = z.union([
   z.strictObject({
     value: z.string().max(4096),
     argumentsAfter: z.string().max(4096),
+    stdout: z.string().max(2000).optional(),
   }),
   z.strictObject({ error: z.string().max(1000) }),
 ]);
@@ -35,9 +36,15 @@ function execute(engine: QuickJSWASMModule, job: Job) {
       if (!trace || output.full || !value || vm.typeof(value) !== "string")
         return vm.false;
       const text = vm.getString(value);
-      if (text.length > 14000) return vm.false;
+      if (text.length > 14000) {
+        output.cut();
+        return vm.false;
+      }
       const event = eventSchema.safeParse(JSON.parse(text));
-      if (!event.success) return vm.false;
+      if (!event.success) {
+        output.cut();
+        return vm.false;
+      }
       output.record(event.data);
       return vm.true;
     });
@@ -83,19 +90,21 @@ function execute(engine: QuickJSWASMModule, job: Job) {
         if (vm.typeof(state.value) !== "string") throw Error("Missing result");
         const parsed = outcome.parse(JSON.parse(vm.getString(state.value)));
         if ("error" in parsed) output.fail(parsed.error);
-        else output.done(parsed.value, parsed.argumentsAfter);
+        else output.done(parsed.value, parsed.argumentsAfter, parsed.stdout);
       } finally {
         state.value.dispose();
       }
     } finally {
       promise.dispose();
     }
+  } catch (error) {
+    output.fail(error);
   } finally {
     vm.dispose();
   }
 }
 
-listen(async () => {
+listen("javascript", async () => {
   const engine = await newQuickJSWASMModuleFromVariant(variant);
   return (job) => execute(engine, job);
 });

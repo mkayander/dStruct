@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { requestSchema, responseSchema } from "../protocol";
 import { display, inspect, visual } from "../watch";
 
-const common = { id: "75defb4c-8537-484d-8a50-f707e4bebbc1", version: 2 };
+const common = { id: "75defb4c-8537-484d-8a50-f707e4bebbc1", version: 3 };
 const values = { $id: 2, kind: "list", fields: { 0: 7, 1: 3 }, more: false };
 describe("guest trace", () => {
   it("rejects unknown fields, oversized batches, input and protocol drift", () => {
@@ -17,7 +17,7 @@ describe("guest trace", () => {
     };
     expect(requestSchema.safeParse(job).success).toBe(true);
     for (const patch of [
-      { version: 3 },
+      { version: 2 },
       { entry: "invalid path" },
       { input: " ".repeat(8193) },
       { token: "unexpected" },
@@ -31,6 +31,17 @@ describe("guest trace", () => {
       responseSchema.safeParse({ ...batch, events: Array(5).fill(step) })
         .success,
     ).toBe(false);
+  });
+  it("marks truncation by either the interpreter or the text preview", () => {
+    const sixteen = Array.from({ length: 16 }, (_, index) => index);
+    const complete = { ...values, fields: { ...sixteen } };
+    expect(display(complete)).toBe("[" + sixteen.join(", ") + "]");
+    const abbreviated = "[" + sixteen.join(", ") + ", …]";
+    expect(display({ ...complete, more: true })).toBe(abbreviated);
+    expect(display({ ...values, fields: { ...sixteen, 16: 42 } })).toBe(
+      abbreviated,
+    );
+    expect(display({ ...values, more: true })).toBe("[7, 3, …]");
   });
   it("shows references without following cycles and avoids drawing partial lists", () => {
     const locals = inspect(
@@ -46,7 +57,7 @@ describe("guest trace", () => {
       "3",
     ]);
     expect(visual({ ...values, more: true })).toBeNull();
-    expect(visual({ ...values, fields: { 0: "5" } })).toBeNull();
+    expect(visual({ ...values, fields: { 0: "5" } })?.kind).toBe("list");
     expect(display({ $cut: true })).toBe("…");
   });
 });
