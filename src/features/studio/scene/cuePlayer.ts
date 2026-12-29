@@ -1,3 +1,4 @@
+import { renderWave } from "./cells";
 import { makeCue } from "./sound";
 import type { Cue } from "./traces";
 
@@ -15,9 +16,17 @@ export function createCuePlayer() {
   }
   function playCue(cue: Cue) {
     if (!context || context.state !== "running" || voices.size >= 6) return;
-    const samples = makeCue(context.sampleRate, cue.kind, cue.v);
-    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
-    buffer.getChannelData(0).set(samples);
+    const channels = cue.wave
+      ? renderWave(context.sampleRate, cue.wave)
+      : ([makeCue(context.sampleRate, cue.kind, cue.v)] as const);
+    const buffer = context.createBuffer(
+      channels.length,
+      channels[0].length,
+      context.sampleRate,
+    );
+    channels.forEach((samples, index) =>
+      buffer.getChannelData(index).set(samples),
+    );
     const source = context.createBufferSource();
     source.buffer = buffer;
     const pan = context.createStereoPanner();

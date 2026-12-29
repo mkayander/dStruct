@@ -8,8 +8,9 @@ test("one stage plays a weighted route, reverses a proposal and recovers after e
   await page.goto("/");
   await dismissCookieBannerIfVisible(page);
   await expect(page.locator("canvas")).toHaveCount(1);
+  await page.getByRole("button", { name: "Graph", exact: true }).click();
   await page.getByRole("button", { name: "Dijkstra" }).click();
-  const trigger = page.getByRole("button", { name: "Explore graph in 3D" });
+  const trigger = page.getByRole("button", { name: "Edit graph" });
   await trigger.click();
   const viewer = page.getByRole("dialog", { name: "Graph lab" });
   await expect(viewer.locator("canvas")).toBeVisible();
