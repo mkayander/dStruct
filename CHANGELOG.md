@@ -1,3 +1,11 @@
+## [1.402.2](https://github.com/mkayander/dStruct/compare/v1.402.1...v1.402.2) (2026-12-29)
+
+
+### Bug Fixes
+
+* preserve mobile playground edits and keep live 3D controls usable after rotation ([e387fef](https://github.com/mkayander/dStruct/commit/e387feff1de5d216eac6f6e75afc7faeae272eeb))
+* reduce mobile rendering overhead and load Python on selection ([b5a2f0d](https://github.com/mkayander/dStruct/commit/b5a2f0db88d3f2c8498ef4f1c38adccca5785143))
+
 ## [1.402.1](https://github.com/mkayander/dStruct/compare/v1.402.0...v1.402.1) (2026-12-28)
 
 
