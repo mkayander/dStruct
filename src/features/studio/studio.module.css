@@ -94,6 +94,9 @@
   aspect-ratio: auto;
 }
 .frame[data-focus="true"] .view {
+  /* Only fullscreen needs flex sizing. In normal flow WebKit can otherwise
+     keep a zero flex height when exiting fullscreen with an aspect ratio. */
+  display: flex;
   flex: 1;
 }
 .top,
@@ -124,7 +127,6 @@
   padding: 0 10px;
 }
 .view {
-  display: flex;
   position: relative;
   min-width: 0;
   background: #04091a;
@@ -896,6 +898,7 @@
   place-items: center;
   flex: none;
   min-width: 35px;
+  padding-inline: 6px;
   height: 28px;
   background: #19233b;
   border: 1px solid #303d5c;
