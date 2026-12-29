@@ -17,7 +17,6 @@ export function MazeFrontier({
   onPause: () => void;
 }) {
   const { LL } = useI18nContext();
-  const [open, setOpen] = useState(false);
   const tracing = operation.pathAt !== undefined;
   const cells = tracing
     ? path.slice(-1 - operation.pathAt!)
@@ -34,6 +33,35 @@ export function MazeFrontier({
       ? LL.STUDIO_STACK_RULE()
       : LL.STUDIO_QUEUE_RULE();
 
+  return (
+    <Frontier
+      label={label}
+      rule={rule}
+      cells={cells}
+      head={tracing ? "" : LL.STUDIO_PENDING_NEXT()}
+      reached={reached}
+      onPause={onPause}
+    />
+  );
+}
+
+export function Frontier({
+  label,
+  rule,
+  cells,
+  head,
+  reached,
+  onPause,
+}: {
+  label: string;
+  rule: string;
+  cells: readonly (string | number)[];
+  head: string;
+  reached?: boolean;
+  onPause: () => void;
+}) {
+  const { LL } = useI18nContext();
+  const [open, setOpen] = useState(false);
   return (
     <div className={styles.frontier}>
       <button
@@ -52,7 +80,7 @@ export function MazeFrontier({
           <span>{LL.STUDIO_GOAL()}</span>
         ) : (
           <>
-            {!tracing && <small>{LL.STUDIO_PENDING_NEXT()}</small>}
+            {head && cells.length > 0 && <small>{head}</small>}
             <span className={styles.ribbon}>
               {cells.slice(0, 6).map((cell, index) => (
                 <span key={cell} data-head={index === 0}>

@@ -313,6 +313,8 @@ const en: BaseTranslation = {
   STUDIO_WAITING_CALL:"Waiting",
   STUDIO_PENDING_STACK:"Stack",
   STUDIO_PENDING_QUEUE:"Queue",
+  STUDIO_DFS_RULE:"The current call is first. Each caller waits for the call above it to return.",
+  STUDIO_PRIORITY_RULE:"The lowest tentative cost goes first. A cheaper route can move a station forward.",
   STUDIO_QUEUE_RULE:"First in, first out",
   STUDIO_STACK_RULE:"Last in, first out",
   STUDIO_PENDING_NEXT:"Next",

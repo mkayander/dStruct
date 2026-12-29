@@ -23,9 +23,10 @@ export class ControlledMap extends ArrayBase {
     callstack: CallstackHelper,
     addToCallstack?: boolean,
   ) {
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore
-    super(entries);
+    // Map(iterable) dispatches to our set override before the recorder exists.
+    // Seed native storage without logging writes for the initial snapshot.
+    super();
+    for (const [key, value] of entries ?? []) super.set(key, value);
     Object.defineProperties(this, {
       name: {
         value: name,
@@ -39,12 +40,12 @@ export class ControlledMap extends ArrayBase {
         value: new Map(
           arrayDataItemSelectors
             .selectAll(arrayData)
-            .map((item) => [item.value, item]),
+            .map((item) => [entries?.[item.index]?.[0], item]),
         ),
         enumerable: false,
       },
       nextIndex: {
-        value: 0,
+        value: arrayData.ids.length,
         enumerable: false,
         writable: true,
       },
@@ -80,7 +81,11 @@ export class ControlledMap extends ArrayBase {
   override set(key: any, value: any) {
     super.set(key, value);
 
-    this.updateItem(value, this.nextIndex++, key);
+    this.updateItem(
+      value,
+      this.itemsMeta.get(key)?.index ?? this.nextIndex++,
+      key,
+    );
 
     return this;
   }
@@ -90,6 +95,7 @@ export class ControlledMap extends ArrayBase {
 
     const base = this.getDispatchBase(key);
     super.delete(key);
+    this.itemsMeta.delete(key);
     this.callstack.addOne({
       ...base,
       name: "deleteNode",
@@ -111,7 +117,12 @@ export const getRuntimeMap = (callstack: CallstackHelper) =>
   class MapProxy extends ControlledMap {
     constructor(input?: any[] | null) {
       const map = new Map(input);
-      const data = generateArrayData(Array.from(map));
-      super(Array.from(map), generate(), data, callstack, true);
+      const data = generateArrayData(Array.from(map.values()));
+      const entries = Array.from(map);
+      for (const item of arrayDataItemSelectors.selectAll(data)) {
+        const key = entries[item.index]![0];
+        if (typeof key === "string" || typeof key === "number") item.key = key;
+      }
+      super(entries, generate(), data, callstack, true);
     }
   };

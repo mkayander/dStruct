@@ -1186,6 +1186,14 @@ type RootTranslation = {
 	 */
 	STUDIO_PENDING_QUEUE: string
 	/**
+	 * T​h​e​ ​c​u​r​r​e​n​t​ ​c​a​l​l​ ​i​s​ ​f​i​r​s​t​.​ ​E​a​c​h​ ​c​a​l​l​e​r​ ​w​a​i​t​s​ ​f​o​r​ ​t​h​e​ ​c​a​l​l​ ​a​b​o​v​e​ ​i​t​ ​t​o​ ​r​e​t​u​r​n​.
+	 */
+	STUDIO_DFS_RULE: string
+	/**
+	 * T​h​e​ ​l​o​w​e​s​t​ ​t​e​n​t​a​t​i​v​e​ ​c​o​s​t​ ​g​o​e​s​ ​f​i​r​s​t​.​ ​A​ ​c​h​e​a​p​e​r​ ​r​o​u​t​e​ ​c​a​n​ ​m​o​v​e​ ​a​ ​s​t​a​t​i​o​n​ ​f​o​r​w​a​r​d​.
+	 */
+	STUDIO_PRIORITY_RULE: string
+	/**
 	 * F​i​r​s​t​ ​i​n​,​ ​f​i​r​s​t​ ​o​u​t
 	 */
 	STUDIO_QUEUE_RULE: string
@@ -2751,6 +2759,14 @@ export type TranslationFunctions = {
 	 * Queue
 	 */
 	STUDIO_PENDING_QUEUE: () => LocalizedString
+	/**
+	 * The current call is first. Each caller waits for the call above it to return.
+	 */
+	STUDIO_DFS_RULE: () => LocalizedString
+	/**
+	 * The lowest tentative cost goes first. A cheaper route can move a station forward.
+	 */
+	STUDIO_PRIORITY_RULE: () => LocalizedString
 	/**
 	 * First in, first out
 	 */

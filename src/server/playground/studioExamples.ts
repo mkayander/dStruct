@@ -1,3 +1,8 @@
+import {
+  graphExamples,
+  graphInputs,
+  graphProgram,
+} from "#/features/studio/graphExamples";
 import { lessonCode, lessonSlug } from "#/features/studio/lesson";
 import { scenes } from "#/features/studio/manifest";
 import { fixture } from "#/features/studio/recording";
@@ -24,6 +29,46 @@ const examples = scenes.map((scene) => {
     },
     "studio:" + scene.id,
     "2026-12-28T00:00:00.000Z",
+  );
+});
+
+const graphs = graphExamples.map((example) => {
+  const { roads, parent, trace } = graphInputs(example);
+  const weighted = example.method === "Dijkstra";
+  return createBundledProblem(
+    {
+      slug: example.slug,
+      title: example.title,
+      category: "GRAPH",
+      description:
+        "Find a route from S to T in alphabetical neighbor order. Each road gives two stations and a nonnegative whole cost. " +
+        (weighted
+          ? "Use directed roads. Return the cost, a middle dot and the path. Try changing the toll on A T."
+          : "Use undirected roads. Return the path with arrows between stations. Try removing B T.") +
+        " The parent array records predecessors in order " +
+        trace.vertices.join(", ") +
+        ". Leave its starting entries as dashes. Return No route if T is unreachable.",
+      args: {
+        roads: {
+          name: "roads",
+          input: JSON.stringify(roads),
+          type: "array",
+          order: 0,
+        },
+        parent: {
+          name: "parent",
+          input: JSON.stringify(parent),
+          type: "array",
+          order: 1,
+        },
+      },
+      code: graphProgram(example, false),
+      pythonCode: graphProgram(example, true),
+      isPublic: true,
+      offlinePublication: true,
+    },
+    "studio:" + example.id,
+    "2026-12-29T00:00:00.000Z",
   );
 });
 
@@ -68,7 +113,7 @@ const lesson = {
   })),
 };
 export function studioProblem(key: { id: string } | { slug: string }) {
-  return [lesson, prefix, ...examples, ...practiceExamples].find(
+  return [lesson, prefix, ...examples, ...graphs, ...practiceExamples].find(
     ({ project }) =>
       "id" in key ? key.id === project.id : key.slug === project.slug,
   );
