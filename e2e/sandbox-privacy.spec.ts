@@ -108,3 +108,14 @@ for (const language of ["JavaScript", "Python"]) {
     },
   );
 }
+
+test("Home shows the local entry only on the runner's allowed parent", async ({
+  page,
+}) => {
+  const entry = page.getByRole("link", { name: /Open sandbox/ });
+  await page.goto("http://127.0.0.1:3113/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(entry).toHaveCount(0);
+  await page.goto(app + "/");
+  await expect(entry).toHaveAttribute("href", "/playground?view=sandbox");
+});
