@@ -8,7 +8,7 @@ import {
   spectrum,
   V as vector,
 } from "./art.js";
-import { clamp, ease, mix, PI, randgen, TAU } from "./math.js";
+import { clamp, ease, mix, PI, randgen, sceneAzimuth, TAU } from "./math.js";
 
 const white = rgb("fffbe4"),
   sky = rgb("4ebdff"),
@@ -712,9 +712,8 @@ export function paint(renderer, tr, lookup, view) {
   now = view.clock;
   const { f: fraction, item } = lookup,
     { w: width, h: height, mode, portrait, cinema, zoom, turn, lift } = view;
-  const baseAz = [-0.135, 0.082, -0.65][mode],
-    baseEl = [0.435, 0.245, 0.705][mode];
-  let az = baseAz + turn,
+  const baseEl = [0.435, 0.245, 0.705][mode];
+  let az = sceneAzimuth(mode, turn),
     el = baseEl + lift;
   const availableW = width - view.panel,
     availableH = height - view.top - view.bottom;

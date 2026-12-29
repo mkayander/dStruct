@@ -103,3 +103,14 @@ it("maps live matrix marks by row and column even for ragged rows", () => {
   }
   expect(cycles).toBe(Math.floor((1568 * channel.length) / 48000));
 });
+
+it("tracks camera rotation without changing tone or hard-panning either channel", () => {
+  const front = cellVoice(0, 15, 15, -0.65);
+  const back = cellVoice(0, 15, 15, Math.PI - 0.65);
+  expect(front.pan).toBeCloseTo(-0.7);
+  expect(back.pan).toBeCloseTo(0.7);
+  expect(front.frequency).toBe(back.frequency);
+  expect(cellVoice(112, 15, 15, 2).pan).toBeCloseTo(0);
+  expect(cellVoice(14, 15, 15, Math.PI / 4).pan).toBeCloseTo(0.7);
+  expect(cellVoice(0, 1, 1).pan).toBe(0);
+});
