@@ -472,6 +472,7 @@
   background: #070e22;
 }
 .compare {
+  scroll-margin-top: 68px;
   margin-bottom: 10px;
 }
 .compare > div {
