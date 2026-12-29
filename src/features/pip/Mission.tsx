@@ -310,6 +310,14 @@ export function Mission({
       if (!token.signal.aborted) setBusy(false);
     }
   }
+  const drawing =
+    !language &&
+    !commands &&
+    result &&
+    !result.valid &&
+    result.path.length > 0 &&
+    result.bad === undefined &&
+    result.path.length === input.split(",").length;
   const finished = !play && step === last;
   return (
     <main ref={shell} className={styles.shell} dir="ltr">
@@ -418,12 +426,16 @@ export function Mission({
         <div
           className={styles.status}
           role="status"
-          data-warn={!!error || (!!result && !result.valid)}
+          data-warn={!!error || (!!result && !result.valid && !drawing)}
         >
           {busy
             ? "Running locally…"
             : error ||
-              (finished ? result?.message : "Cell " + path[step]) ||
+              (finished
+                ? drawing
+                  ? "Cell " + path[step] + " · Continue to the beacon."
+                  : result?.message
+                : "Cell " + path[step]) ||
               (language
                 ? "Complete the function, then run it."
                 : commands
@@ -476,6 +488,7 @@ export function Mission({
             value={board}
             onChange={(event) => {
               clear();
+              reveal();
               setBoard(+event.target.value);
               setInput("0");
             }}
@@ -502,6 +515,7 @@ export function Mission({
             aria-pressed={!language && !commands}
             onClick={() => {
               clear();
+              reveal();
               setCommands(false);
               setLanguage(undefined);
             }}
@@ -608,6 +622,7 @@ export function Mission({
               <button
                 onClick={() => {
                   clear();
+                  reveal();
                   setInput("0");
                 }}
               >
