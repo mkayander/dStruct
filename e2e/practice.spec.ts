@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 import path from "node:path";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
@@ -12,25 +12,7 @@ for (const [slug, language, entry] of [
 ] as const) {
   test("checked " + slug + " in " + language, async ({ page }) => {
     test.setTimeout(80000);
-    // Keep the worker, interpreter and harness real while removing CDN variability.
-    await page
-      .context()
-      .route("https://cdn.jsdelivr.net/pyodide/v*/full/*", async (route) => {
-        const file = path.basename(new URL(route.request().url()).pathname);
-        if (
-          ![
-            "pyodide.asm.wasm",
-            "pyodide.asm.js",
-            "python_stdlib.zip",
-            "pyodide-lock.json",
-          ].includes(file)
-        )
-          return route.abort();
-        await route.fulfill({
-          path: path.resolve("node_modules/pyodide", file),
-          headers: { "access-control-allow-origin": "*" },
-        });
-      });
+    await servePython(page);
     await page.goto(
       "/playground/practice-v1-" +
         slug +
@@ -64,4 +46,56 @@ test("practice links stay on Home and point at the reviewed editions", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
+});
+
+async function servePython(page: Page) {
+  // Keep the worker, interpreter and harness real while removing CDN variability.
+  await page
+    .context()
+    .route("https://cdn.jsdelivr.net/pyodide/v*/full/*", async (route) => {
+      const file = path.basename(new URL(route.request().url()).pathname);
+      if (
+        ![
+          "pyodide.asm.wasm",
+          "pyodide.asm.js",
+          "python_stdlib.zip",
+          "pyodide-lock.json",
+        ].includes(file)
+      )
+        return route.abort();
+      await route.fulfill({
+        path: path.resolve("node_modules/pyodide", file),
+        headers: { "access-control-allow-origin": "*" },
+      });
+    });
+}
+
+test.describe("phone playground", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test("Python runs on the device and output opens above the tab bar", async ({
+    page,
+  }) => {
+    test.setTimeout(80000);
+    await servePython(page);
+    await page.goto(
+      "/playground/practice-v1-two-sum/case-1/solution-1?view=code&language=python",
+    );
+    await dismissCookieBannerIfVisible(page);
+    await waitForPlaygroundMonacoEditor(page);
+    await expect(
+      page.locator("#code-view .monaco-editor .view-lines").first(),
+    ).toContainText("def run", { timeout: 25000 });
+    await page.getByRole("button", { name: "Run", exact: true }).tap();
+    const results = page.locator("#results-view");
+    await expect(
+      page.getByRole("tab", { name: "Results", exact: true }),
+    ).toHaveAttribute("aria-selected", "true", { timeout: 25000 });
+    await results.getByRole("button", { name: "Expand output" }).tap();
+    await expect(
+      results.getByText("Matches this case", { exact: true }),
+    ).toBeInViewport();
+    await expect(
+      page.getByRole("tab", { name: "Code", exact: true }),
+    ).toBeInViewport({ ratio: 0.99 });
+  });
 });

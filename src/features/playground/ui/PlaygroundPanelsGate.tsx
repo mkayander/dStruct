@@ -26,7 +26,7 @@ export const PlaygroundPanelsGate: React.FC<PlaygroundPanelsGateProps> = ({
   const panelsReady = usePlaygroundPanelsReady();
 
   const panelAreaMinHeight = isMobile
-    ? `calc(100vh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`
+    ? `calc(100dvh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`
     : `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)`;
 
   return (

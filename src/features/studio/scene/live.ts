@@ -1,8 +1,13 @@
 import type { Snapshot } from "../liveSnapshot";
 import { aqua, createArt, hot, pearl, spectrum, V as vector } from "./art";
+import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
 
-export function liveStage(host: HTMLElement, fail: () => void) {
+export function liveStage(
+  host: HTMLElement,
+  fail: () => void,
+  onCamera?: (adjusted: boolean) => void,
+) {
   let art = createArt(host);
   let current: Snapshot | undefined, focus: string | undefined;
   let previous = new Map<string, Snapshot["marks"][number]>();
@@ -10,7 +15,12 @@ export function liveStage(host: HTMLElement, fail: () => void) {
   let released = false;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const canvas = () => art.renderer.domElement as HTMLCanvasElement;
+  let progress = 1;
+  const camera = onCamera
+    ? bindCamera(host, motion, () => draw(progress), onCamera, true)
+    : undefined;
   function draw(fraction = 1) {
+    progress = fraction;
     if (released || !current || !host.clientWidth || !host.clientHeight) return;
     const { kind, marks, edges, width, height } = current;
     const matrix = kind === "matrix",
@@ -24,11 +34,17 @@ export function liveStage(host: HTMLElement, fail: () => void) {
       0,
       matrix ? 0.48 : array ? 2 : (height - 1) / 2,
       0,
-      matrix ? -0.69 : array ? -0.13 : 0.035,
-      matrix ? 0.82 : array ? 0.43 : 0.15,
-      span,
-      0,
-      0,
+      (matrix ? -0.69 : array ? -0.13 : 0.035) + (camera?.pose.turn ?? 0),
+      Math.max(
+        0.04,
+        Math.min(
+          1.43,
+          (matrix ? 0.82 : array ? 0.43 : 0.15) + (camera?.pose.lift ?? 0),
+        ),
+      ),
+      span / (camera?.pose.zoom ?? 1),
+      camera?.pose.panX ?? 0,
+      camera?.pose.panY ?? 0,
       0,
       0,
     );
@@ -156,6 +172,7 @@ export function liveStage(host: HTMLElement, fail: () => void) {
   observer.observe(host);
   resize();
   return {
+    resetView: camera?.reset,
     update(snapshot: Snapshot, nodeId?: string) {
       cancelAnimationFrame(frame);
       const animate =
@@ -177,6 +194,7 @@ export function liveStage(host: HTMLElement, fail: () => void) {
     },
     dispose() {
       released = true;
+      camera?.dispose();
       observer.disconnect();
       cancelAnimationFrame(frame);
       canvas().removeEventListener("webglcontextlost", lose);

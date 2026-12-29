@@ -20,6 +20,7 @@ import { useSnackbar } from "notistack";
 import React, {
   startTransition,
   useCallback,
+  useContext,
   useEffect,
   useRef,
   useState,
@@ -52,7 +53,9 @@ import {
 } from "#/features/codeRunner/ui/EditorStateIcon";
 import { SolutionSelectBar } from "#/features/codeRunner/ui/SolutionSelectBar";
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
+import { PlaygroundDraftContext } from "#/features/playground/context/PlaygroundDraft";
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
+import { usePlaygroundPyodideWarmup } from "#/features/playground/hooks/usePlaygroundPyodideWarmup";
 import {
   projectSlice,
   selectIsEditable,
@@ -61,7 +64,6 @@ import { selectIsEditingNodes } from "#/features/treeViewer/model/editorSlice";
 import { api } from "#/shared/api";
 import {
   useI18nContext,
-  useMobileLayout,
   usePlaygroundSlugs,
   useSearchParam,
 } from "#/shared/hooks";
@@ -86,7 +88,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   const trpcUtils = api.useUtils();
 
   const { LL } = useI18nContext();
-  const isMobile = useMobileLayout();
+  const isMobile = Boolean(onRunComplete);
 
   const [runMode, setRunMode] = useSearchParam<"structure" | "benchmark">(
     "mode",
@@ -103,6 +105,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       validate: isLanguageValid,
     },
   );
+  usePlaygroundPyodideWarmup(language === "python");
   const [tabValue, setTabValue] = useState("1");
   const [codeInput, setCodeInput] = useState("");
   const [monacoInstance, setMonacoInstance] = useState<typeof monaco | null>(
@@ -250,13 +253,26 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     setFormatUiPending(false);
   }, [cancelFormattingRefs]);
 
-  // Update code on solution change
+  const draftRef = useContext(PlaygroundDraftContext);
+  const identity = JSON.stringify([
+    session.data?.user?.id ?? null,
+    currentSolution.data?.projectId,
+    currentSolution.data?.id,
+    language,
+  ]);
+
+  // A tab transition or device rotation can recreate Monaco. Only restore
+  // edits to the same revision of the same user's solution.
   useEffect(() => {
     if (!currentSolution.data) return;
     cancelFormattingRefs();
 
     const key = getCodeKey(language);
-    const newCode = currentSolution.data[key] ?? "";
+    const source = currentSolution.data[key] ?? "";
+    const saved = draftRef?.current;
+    const restore = saved?.identity === identity && saved.source === source;
+    const newCode = restore ? saved.value : source;
+    if (draftRef && !restore) draftRef.current = null;
     const activeLanguage = language || "javascript";
 
     syncSolutionParameterNamesFromCode(dispatch, activeLanguage, newCode);
@@ -274,7 +290,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load editor when solution slug/language/model changes; avoid re-running on unrelated state
-  }, [cancelFormattingRefs, currentSolution.data?.id, language, textModel]);
+  }, [cancelFormattingRefs, identity, textModel, draftRef]);
 
   // Handle code errors
   useEffect(() => {
@@ -441,6 +457,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     if (error && monacoInstance && textModel && !textModel.isDisposed()) {
       monacoInstance.editor.setModelMarkers(textModel, "dstruct-runtime", []);
     }
+    if (!ev.isFlush && draftRef && currentSolution.data) {
+      const source = currentSolution.data[getCodeKey(language)] ?? "";
+      draftRef.current =
+        value === source ? null : { identity, source, value: value ?? "" };
+    }
     setCodeInput(value ?? "");
     if (!isFormattingAvailable) setIsFormattingAvailable(true);
 
@@ -541,7 +562,22 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     >
       <LoadingSkeletonOverlay />
       <TabContext value={tabValue}>
-        <TabListWrapper>
+        <TabListWrapper
+          sx={
+            isMobile
+              ? {
+                  px: 1,
+                  minHeight: 44,
+                  justifyContent: "flex-end",
+                  "& .MuiTabs-root": { display: "none" },
+                  "& > .MuiStack-root": {
+                    width: "100%",
+                    justifyContent: "space-between",
+                  },
+                }
+              : {}
+          }
+        >
           <TabList onChange={handleTabChange} aria-label={LL.PANEL_TABS()}>
             <Tab label={LL.CODE_RUNNER()} value="1" />
           </TabList>
@@ -606,9 +642,9 @@ export const CodePanel: React.FC<CodePanelProps> = ({
           sx={{
             p: 0,
             overflowY: "hidden",
-            flex: { xs: 1, sm: "unset" },
-            minHeight: { xs: 0, sm: "unset" },
-            height: { xs: "auto", sm: "unset" },
+            flex: isMobile ? 1 : "unset",
+            minHeight: isMobile ? 0 : "unset",
+            height: isMobile ? "auto" : "unset",
           }}
         >
           <Box
@@ -627,8 +663,8 @@ export const CodePanel: React.FC<CodePanelProps> = ({
           <Box
             sx={{
               position: "relative",
-              flex: { xs: 1, sm: "unset" },
-              minHeight: { xs: 0, sm: "unset" },
+              flex: isMobile ? 1 : "unset",
+              minHeight: isMobile ? 0 : "unset",
             }}
           >
             <CodeRunner
