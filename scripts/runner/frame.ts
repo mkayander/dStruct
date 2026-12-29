@@ -21,7 +21,7 @@ async function boot(language: Job["language"]) {
   const worker = new Worker(__WORKERS__[language]);
   let ready = false,
     ended = false;
-  const acceptBatch = traceBudget();
+  let acceptBatch: ReturnType<typeof traceBudget> | undefined;
   let port: MessagePort | undefined;
   let id: string | undefined;
   let timer = setTimeout(() => finish("Runtime startup timed out."), 25000);
@@ -61,6 +61,7 @@ async function boot(language: Job["language"]) {
     const parsed = requestSchema.safeParse(event.data);
     if (!parsed.success || parsed.data.language !== language) return;
     id = parsed.data.id;
+    if (parsed.data.trace !== false) acceptBatch = traceBudget(parsed.data);
     port = event.ports[0]!;
     port.onmessage = (event) => {
       if (event.data?.type === "cancel") finish("Cancelled");
@@ -103,7 +104,7 @@ async function boot(language: Job["language"]) {
     }
     const data = parsed.data;
     if (data.type === "batch") {
-      if (!acceptBatch(data)) {
+      if (!acceptBatch?.(data)) {
         finish("Trace limit exceeded.");
         return;
       }

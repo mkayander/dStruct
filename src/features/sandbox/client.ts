@@ -222,7 +222,7 @@ export function execute(
         : prepare(job.language);
     const channel = new MessageChannel();
 
-    const acceptBatch = traceBudget();
+    const acceptBatch = traceBudget(job);
     let cancelling = false;
     let sent = false,
       finished = false;
