@@ -18,6 +18,7 @@ import {
 } from "./routes";
 import { SourcePanel, usePython } from "./SourcePanel";
 import { Surface } from "./Surface";
+import { watchGraph } from "./watch";
 
 type Draft = { text: string; directed: boolean; start: string; goal: string };
 function sample(method: Search, toll: number): Draft {
@@ -419,7 +420,14 @@ export default function GraphPlayer() {
           </button>
         </div>
         {code && (
-          <SourcePanel label={method} {...graphCode(method, moment, python)} />
+          <SourcePanel
+            position={index}
+            playing={playing}
+            watch={watchGraph(trace.moments, index, method)}
+            onPause={() => setPlaying(false)}
+            label={method}
+            {...graphCode(method, moment, python)}
+          />
         )}
       </section>
     );

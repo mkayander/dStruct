@@ -1,8 +1,15 @@
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
 import styles from "./studio.module.css";
+import { variableName, type Watch } from "./watch";
 
 const key = "dstruct:studio-language";
 let temporary: boolean | undefined;
@@ -61,15 +68,38 @@ function highlight(row: string) {
 
 export function SourcePanel({
   source,
-  line,
+  line: operationLine,
   label,
+  watch,
+  onPause,
+  position,
+  playing,
 }: {
   source: string;
   line: number;
   label: string;
+  watch: Watch;
+  onPause: () => void;
+  position: number;
+  playing: boolean;
 }) {
   const { LL } = useI18nContext();
   const python = usePython();
+  const [inspection, inspect] = useState<{ position: number; index: number }>();
+  if (inspection && (inspection.position !== position || playing))
+    inspect(undefined);
+  const last = watch.updates.length - 1;
+  const index =
+    !playing && inspection?.position === position ? inspection.index : last;
+  const sample = watch.updates[index];
+  const before =
+    inspection && index > 0 ? watch.updates[index - 1] : watch.before;
+  const line = (python ? sample?.python : sample?.line) || operationLine;
+  const [expanded, expand] = useState(false);
+  function seek(target: number) {
+    onPause();
+    inspect({ position, index: target });
+  }
   const rows = useMemo(() => source.split("\n").map(highlight), [source]);
   const container = useRef<HTMLDivElement>(null);
   const current = useRef<HTMLElement>(null);
@@ -88,7 +118,7 @@ export function SourcePanel({
       panel.scrollTo({
         top: row.offsetTop - (panel.clientHeight - row.offsetHeight) / 2,
       });
-  }, [line, source]);
+  }, [line, source, expanded]);
   return (
     <div ref={container} className={styles.source}>
       <div className={styles.languages} role="group" aria-label={LL.LANGUAGE()}>
@@ -118,6 +148,74 @@ export function SourcePanel({
           </code>
         ))}
       </pre>
+      {sample && (
+        <div
+          className={styles.watch}
+          role="group"
+          aria-label={LL.STUDIO_VARIABLES()}
+        >
+          <div className={styles.changes}>
+            {sample.frame.length > 0 ? (
+              <button
+                type="button"
+                aria-expanded={expanded}
+                aria-label={LL.STUDIO_STACK()}
+                onClick={() => {
+                  onPause();
+                  expand(!expanded);
+                }}
+              >
+                {LL.STUDIO_DEPTH()} {sample.frame.length} {expanded ? "▴" : "▾"}
+              </button>
+            ) : (
+              <span>{LL.STUDIO_VARIABLES()}</span>
+            )}
+            {last > 0 && (
+              <>
+                <button
+                  type="button"
+                  aria-label={LL.STUDIO_PREV_WRITE()}
+                  disabled={index === 0}
+                  onClick={() => seek(index - 1)}
+                >
+                  ‹
+                </button>
+                <span>
+                  {LL.STUDIO_UPDATES()} {index + 1}/{last + 1}
+                </span>
+                <button
+                  type="button"
+                  aria-label={LL.STUDIO_NEXT_WRITE()}
+                  disabled={index === last}
+                  onClick={() => seek(index + 1)}
+                >
+                  ›
+                </button>
+              </>
+            )}
+          </div>
+          {expanded && sample.frame.length > 0 && (
+            <div className={styles.stack} dir="rtl">
+              <bdi>
+                {sample.frame
+                  .map((args) => "(" + args.join(", ") + ")")
+                  .join(" → ")}
+              </bdi>
+            </div>
+          )}
+          <div className={styles.locals}>
+            {Object.entries(sample.values).map(([name, value]) => {
+              const old = before?.values[name];
+              return (
+                <span key={name} data-changed={old !== value}>
+                  {variableName(name, python)} <b>{value}</b>
+                </span>
+              );
+            })}
+            {!Object.keys(sample.values).length && LL.STUDIO_RETURNED()}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -38,3 +38,37 @@ it("tracks graph discovery, relaxation and recursive return in both languages", 
     }
   }
 });
+
+it("records immutable quicksort call boundaries and every pointer write before the next swap", () => {
+  const trace = recording(scenes[0]);
+  const rows = trace.src.split("\n");
+  const python = pythonStep(scenes[0], trace.steps[0]!).source.split("\n");
+  const writes = trace.steps.flatMap((item) => item.updates!);
+  expect(writes[0]!.values).toEqual({ lo: 0, hi: 59 });
+  expect(writes.at(-1)!.frame).toEqual([]);
+  expect(trace.steps[1]!.updates!.at(-1)!.frame).toEqual([
+    [0, 59],
+    [1, 59],
+  ]);
+  for (const [index, write] of writes.entries()) {
+    if (write.frame.length)
+      expect(write.frame.at(-1)).toEqual([write.values.lo, write.values.hi]);
+    const previous = writes[index - 1];
+    if (write.line === 6 || write.line === 10) {
+      expect(write.values.i).toBe(Number(previous!.values.i) + 1);
+      expect(rows[write.line - 1]).toContain("i++");
+      expect(python[write.python - 1]).toContain("i += 1");
+    }
+    if (write.line === 7 || write.line === 11) {
+      expect(write.values.j).toBe(Number(previous!.values.j) - 1);
+      expect(rows[write.line - 1]).toContain("j--");
+      expect(python[write.python - 1]).toContain("j -= 1");
+    }
+  }
+  for (const item of trace.steps.slice(0, -1)) {
+    expect(item.updates!.at(-1)!.values).toMatchObject({
+      i: item.i,
+      j: item.j,
+    });
+  }
+});

@@ -150,3 +150,41 @@ test("phone code language follows the example, survives reload and opens Python"
       .first(),
   ).toContainText(/def\s+run\(root\)/, { timeout: 30000 });
 });
+
+test("inspect pointer writes and nested calls without moving the swap", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("View code").click();
+  const locals = page.getByRole("group", { name: "Variables" });
+  const active = page.locator('code[aria-current="step"]');
+  await expect(locals).toContainText("lo 0");
+  await expect(locals).toContainText("hi 59");
+  await button("Previous variable update").click();
+  await expect(active).toContainText("j--");
+  await button("Previous variable update").click();
+  await expect(locals).toContainText("j 30");
+  await button("Python").click();
+  await expect(active).toContainText("j -= 1");
+  await button("Next variable update").click();
+  await expect(locals).toContainText("j 29");
+  await expect(page.getByTestId("cta-to-playground")).toHaveAttribute(
+    "href",
+    /step=0$/,
+  );
+  await button("Step forward").click();
+  await expect(locals).toContainText("lo 1");
+  await button("Call stack").click();
+  await expect(locals).toContainText("(0, 59) → (1, 59)");
+  await button("Step back").click();
+  await expect(locals).toContainText("lo 0");
+  await expect(locals).not.toContainText("(1, 59)");
+  await expect(active).toContainText("values[i], values[j]");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});

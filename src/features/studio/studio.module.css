@@ -342,7 +342,7 @@
   .view .source {
     position: relative;
     width: 100%;
-    height: 202px;
+    height: 280px;
     border-left: none;
     border-top: 1px solid var(--border);
   }
@@ -367,7 +367,7 @@
     margin: 0 12px 4px;
   }
   .frame[data-focus="true"] .view .source {
-    height: 145px;
+    height: 200px;
     flex: none;
   }
 }
@@ -535,7 +535,7 @@
   flex-direction: column;
   min-width: 0;
   background: #080e1c;
-  height: 240px;
+  height: 285px;
   color: #e4e9fa;
 }
 
@@ -597,4 +597,82 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.watch {
+  border-top: 1px solid #253044;
+  background: #0b1525;
+  padding: 3px 9px 9px;
+  font: 500 0.76rem/1.35 var(--mono);
+  color: #b5c6e1;
+}
+.changes,
+.locals {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+.changes {
+  font: 600 0.76rem var(--display);
+  margin-bottom: 4px;
+}
+.changes > :first-child {
+  margin-right: auto;
+}
+.changes button {
+  min-width: 34px;
+  min-height: 34px;
+  border: 1px solid #273952;
+  border-radius: 7px;
+  font: inherit;
+  background: #121f32;
+  color: #cedffb;
+  cursor: pointer;
+}
+.changes button:not(:first-child) {
+  font-size: 1.15rem;
+}
+.changes button:disabled {
+  opacity: 0.42;
+  cursor: default;
+}
+.changes button:not(:disabled):hover {
+  background: #1b3650;
+}
+.stack {
+  white-space: nowrap;
+  overflow: auto;
+  padding: 4px 0 8px;
+  color: #d5b6ff;
+}
+.locals {
+  flex-wrap: wrap;
+}
+.locals span {
+  background: #162338;
+  padding: 4px 6px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.locals b {
+  color: #ebf3ff;
+}
+.locals span[data-changed="true"] {
+  background: #12373c;
+  color: #9ce7db;
+  box-shadow: inset 0 -2px #38bca8;
+}
+.locals span[data-changed="true"] b {
+  color: #7fffe3;
+}
+@media (max-height: 500px) {
+  .frame[data-focus="true"] .watch {
+    padding: 2px 6px 4px;
+    font-size: 0.7rem;
+  }
+  .frame[data-focus="true"] .languages button {
+    padding: 5px;
+  }
+  .frame[data-focus="true"] .locals span {
+    padding: 2px 4px;
+  }
 }
