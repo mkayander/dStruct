@@ -78,7 +78,9 @@ for (const example of examples)
           page.getByLabel("Entry point", { exact: true }),
         ).toHaveValue(example.name);
         await input.fill('["abbaca"]');
-        await expect(frame).toHaveCount(0);
+        // Selecting Python permits one blank interpreter, never an implicit run.
+        await expect(frame).toHaveCount(example.language === "Python" ? 1 : 0);
+        await expect(result).toBeEmpty();
         await run.click();
         await expect(result).toHaveText("Result · ca", { timeout: 35000 });
         await expect(frame).toHaveCount(0);
@@ -272,7 +274,7 @@ for (const language of ["JavaScript", "Python"]) {
       await expect(page.locator("output")).toContainText("Choose a function");
       await expect(
         page.locator('iframe[title="Isolated execution"]'),
-      ).toHaveCount(0);
+      ).toHaveCount(language === "Python" ? 1 : 0);
       await page
         .getByLabel("Choose entry point", { exact: true })
         .selectOption({ label: "Script" });

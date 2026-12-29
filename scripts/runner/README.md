@@ -16,6 +16,32 @@ The shared Monaco loader reads the installed editor and language workers from th
 
 The app accepts exactly one ready handshake from the expected origin and window, transfers a private port, checks protocol, request ID, contiguous batches and lengths, then removes the frame. The runner serves an explicit list of static assets, refuses cookies and authorization headers, and permits framing by the local app alone. Only the bootstrap can fetch the pinned runtime. Each run uses a disposable worker whose response restricts connections and nested workers. The Python lockfile, standard library and WASM are provided in memory. Stop aborts the request. The frame terminates long executions, with an independent app deadline.
 
+### Python preparation and Stop
+
+Selecting Python explicitly in Playground starts one empty interpreter. Editing and restoring a preference do not start one. Run claims the same interpreter even during initialization. Selecting Python again after completion or using **Prepare next run** prepares the next one. Use **Stop** under **Inputs, limits and runtime** to cancel preparation. A switch, navigation, failure or expiry discards the interpreter. The plain lab keeps manual preparation.
+
+The local Playground opens by document navigation so its response can set COOP and COEP. The empty runner document permits embedding under COEP only for iframe requests, with CSP still restricting the parent to the local app. The app delegates cross-origin isolation only to the loopback runner. When supported, the frame shares one interrupt byte with its disposable worker. Stop signals QuickJS or Pyodide and always requests termination immediately. No shared buffer crosses the app protocol. The hosted build and browsers without isolation retain termination alone. Guest code may catch interrupts or remain in native work. Keep both watchdogs and the public release hold.
+
+Run these against the local production build with a fresh browser per command.
+
+```sh
+node scripts/runner/first-step.mjs chromium python stack 31 warm --phone
+node scripts/runner/first-step.mjs chromium python stack 31 selection --phone
+node scripts/runner/stop-cpu.mjs javascript 5 both
+node scripts/runner/stop-cpu.mjs python 5 both
+```
+
+Windows, Chromium 156, loopback production build, synthetic stack, plain editor and 390×844 emulation. Both profiles matched 31/31 outputs, visible writes and submitted scenes. Excluding the first run, p95 Run to inspector / scene was 2978 / 3022 ms without preparation and 125 / 128 ms with selection. The latter allowed two seconds for simulated editing (p95 total lead 2201 ms). Other tests ran concurrently. This moves work before Run and does not establish a faster cold interpreter.
+
+The desktop Stop diagnostic compares the same busy loop with and without iframe isolation. It checks a separate delayed control and five measured runs per cell. At this sample size p95 is the maximum. Chromium reports whole-handler thread CPU. The elapsed time on either side of Stop bounds the post-click share. Other threads and teardown are excluded.
+
+| Worker | Stop to handler exit p95 | Post-Stop thread CPU p95 bounds |
+| --- | ---: | ---: |
+| JS with interrupt | 22.9 ms | 11–23 ms |
+| JS fallback | 2013.8 ms | 1883–1928 ms |
+| Python with interrupt | 23.7 ms | 7–24 ms |
+| Python fallback | 2016.6 ms | 1926–1962 ms |
+
 ### Try a pasted function
 
 Choose **Paste code**, replace the selection, enter `["abbaca"]` and press **Run**. Use **Plain text** if Monaco cannot load.

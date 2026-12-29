@@ -45,6 +45,12 @@ for (const language of ["JavaScript", "Python"]) {
       await page
         .getByText("Inputs, limits and runtime", { exact: true })
         .click();
+      // Exercise cancellation before the handshake on attempt one as well.
+      // A VM prepared by explicit language selection could already be ready.
+      if (language === "Python") {
+        await button("Stop").click();
+        await expect(frame).toHaveCount(0);
+      }
       await input.fill("[-1]");
       await button("Duplicate case").click();
 

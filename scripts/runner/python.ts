@@ -6,7 +6,7 @@ import harness from "./trace.py";
 
 declare const loadPyodide: typeof loadRuntime;
 
-listen("python", async (assets) => {
+listen("python", async ({ interrupt, ...assets }) => {
   // Pyodide consumes only buffers supplied by the trusted bootstrap.
   // Worker response headers independently prohibit network and child workers.
   const base = location.origin + "/0.29.4/";
@@ -24,11 +24,14 @@ listen("python", async (assets) => {
       },
     });
   };
+  const lock = assets["pyodide-lock.json"];
+  if (!(lock instanceof ArrayBuffer)) throw Error("Missing runtime asset");
   const py = await loadPyodide({
     indexURL: base,
-    lockFileContents: new TextDecoder().decode(assets["pyodide-lock.json"]),
+    lockFileContents: new TextDecoder().decode(lock),
     jsglobals: Object.create(null),
   });
+  if (interrupt) py.setInterruptBuffer(interrupt);
   return (request) => {
     const output = channel(request);
     py.globals.set("_job", JSON.stringify(request));

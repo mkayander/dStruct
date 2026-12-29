@@ -7,11 +7,46 @@ import type {
 
 type Assets = Record<string, ArrayBuffer>;
 type Run = (job: Job) => void;
+// Keep the flat v3 asset table readable by cached workers in both directions.
+type Bootstrap = {
+  [file: string]: ArrayBuffer | Uint8Array<SharedArrayBuffer> | undefined;
+  interrupt?: Uint8Array<SharedArrayBuffer>;
+};
+
+// Private frame-to-worker state. A synchronous interpreter cannot process a
+// cancel message until it returns, so the frame writes SIGINT out of band.
+export function startWorker(
+  worker: Pick<Worker, "postMessage">,
+  assets: Assets,
+  local: boolean,
+): (() => void) | undefined {
+  const transfers = Object.values(assets);
+  if (
+    local &&
+    globalThis.crossOriginIsolated &&
+    typeof SharedArrayBuffer !== "undefined"
+  ) {
+    const interrupt = new Uint8Array(new SharedArrayBuffer(1));
+    try {
+      worker.postMessage(
+        { ...assets, interrupt } satisfies Bootstrap,
+        transfers,
+      );
+      return () => Atomics.store(interrupt, 0, 2);
+    } catch (error) {
+      // A refused shared clone leaves the asset transfers intact.
+      if (!(error instanceof DOMException && error.name === "DataCloneError"))
+        throw error;
+    }
+  }
+  worker.postMessage(assets, transfers);
+}
+
 export function listen(
   language: Job["language"],
-  boot: (assets: Assets) => Promise<Run>,
+  boot: (startup: Bootstrap) => Promise<Run>,
 ) {
-  globalThis.onmessage = async ({ data }: MessageEvent<Assets>) => {
+  globalThis.onmessage = async ({ data }: MessageEvent<Bootstrap>) => {
     globalThis.onmessage = null;
     try {
       const execute = await boot(data);
