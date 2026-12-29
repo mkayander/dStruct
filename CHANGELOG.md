@@ -1,3 +1,16 @@
+# [1.403.0](https://github.com/mkayander/dStruct/compare/v1.402.2...v1.403.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* bring newly selected comparisons into view on small screens ([31d58b8](https://github.com/mkayander/dStruct/commit/31d58b83dae80a1a8a6505ed60fb800e7d9e2523))
+
+
+### Features
+
+* recover local playground drafts and keep 3D scenes alive with shared sound ([3083cab](https://github.com/mkayander/dStruct/commit/3083cab2564db8b29c6d33bd3a76ba73cd90b4bd))
+* unify the 3D gallery and compare searches and sorts with spatial cell cues ([7dae987](https://github.com/mkayander/dStruct/commit/7dae9873461116114bd1fa191ffc0fae0812301a))
+
 ## [1.402.2](https://github.com/mkayander/dStruct/compare/v1.402.1...v1.402.2) (2026-12-29)
 
 
