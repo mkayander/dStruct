@@ -17,7 +17,8 @@ assert(["chromium", "firefox", "webkit"].includes(engine));
 assert(["javascript", "python"].includes(language));
 assert(Object.hasOwn(workloads, task));
 assert(Number.isInteger(total) && total >= 1 && total <= 100);
-assert(["warm", "prepared", "off"].includes(mode));
+assert(["warm", "prepared", "off", "selection"].includes(mode));
+if (mode === "selection") assert(language === "python" && task === "stack");
 const phone = process.argv.includes("--phone");
 const browser = await { chromium, firefox, webkit }[engine].launch();
 const page = await browser.newPage({
@@ -256,6 +257,12 @@ try {
       total,
     }),
   );
+  // Loading a preference never prepares an interpreter. Keep the unprepared
+  // baseline independent of time spent editing after a language click.
+  await page.addInitScript((preferred) => {
+    if (location.origin === "http://localhost:3113")
+      localStorage.setItem("dstruct:studio-language", preferred);
+  }, language);
   await page.goto("http://localhost:3113/playground?view=sandbox", {
     waitUntil: "domcontentloaded",
     timeout: 90000,
@@ -264,16 +271,33 @@ try {
   await page.addLocatorHandler(reject, () => reject.click());
   await button("JavaScript").waitFor();
 
-  await button(language === "javascript" ? "JavaScript" : "Python").click();
+  assert.equal(
+    await button(
+      language === "javascript" ? "JavaScript" : "Python",
+    ).getAttribute("aria-pressed"),
+    "true",
+  );
   await button("Plain text").click();
   const fixture = workloads[task];
   await edit(fixture);
-  if (mode !== "warm")
+  if (mode === "prepared" || mode === "off")
     await page.getByText("Inputs, limits and runtime", { exact: true }).click();
   if (mode === "off") await button("Record steps").click();
   const rows = [];
   for (let i = 0; i < total; i++) {
+    let selectedAt;
+    if (mode === "selection") {
+      if (phone && (await button("Code").isVisible()))
+        await button("Code").click();
+      selectedAt = performance.now();
+      await button("Python").click();
+      // Simulated time spent editing. Report it separately from Run latency.
+      await edit(fixture);
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+    }
+    const leadMs = selectedAt && Math.round(performance.now() - selectedAt);
     const row = await run(fixture, mode === "prepared");
+    if (leadMs) row.selectionLeadMs = leadMs;
     if (fixture.cancel) {
       await edit(workloads.stack);
       row.recovered = (await run(workloads.stack, false)).match;
@@ -287,6 +311,7 @@ try {
   }
   const repeats = rows.slice(1);
   const fields = [
+    "selectionLeadMs",
     "preparedMs",
     "ready",
     "first-batch",

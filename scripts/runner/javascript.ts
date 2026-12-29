@@ -19,7 +19,11 @@ const outcome = z.union([
   z.strictObject({ error: z.string().max(1000) }),
 ]);
 
-function execute(engine: QuickJSWASMModule, job: Job) {
+function execute(
+  engine: QuickJSWASMModule,
+  job: Job,
+  interrupt?: Uint8Array<SharedArrayBuffer>,
+) {
   const output = channel(job);
   const hook = "__observe" + job.id.replaceAll("-", "");
   const trace = job.trace !== false;
@@ -29,7 +33,11 @@ function execute(engine: QuickJSWASMModule, job: Job) {
     const deadline = performance.now() + 4900;
     vm.runtime.setMemoryLimit(32 * 1024 * 1024);
     vm.runtime.setMaxStackSize(512 * 1024);
-    vm.runtime.setInterruptHandler(() => performance.now() >= deadline);
+    vm.runtime.setInterruptHandler(
+      () =>
+        (interrupt !== undefined && Atomics.load(interrupt, 0) !== 0) ||
+        performance.now() >= deadline,
+    );
     // The guest can only emit bounded strings. Never convert a guest object
     // to a host object or pass a browser reference into the VM.
     const emit = vm.newFunction("emit", (value) => {
@@ -104,7 +112,7 @@ function execute(engine: QuickJSWASMModule, job: Job) {
   }
 }
 
-listen("javascript", async () => {
+listen("javascript", async ({ interrupt }) => {
   const engine = await newQuickJSWASMModuleFromVariant(variant);
-  return (job) => execute(engine, job);
+  return (job) => execute(engine, job, interrupt);
 });

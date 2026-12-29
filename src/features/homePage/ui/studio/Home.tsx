@@ -18,9 +18,8 @@ async function SandboxAction({ href, label }: { href: string; label: string }) {
   const { available } = playgroundSandbox((await headers()).get("host"));
   if (!available) return null;
   return (
-    <Link href={href} prefetch={false}>
-      {label} ↗
-    </Link>
+    // A document navigation applies the sandbox's isolation headers.
+    <a href={href}>{label} ↗</a>
   );
 }
 
