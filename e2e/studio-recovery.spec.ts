@@ -21,9 +21,9 @@ test("a phone without WebGL or audio can still step through all scenes and open 
   const link = page.getByTestId("cta-to-playground");
   const surface = page.locator('canvas[data-renderer="canvas"]');
   for (const [name, slug, key] of [
-    ["Quick sort", "quick-sort", "sort"],
-    ["Invert tree", "invert-tree", "tree"],
-    ["Maze BFS", "maze-bfs", "maze"],
+    ["Sorting", "quick-sort", "sort"],
+    ["Tree", "invert-tree", "tree"],
+    ["Maze", "maze-bfs", "maze"],
   ] as const) {
     await button(name).click();
     await expect(surface).toBeVisible();
@@ -93,7 +93,7 @@ test("stepping in either direction draws intermediate frames", async ({
   await disableWebGL(page);
   await page.goto("/");
   await dismissCookieBannerIfVisible(page);
-  await page.getByRole("button", { name: "Invert tree", exact: true }).click();
+  await page.getByRole("button", { name: "Tree", exact: true }).click();
   await expect(page.locator('canvas[data-renderer="canvas"]')).toBeVisible();
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => {
@@ -133,7 +133,7 @@ test.describe("touch gestures", () => {
         await dismissCookieBannerIfVisible(page);
         const button = (name: string) =>
           page.getByRole("button", { name, exact: true });
-        await button("Invert tree").tap();
+        await button("Tree").tap();
         await button("Step forward").tap();
         await button("Focus mode").tap();
         const exit = button("Exit focus mode");

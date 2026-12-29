@@ -53,7 +53,14 @@ import {
 } from "#/features/codeRunner/ui/EditorStateIcon";
 import { SolutionSelectBar } from "#/features/codeRunner/ui/SolutionSelectBar";
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
-import { PlaygroundDraftContext } from "#/features/playground/context/PlaygroundDraft";
+import {
+  acknowledgeDraft,
+  draftKey,
+  type PlaygroundDraft,
+  PlaygroundDraftContext,
+  readDraft,
+  writeDraft,
+} from "#/features/playground/context/PlaygroundDraft";
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { usePlaygroundPyodideWarmup } from "#/features/playground/hooks/usePlaygroundPyodideWarmup";
 import {
@@ -221,7 +228,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   // previous editor state so stale writes cannot land after the view has moved on.
   useEffect(() => {
     saveTimeoutControllerRef.current.clear();
-  }, [language, solutionSlug, projectSlug]);
+  }, [language, solutionSlug, projectSlug, session.data?.user?.id]);
 
   useEffect(
     () => () => {
@@ -254,25 +261,26 @@ export const CodePanel: React.FC<CodePanelProps> = ({
   }, [cancelFormattingRefs]);
 
   const draftRef = useContext(PlaygroundDraftContext);
-  const identity = JSON.stringify([
-    session.data?.user?.id ?? null,
-    currentSolution.data?.projectId,
-    currentSolution.data?.id,
-    language,
-  ]);
+  const identity =
+    currentSolution.data && session.status !== "loading"
+      ? draftKey(
+          session.data?.user?.id ?? null,
+          currentSolution.data.projectId,
+          currentSolution.data.id,
+          language,
+        )
+      : null;
 
   // A tab transition or device rotation can recreate Monaco. Only restore
   // edits to the same revision of the same user's solution.
   useEffect(() => {
-    if (!currentSolution.data) return;
+    if (!currentSolution.data || !identity) return;
     cancelFormattingRefs();
 
     const key = getCodeKey(language);
     const source = currentSolution.data[key] ?? "";
-    const saved = draftRef?.current;
-    const restore = saved?.identity === identity && saved.source === source;
-    const newCode = restore ? saved.value : source;
-    if (draftRef && !restore) draftRef.current = null;
+    const saved = draftRef && readDraft(draftRef, identity, source);
+    const newCode = saved?.value ?? source;
     const activeLanguage = language || "javascript";
 
     syncSolutionParameterNamesFromCode(dispatch, activeLanguage, newCode);
@@ -286,7 +294,13 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       setFormatUiPending(false);
       if (!isFormattingAvailable) setIsFormattingAvailable(true);
       dispatch(projectSlice.actions.loadFinish());
-      setEditorState(EditorState.INITIAL);
+      setEditorState(
+        !saved
+          ? EditorState.INITIAL
+          : saved.persisted
+            ? EditorState.LOCAL
+            : EditorState.MEMORY_ONLY,
+      );
     });
 
     // eslint-disable-next-line react-hooks/exhaustive-deps -- load editor when solution slug/language/model changes; avoid re-running on unrelated state
@@ -403,14 +417,10 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     }
   };
 
-  const updateSolutionOnServer = (
-    value: string | undefined,
-    ev: monaco.editor.IModelContentChangedEvent,
-  ) => {
-    const range = ev.changes[0]?.rangeLength ?? 0;
-    if (session.status === "unauthenticated" && range > 0 && range < 200) {
-      setEditorState(EditorState.FORKED_UNAUTHENTICATED);
-    } else if (
+  const updateSolutionOnServer = (draft: PlaygroundDraft) => {
+    const { value } = draft;
+    if (
+      session.status === "authenticated" &&
       projectSlug &&
       solutionSlug &&
       isEditable &&
@@ -429,6 +439,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
             solutionId: currentSolution.data.id,
             [key]: value,
           });
+          if (draftRef) acknowledgeDraft(draftRef, draft);
           if (!isLatest()) return;
 
           trpcUtils.project.getSolutionBySlug.setData(
@@ -442,6 +453,12 @@ export const CodePanel: React.FC<CodePanelProps> = ({
         } catch (error) {
           if (!isLatest()) return;
 
+          setEditorState(
+            draftRef &&
+              readDraft(draftRef, draft.identity, draft.source)?.persisted
+              ? EditorState.LOCAL
+              : EditorState.MEMORY_ONLY,
+          );
           console.error("Failed to save solution", error);
           enqueueSnackbar("Failed to save code", { variant: "error" });
         }
@@ -456,11 +473,6 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     // Execution errors describe the previous buffer. Keep Monaco's own diagnostics.
     if (error && monacoInstance && textModel && !textModel.isDisposed()) {
       monacoInstance.editor.setModelMarkers(textModel, "dstruct-runtime", []);
-    }
-    if (!ev.isFlush && draftRef && currentSolution.data) {
-      const source = currentSolution.data[getCodeKey(language)] ?? "";
-      draftRef.current =
-        value === source ? null : { identity, source, value: value ?? "" };
     }
     setCodeInput(value ?? "");
     if (!isFormattingAvailable) setIsFormattingAvailable(true);
@@ -486,7 +498,19 @@ export const CodePanel: React.FC<CodePanelProps> = ({
       dispatch(callstackSlice.actions.markCodeSnapshotStale());
     }
 
-    updateSolutionOnServer(value, ev);
+    if (identity && currentSolution.data) {
+      const source = currentSolution.data[getCodeKey(language)] ?? "";
+      const draft = { identity, source, value: nextText };
+      const persisted = draftRef && writeDraft(draftRef, draft);
+      setEditorState(
+        !persisted
+          ? EditorState.MEMORY_ONLY
+          : source === nextText
+            ? EditorState.INITIAL
+            : EditorState.LOCAL,
+      );
+      updateSolutionOnServer(draft);
+    }
   };
 
   const applyFormattedCode = (formatted: string) => {
@@ -667,17 +691,19 @@ export const CodePanel: React.FC<CodePanelProps> = ({
               minHeight: isMobile ? 0 : "unset",
             }}
           >
-            <CodeRunner
-              language={language}
-              height={editorHeight}
-              value={codeInput}
-              onChange={handleChangeCode}
-              isUpdating={isLoading}
-              setMonacoInstance={setMonacoInstance}
-              setEditorInstance={setEditorInstance}
-              setTextModel={setTextModel}
-              onEditorUnmount={handleMonacoUnmount}
-            />
+            {identity && (
+              <CodeRunner
+                language={language}
+                height={editorHeight}
+                value={codeInput}
+                onChange={handleChangeCode}
+                isUpdating={isLoading}
+                setMonacoInstance={setMonacoInstance}
+                setEditorInstance={setEditorInstance}
+                setTextModel={setTextModel}
+                onEditorUnmount={handleMonacoUnmount}
+              />
+            )}
             <Stack
               spacing={1}
               sx={{

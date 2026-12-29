@@ -61,11 +61,16 @@ function setup(mode: number, reduced = false) {
     const cursor = vi.mocked(paint).mock.lastCall![2];
     return cursor.idx + cursor.f;
   }
-  return { stage, position, selected: () => notify.mock.lastCall![0].step };
+  return {
+    host,
+    stage,
+    position,
+    selected: () => notify.mock.lastCall![0].step,
+  };
 }
 
 it.each([0, 1, 2])(
-  "renders intermediate positions both ways in scene %i, then stops drawing",
+  "renders intermediate positions both ways in scene %i, then keeps only ambient motion",
   (mode) => {
     const { stage, position, selected } = setup(mode);
     stage.step(1);
@@ -86,7 +91,9 @@ it.each([0, 1, 2])(
     expect(position()).toBe(0);
     const count = vi.mocked(paint).mock.calls.length;
     vi.advanceTimersByTime(500);
-    expect(paint).toHaveBeenCalledTimes(count);
+    expect(vi.mocked(paint).mock.calls.length).toBeGreaterThan(count);
+    expect(position()).toBe(0);
+    expect(view().turn).toBe(0);
     stage.dispose();
   },
 );
@@ -123,5 +130,48 @@ it("steps instantly with reduced motion", () => {
   expect(position()).toBe(1);
   stage.step(-1);
   expect(position()).toBe(0);
+  stage.dispose();
+});
+
+function view() {
+  return vi.mocked(paint).mock.lastCall![3];
+}
+
+it.each(["step", "camera"])(
+  "continues idle motion but locks orbit after %s",
+  (interaction) => {
+    const { stage, host, position } = setup(1);
+    vi.advanceTimersByTime(500);
+    expect(view().turn).toBeGreaterThan(0);
+    expect(position()).toBe(0);
+    if (interaction === "step") stage.step(1);
+    else
+      host.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    vi.advanceTimersByTime(900);
+    const { turn, clock } = view();
+    const stopped = position();
+    vi.advanceTimersByTime(600);
+    expect(position()).toBe(stopped);
+    expect(view().turn).toBe(turn);
+    expect(view().clock).toBeGreaterThan(clock);
+    stage.toggle();
+    vi.advanceTimersByTime(128);
+    expect(view().turn).toBe(turn);
+    stage.pause();
+    const paused = position();
+    vi.advanceTimersByTime(500);
+    expect(position()).toBe(paused);
+    stage.dispose();
+    const last = view();
+    vi.advanceTimersByTime(500);
+    expect(view()).toBe(last);
+  },
+);
+
+it("does not paint idle frames with reduced motion", () => {
+  const { stage } = setup(1, true);
+  const last = view();
+  vi.advanceTimersByTime(500);
+  expect(view()).toBe(last);
   stage.dispose();
 });

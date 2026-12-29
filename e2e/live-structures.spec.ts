@@ -120,6 +120,31 @@ test("a runtime failure clears the previous match and a corrected run restores p
 
 test.describe("phone playground", () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
+  test("guest draft survives an immediate reload and runs the restored code", async ({
+    page,
+  }) => {
+    const { run } = await openTreeEditor(page);
+    const lines = page.locator("#code-view .monaco-editor .view-lines").first();
+    await lines.locator(".view-line").first().tap();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.insertText("// restored\n");
+    await page.reload();
+    await waitForPlaygroundMonacoEditor(page);
+    const editor = page.locator(".monaco-editor .view-lines:visible").first();
+    await expect(editor).toContainText("restored", { timeout: 30000 });
+    await expect(
+      page.getByRole("img", { name: "Draft saved in this browser" }),
+    ).toBeAttached();
+    await run.tap();
+    await expect(
+      page.getByRole("tab", { name: "Results", exact: true }),
+    ).toHaveAttribute("aria-selected", "true", { timeout: 30000 });
+    await page.getByRole("button", { name: "Expand output" }).tap();
+    await expect(
+      page.getByText("Matches this case", { exact: true }),
+    ).toBeVisible({ timeout: 20000 });
+  });
+
   test("an edit survives rotation, live playback and returning to code", async ({
     page,
     browserName,
@@ -256,4 +281,62 @@ test.describe("phone playground", () => {
     expect(pythonDownloads).toEqual([]);
     expect(errors).toEqual([]);
   });
+});
+
+test("3D is the default outside replay and sound follows the tab into live data", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const source = AudioBufferSourceNode.prototype;
+    source.start = new Proxy(source.start, {
+      apply(target, receiver, args) {
+        if (receiver.buffer?.length) {
+          document.documentElement.dataset.channels = String(
+            receiver.buffer.numberOfChannels,
+          );
+          document.documentElement.dataset.lastCue = String(
+            receiver.buffer.length,
+          );
+        }
+        return Reflect.apply(target, receiver, args);
+      },
+    });
+  });
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
+  await button("Sound").click();
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
+  const cues = page.locator("html");
+  for (const name of ["Step forward", "Step back"]) {
+    await cues.evaluate((element) => element.removeAttribute("data-last-cue"));
+    await button(name).click();
+    await expect(cues).toHaveAttribute("data-last-cue", /^[1-9]/);
+  }
+  await button("Maze").click();
+  for (const name of ["Step forward", "Step back"]) {
+    await cues.evaluate((element) => element.removeAttribute("data-channels"));
+    await button(name).click();
+    await expect(cues).toHaveAttribute("data-channels", "2");
+  }
+  await button("Tree").click();
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
+  await page.goto(
+    "/playground/studio-quick-sort-v1/case-1/solution-1?view=code",
+  );
+  await waitForPlaygroundMonacoEditor(page);
+  await button("Run").click();
+  await expect(button("2D")).toBeVisible({ timeout: 20000 });
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("html")).toHaveAttribute(
+    "data-last-cue",
+    /^[1-9]/,
+    { timeout: 15000 },
+  );
+  await button("Sound").click();
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
+  await page.goto("/");
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
 });

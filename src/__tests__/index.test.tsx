@@ -35,7 +35,7 @@ it("renders localized content and exact starter links before WebGL loads", async
     "href",
     "/playground/studio-quick-sort-v1/case-1/solution-1?view=code&demo=sort-v1&step=0",
   );
-  await user.click(screen.getByRole("button", { name: "Invert tree" }));
+  await user.click(screen.getByRole("button", { name: "Tree" }));
   expect(edit).toHaveAttribute(
     "href",
     "/playground/studio-invert-tree-v1/case-1/solution-1?view=code&demo=tree-v1&step=0",

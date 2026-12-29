@@ -284,6 +284,8 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
 
   const isReady = isCallstackReady && !isEditingNodes;
 
+  const liveView =
+    !isEditingNodes && tabValue === "structure" ? <LiveStructure /> : null;
   const overlay = (
     <ControlsOverlay
       sliderValue={sliderValue}
@@ -355,9 +357,10 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
           overlay={
             <>
               {overlay}
-              {showExample && <ExamplePreview />}
-              {isReady && tabValue === "structure" && (
-                <LiveStructure automatic={showExample} />
+              {showExample ? (
+                <ExamplePreview>{liveView}</ExamplePreview>
+              ) : (
+                liveView
               )}
             </>
           }

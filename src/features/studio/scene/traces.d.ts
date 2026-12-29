@@ -1,4 +1,12 @@
-export type Cue = { t: number; kind: string; v: number; x: number };
+import type { CellWave } from "./cells";
+
+export type Cue = {
+  t: number;
+  kind: string;
+  v: number;
+  x: number;
+  wave?: CellWave;
+};
 export type Operation = {
   t: number;
   d: number;

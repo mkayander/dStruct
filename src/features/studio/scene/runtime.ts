@@ -1,9 +1,15 @@
+import { ambientClock } from "./ambient";
 import { createArt } from "./art";
 import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
+import { createCuePlayer } from "./cuePlayer";
 import { paint } from "./draw";
-import { makeCue } from "./sound";
-import { type Cue, lookup, type Recording } from "./traces";
+import {
+  setSoundEnabled,
+  soundEnabled,
+  subscribeToSound,
+} from "./soundPreference";
+import { lookup, type Recording } from "./traces";
 
 export type StageState = {
   step: number;
@@ -31,15 +37,15 @@ export function mountStage(
   let playing = false,
     visible = false,
     disposed = false,
-    sound = false;
+    sound = soundEnabled();
   let preview = intro && !motion.matches && initial === 0;
   // The controls track the requested operation. Only the renderer needs the
   // fractional position, including when a second tap reverses a move.
   let transition:
     | { index: number; from: number; progress: number; duration: number }
     | undefined;
-  let context: AudioContext | undefined;
-  const voices = new Set<AudioBufferSourceNode>();
+  const player = createCuePlayer();
+  const { silence, unlock, playCue } = player;
   const canvas = () => art.renderer.domElement as HTMLCanvasElement;
   const status = () => {
     lastStep = transition?.index ?? lookup(trace, at).idx;
@@ -50,47 +56,44 @@ export function mountStage(
       fallback: canvas().dataset.renderer === "canvas",
     });
   };
-  function silence() {
-    for (const source of voices) source.stop();
-    voices.clear();
-  }
-  function playCue(cue: Cue) {
-    if (!context || context.state !== "running" || voices.size >= 6) return;
-    const samples = makeCue(context.sampleRate, cue.kind, cue.v);
-    const buffer = context.createBuffer(1, samples.length, context.sampleRate);
-    buffer.getChannelData(0).set(samples);
-    const source = context.createBufferSource();
-    source.buffer = buffer;
-    const pan = context.createStereoPanner();
-    pan.pan.value = cue.x;
-    const gain = context.createGain();
-    gain.gain.value = 0.56;
-    source.connect(pan).connect(gain).connect(context.destination);
-    source.onended = () => {
-      voices.delete(source);
-      source.disconnect();
-      pan.disconnect();
-      gain.disconnect();
-    };
-    voices.add(source);
-    source.start();
+  const unsubscribe = subscribeToSound((enabled) => {
+    sound = enabled;
+    if (!enabled) silence();
+    status();
+  });
+
+  function resumeSound() {
+    if (sound)
+      void unlock().catch(() => {
+        if (!disposed) setSoundEnabled(false);
+      });
   }
   let width = 0,
     height = 0;
+  let autoOrbit = true;
+  let drift = 0;
+  const ambient = ambientClock(host, motion, () => {
+    if (!playing && !transition) draw();
+  });
   const camera = bindCamera(
     host,
     motion,
     () => {
       if ((!playing && !transition) || motion.matches) draw(true);
     },
-    onCamera,
+    (adjusted) => {
+      if (adjusted) autoOrbit = false;
+      else drift = 0;
+      onCamera(adjusted);
+    },
   );
   function draw(force = false) {
     if (!width || !height || disposed) return;
     const cursor = lookup(trace, at);
     if (force || !motion.matches || cursor.idx !== lastStep || !playing) {
+      if (autoOrbit) drift = 0.055 * Math.sin(ambient.seconds * 0.62);
       paint(art, trace, cursor, {
-        clock: motion.matches ? 0 : at,
+        clock: ambient.seconds,
         mode: trace.mode,
         w: width,
         h: height,
@@ -99,10 +102,7 @@ export function mountStage(
         bottom: 0,
         portrait: width / height < 1.38,
         ...camera.pose,
-        // Tie drift to the recording so pausing freezes the view and a
-        // backward step takes the same route as its forward counterpart.
-        turn:
-          camera.pose.turn + (motion.matches ? 0 : 0.055 * Math.sin(at * 0.62)),
+        turn: camera.pose.turn + drift,
         reduced: motion.matches,
       });
     }
@@ -198,6 +198,40 @@ export function mountStage(
     const index = (transition?.index ?? cursor.idx) + direction;
     const target = trace.steps[index];
     if (!target || disposed) return;
+    autoOrbit = false;
+    if (sound && visible && !document.hidden) {
+      // The operation at n transforms snapshot n into n+1. Reverse the
+      // cue order as well, so undo begins with the landing sound.
+      const operation =
+        trace.mode === 2
+          ? trace.steps[direction > 0 ? index : index + 1]!
+          : trace.steps[direction > 0 ? index - 1 : index]!;
+      const cues = trace.sounds.filter(
+        (sample) =>
+          sample.t >= operation.t && sample.t < operation.t + operation.d,
+      );
+      const sample = direction > 0 ? cues[0] : cues.at(-1);
+      const cue =
+        direction < 0 && sample?.wave
+          ? {
+              ...sample,
+              wave: { ...sample.wave, cells: [...sample.wave.cells].reverse() },
+            }
+          : sample;
+      if (cue)
+        void unlock()
+          .then(() => {
+            if (
+              !disposed &&
+              sound &&
+              visible &&
+              !document.hidden &&
+              lastStep === index
+            )
+              playCue(cue);
+          })
+          .catch(() => setSoundEnabled(false));
+    }
     if (
       motion.matches ||
       document.hidden ||
@@ -216,7 +250,8 @@ export function mountStage(
     const distance = Math.abs(index - from);
     const interval = (Math.abs(target.t - at) * 1000) / distance;
     const duration =
-      Math.max(300, Math.min(620, interval)) * Math.min(1, distance);
+      Math.max(trace.mode === 0 ? 540 : 300, Math.min(620, interval)) *
+      Math.min(1, distance);
     transition = { index, from, progress: 0, duration };
     previous = performance.now();
     status();
@@ -269,30 +304,28 @@ export function mountStage(
     toggle() {
       preview = false;
       if (playing) pause();
-      else start();
+      else {
+        resumeSound();
+        start();
+      }
     },
     rate(value: number) {
       speed = value;
     },
     async audio() {
-      if (sound) {
-        sound = false;
-        silence();
-        status();
-        return;
-      }
-      context ??= new AudioContext();
-      await context.resume();
-      if (!disposed) {
-        sound = context.state === "running";
-        status();
+      if (sound) setSoundEnabled(false);
+      else {
+        await unlock();
+        if (!disposed) setSoundEnabled(true);
       }
     },
     dispose() {
       disposed = true;
+      unsubscribe();
+      ambient.dispose();
       camera.dispose();
       stopClock();
-      void context?.close();
+      player.dispose();
       size.disconnect();
       intersection.disconnect();
       release();
