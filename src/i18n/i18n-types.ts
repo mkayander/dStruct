@@ -1158,6 +1158,46 @@ type RootTranslation = {
 	 */
 	STUDIO_STACK: string
 	/**
+	 * A​c​t​i​v​e
+	 */
+	STUDIO_ACTIVE_CALL: string
+	/**
+	 * W​a​i​t​i​n​g
+	 */
+	STUDIO_WAITING_CALL: string
+	/**
+	 * S​t​a​c​k
+	 */
+	STUDIO_PENDING_STACK: string
+	/**
+	 * Q​u​e​u​e
+	 */
+	STUDIO_PENDING_QUEUE: string
+	/**
+	 * F​i​r​s​t​ ​i​n​,​ ​f​i​r​s​t​ ​o​u​t
+	 */
+	STUDIO_QUEUE_RULE: string
+	/**
+	 * L​a​s​t​ ​i​n​,​ ​f​i​r​s​t​ ​o​u​t
+	 */
+	STUDIO_STACK_RULE: string
+	/**
+	 * N​e​x​t
+	 */
+	STUDIO_PENDING_NEXT: string
+	/**
+	 * P​a​t​h
+	 */
+	STUDIO_PENDING_PATH: string
+	/**
+	 * F​o​l​l​o​w​ ​p​a​r​e​n​t​s​ ​f​r​o​m​ ​g​o​a​l​ ​t​o​ ​s​t​a​r​t
+	 */
+	STUDIO_PATH_RULE: string
+	/**
+	 * G​o​a​l​ ​r​e​a​c​h​e​d
+	 */
+	STUDIO_GOAL: string
+	/**
 	 * D​e​p​t​h
 	 */
 	STUDIO_DEPTH: string
@@ -2671,6 +2711,46 @@ export type TranslationFunctions = {
 	 * Call stack
 	 */
 	STUDIO_STACK: () => LocalizedString
+	/**
+	 * Active
+	 */
+	STUDIO_ACTIVE_CALL: () => LocalizedString
+	/**
+	 * Waiting
+	 */
+	STUDIO_WAITING_CALL: () => LocalizedString
+	/**
+	 * Stack
+	 */
+	STUDIO_PENDING_STACK: () => LocalizedString
+	/**
+	 * Queue
+	 */
+	STUDIO_PENDING_QUEUE: () => LocalizedString
+	/**
+	 * First in, first out
+	 */
+	STUDIO_QUEUE_RULE: () => LocalizedString
+	/**
+	 * Last in, first out
+	 */
+	STUDIO_STACK_RULE: () => LocalizedString
+	/**
+	 * Next
+	 */
+	STUDIO_PENDING_NEXT: () => LocalizedString
+	/**
+	 * Path
+	 */
+	STUDIO_PENDING_PATH: () => LocalizedString
+	/**
+	 * Follow parents from goal to start
+	 */
+	STUDIO_PATH_RULE: () => LocalizedString
+	/**
+	 * Goal reached
+	 */
+	STUDIO_GOAL: () => LocalizedString
 	/**
 	 * Depth
 	 */

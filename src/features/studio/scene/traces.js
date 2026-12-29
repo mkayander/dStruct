@@ -118,9 +118,15 @@ export function makeTrace(mode, seed) {
     // individual pointer movements or change animation timings.
     let updates = [];
     function sort(lo, hi, callers = []) {
-      const frame = [...callers, [lo, hi]];
+      const frame = [
+        ...callers.map(({ values }) => [values.lo, values.hi]),
+        [lo, hi],
+      ];
       function write(line, python, locals) {
-        updates.push({ line, python, frame, values: { lo, hi, ...locals } });
+        // Keep only the suspended call site, never a copy of its whole history.
+        const site = { line, python, values: { lo, hi, ...locals } };
+        updates.push({ ...site, frame, callers });
+        return site;
       }
       write(1, 2, {});
       if (lo >= hi) return;
@@ -203,10 +209,8 @@ export function makeTrace(mode, seed) {
           write(11, 16, pointers());
         }
       }
-      write(14, 17, pointers());
-      sort(lo, j, frame);
-      write(15, 18, pointers());
-      sort(i, hi, frame);
+      sort(lo, j, [...callers, write(14, 17, pointers())]);
+      sort(i, hi, [...callers, write(15, 18, pointers())]);
     }
     sort(0, size - 1);
     if (seed === 43)
@@ -372,6 +376,11 @@ export function makeTrace(mode, seed) {
       let timeValue = step(0.286, {
         depth: i,
         group,
+        // All cells queued at this boundary are one level ahead, except
+        // when the goal interrupts the last layer before it drains.
+        pending: queue
+          .slice(last)
+          .filter((cell) => i === max || dist[cell] === i + 1),
         stats: [last, i],
         event: "Exploring distance <b>" + i + "</b>",
         line: 14,

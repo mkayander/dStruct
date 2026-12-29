@@ -1,9 +1,10 @@
 import type { Scene } from "./manifest";
 import type { Moment, Search } from "./routes";
-import type { Recording, VariableUpdate } from "./scene/traces";
+import type { CallSite, Recording, VariableUpdate } from "./scene/traces";
 
 export type Watch = {
   updates: VariableUpdate[];
+  functions?: readonly [string, string];
   before?: VariableUpdate;
 };
 
@@ -18,6 +19,7 @@ function samples(
   if (item.done) return [];
   const { i, j, outer } = item;
   const frame: number[][] = [];
+  const callers: CallSite[] = [];
   const values: VariableUpdate["values"] = {};
   if (
     scene.mode === 0 &&
@@ -31,11 +33,25 @@ function samples(
     values["a[" + i + "]"] = item.a![i]!;
     values["a[" + j + "]"] = item.a![j]!;
   } else if (scene.mode === 1 && i !== undefined && item.a) {
-    for (let pos = i; pos >= 0; pos = Math.floor((pos - 1) / 2))
-      frame.unshift([item.a[pos]!]);
-    values.treeNode = item.a[i]!;
-    values.left = item.a[2 * i + 1] ?? "–";
-    values.right = item.a[2 * i + 2] ?? "–";
+    const nodes = item.a;
+    const locals = (pos: number) => ({
+      treeNode: nodes[pos]!,
+      left: nodes[2 * pos + 1] ?? "–",
+      right: nodes[2 * pos + 2] ?? "–",
+    });
+    Object.assign(values, locals(i));
+    frame.push([nodes[i]!]);
+    for (let child = i; child > 0;) {
+      const parent = Math.floor((child - 1) / 2);
+      const left = child % 2 === 1;
+      frame.unshift([nodes[parent]!]);
+      callers.unshift({
+        line: left ? 3 : 4,
+        python: left ? 4 : 5,
+        values: locals(parent),
+      });
+      child = parent;
+    }
   } else if (scene.mode === 2) {
     if (item.pathAt !== undefined) {
       const path = trace.aux.path!;
@@ -51,7 +67,7 @@ function samples(
     }
   }
   // A zero line keeps the operation's own source mapping.
-  return [{ line: 0, python: 0, values, frame }];
+  return [{ line: 0, python: 0, values, frame, callers }];
 }
 export function watchScene(
   scene: Scene,
@@ -59,6 +75,7 @@ export function watchScene(
   index: number,
 ): Watch {
   return {
+    functions: scene.mode === 1 ? ["invert", "run"] : ["quickSort", "sort"],
     updates: samples(scene, trace, index),
     before: samples(scene, trace, index - 1).at(-1),
   };
@@ -89,11 +106,20 @@ export function watchGraph(
     return {
       line: 0,
       python: 0,
+      callers:
+        method === "DFS"
+          ? frontier.slice(0, -1).map((current, depth) => ({
+              line: 7,
+              python: 9,
+              values: { node: current, other: frontier[depth + 1]! },
+            }))
+          : [],
       frame: method === "DFS" ? frontier.map((value) => [value]) : [],
       values,
     };
   }
   return {
+    functions: ["visit", "visit"],
     updates: [snapshot(moments[index]!)],
     before: index ? snapshot(moments[index - 1]!) : undefined,
   };
