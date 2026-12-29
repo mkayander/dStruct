@@ -110,3 +110,44 @@
     padding-block: 6px;
   }
 }
+.inline {
+  width: auto;
+  max-height: none;
+  padding: 12px;
+}
+.inline .grid {
+  display: block;
+}
+.inline .body {
+  padding: 0;
+}
+.inline .body > .row:first-child {
+  position: static;
+}
+.inline .body output {
+  display: block;
+}
+.inline .stage {
+  min-height: clamp(240px, 45vh, 420px);
+}
+.inline .row {
+  gap: 5px;
+  justify-content: center;
+}
+.inline .row button {
+  padding: 6px 10px;
+}
+.edit {
+  background: var(--active);
+  border: 0;
+  color: var(--night);
+  font: 600 0.9rem var(--mono);
+  border-radius: 12px;
+  cursor: pointer;
+  min-height: 44px;
+}
+.stage > button {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+}

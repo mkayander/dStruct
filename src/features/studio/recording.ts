@@ -1,5 +1,6 @@
 import type { Scene } from "./manifest";
 import { makeTrace } from "./scene/traces";
+import { depthFirst, sortVariant } from "./variants";
 
 const support = [
   `function swap(a, i, j) {
@@ -33,8 +34,22 @@ return function run(maze) {
 ] as const;
 
 export function recording(scene: Scene) {
-  const trace = makeTrace(scene.mode, 43);
-  return { ...trace, src: trace.src + "\n\n" + support[scene.mode] };
+  const base = makeTrace(scene.mode, 43);
+  const trace =
+    scene.mode === 0
+      ? sortVariant(base, scene.id, scene.name)
+      : scene.id === "maze-dfs-v1"
+        ? depthFirst(base)
+        : base;
+  let runner = support[scene.mode] as string;
+  if (scene.mode === 0 && scene.id !== "sort-v1")
+    runner = runner.replace(
+      "quickSort(values, 0, values.length - 1)",
+      scene.id.split("-")[0] + "Sort(values)",
+    );
+  if (scene.id === "maze-dfs-v1")
+    runner = runner.replace("return bfs(", "return dfs(");
+  return { ...trace, src: trace.src + "\n\n" + runner };
 }
 
 export function fixture(scene: Scene) {

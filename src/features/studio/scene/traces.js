@@ -82,8 +82,9 @@ export function makeTrace(mode, seed) {
       t: time,
       d: duration,
     });
+    const started = time;
     time += duration;
-    return time - duration;
+    return started;
   }
   function sound(timeValue, kind, second, x = 0) {
     sounds.push({
@@ -330,6 +331,15 @@ export function makeTrace(mode, seed) {
       path,
       max,
     };
+    function activate(stamp, cells) {
+      sounds.push({
+        t: stamp,
+        kind: "cells",
+        x: 0,
+        v: 0,
+        wave: { columns: size, cells },
+      });
+    }
     let last = 0;
     for (let i = 0; i <= max; i++) {
       let group = queue.slice(0, idx).filter((j) => dist[j] === i);
@@ -349,9 +359,7 @@ export function makeTrace(mode, seed) {
           i +
           " from the start. Only four directions are allowed.",
       });
-      sound(timeValue + 0.015, "drop", i / max, (i / max - 0.5) * 0.8);
-      if (group.length > 4)
-        sound(timeValue + 0.143, "tick", 0.2 + (i / max) * 0.47);
+      activate(timeValue, group);
     }
     for (let i = 0; i <= max; i++) {
       let timeValue = step(0.104, {
@@ -363,7 +371,7 @@ export function makeTrace(mode, seed) {
         reason:
           "Follow the stored parent of each cell from goal to start. The first path found by breadth-first search in this grid uses the fewest moves.",
       });
-      sound(timeValue, "tile", i / max);
+      activate(timeValue, [path[max - i]]);
       if (i === Math.floor(max * 0.77)) feature = timeValue + 0.07;
     }
     let finish = step(2.1, {

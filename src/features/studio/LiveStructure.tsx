@@ -8,17 +8,18 @@ import { useAppSelector } from "#/store/hooks";
 
 import styles from "./live.module.css";
 import { arraySnapshot, nodeSnapshot } from "./liveSnapshot";
+import { LiveSound } from "./LiveSound";
 import { Surface } from "./Surface";
 
 export { Surface } from "./Surface";
 
-export function LiveStructure({ automatic }: { automatic: boolean }) {
+export function LiveStructure() {
   const { frames, frameIndex } = useAppSelector(selectCallstack);
   const frame = frames[frameIndex];
   const trees = useAppSelector((state) => state.treeNode);
   const arrays = useAppSelector((state) => state.arrayStructure);
   const [selected, setSelected] = useState("");
-  const [enabled, setEnabled] = useState(automatic);
+  const [enabled, setEnabled] = useState(true);
   const [failed, setFailed] = useState(false);
   const fallback = useCallback(() => setFailed(true), []);
   const choices = useMemo(() => {
@@ -56,6 +57,13 @@ export function LiveStructure({ automatic }: { automatic: boolean }) {
         <Control aria-pressed={enabled} onClick={() => setEnabled(!enabled)}>
           {enabled ? "2D" : "3D"}
         </Control>
+        {enabled && (
+          <LiveSound
+            snapshot={snapshot}
+            active={active}
+            operation={frameIndex}
+          />
+        )}
         {enabled && choices.length > 1 && (
           <select
             value={name}

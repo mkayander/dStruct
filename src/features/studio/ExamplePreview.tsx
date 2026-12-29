@@ -1,6 +1,6 @@
 "use client";
 import { useSearchParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { Control } from "#/shared/ui/studio/Controls";
@@ -11,7 +11,7 @@ import { recording } from "./recording";
 import { Player } from "./Studio";
 import styles from "./studio.module.css";
 
-export function ExamplePreview() {
+export function ExamplePreview({ children }: { children: ReactNode }) {
   const query = useSearchParams();
   const data = usePlaygroundInitialData();
   const scene = scenes.find(
@@ -34,7 +34,7 @@ export function ExamplePreview() {
     data?.caseBySlug?.slug !== "case-1" ||
     data.solutionBySlug?.slug !== "solution-1"
   )
-    return null;
+    return children;
   const initial = readStep(query.get("step"), length);
   return (
     <div className={styles.preview}>

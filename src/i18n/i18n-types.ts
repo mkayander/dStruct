@@ -560,6 +560,38 @@ type RootTranslation = {
 	 */
 	PRIVACY_COOKIE_MATERIAL_ICONS_TYPE: string
 	/**
+	 * D​r​a​f​t​ ​s​a​v​e​d​ ​i​n​ ​t​h​i​s​ ​b​r​o​w​s​e​r
+	 */
+	DRAFT_SAVED_LOCALLY: string
+	/**
+	 * B​r​o​w​s​e​r​ ​s​t​o​r​a​g​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​C​o​p​y​ ​y​o​u​r​ ​c​o​d​e​ ​b​e​f​o​r​e​ ​r​e​l​o​a​d​i​n​g​.
+	 */
+	DRAFT_MEMORY_ONLY: string
+	/**
+	 * d​s​t​r​u​c​t​:​s​o​u​n​d​ ​(​s​e​s​s​i​o​n​ ​s​t​o​r​a​g​e​)
+	 */
+	PRIVACY_COOKIE_SOUND_NAME: string
+	/**
+	 * R​e​m​e​m​b​e​r​ ​t​h​e​ ​s​o​u​n​d​ ​s​e​t​t​i​n​g​ ​a​c​r​o​s​s​ ​v​i​s​u​a​l​i​z​a​t​i​o​n​s
+	 */
+	PRIVACY_COOKIE_SOUND_PURPOSE: string
+	/**
+	 * U​n​t​i​l​ ​y​o​u​ ​t​u​r​n​ ​s​o​u​n​d​ ​o​f​f​ ​o​r​ ​c​l​o​s​e​ ​t​h​e​ ​t​a​b
+	 */
+	PRIVACY_COOKIE_SOUND_DURATION: string
+	/**
+	 * d​s​t​r​u​c​t​:​d​r​a​f​t​:​v​1​:​*​ ​(​l​o​c​a​l​ ​s​t​o​r​a​g​e​)
+	 */
+	PRIVACY_COOKIE_DRAFT_NAME: string
+	/**
+	 * R​e​s​t​o​r​e​ ​e​d​i​t​e​d​ ​p​l​a​y​g​r​o​u​n​d​ ​c​o​d​e​ ​i​n​ ​t​h​i​s​ ​b​r​o​w​s​e​r​.​ ​G​u​e​s​t​ ​d​r​a​f​t​s​ ​a​r​e​ ​s​h​a​r​e​d​ ​b​y​ ​g​u​e​s​t​s​ ​u​s​i​n​g​ ​t​h​i​s​ ​b​r​o​w​s​e​r​ ​p​r​o​f​i​l​e​.
+	 */
+	PRIVACY_COOKIE_DRAFT_PURPOSE: string
+	/**
+	 * U​n​t​i​l​ ​r​e​v​e​r​t​e​d​,​ ​s​a​v​e​d​ ​t​o​ ​y​o​u​r​ ​p​r​o​j​e​c​t​,​ ​o​r​ ​c​l​e​a​r​e​d​ ​w​i​t​h​ ​s​i​t​e​ ​d​a​t​a
+	 */
+	PRIVACY_COOKIE_DRAFT_DURATION: string
+	/**
 	 * U​n​t​i​l​ ​y​o​u​ ​c​l​e​a​r​ ​s​i​t​e​ ​d​a​t​a
 	 */
 	PRIVACY_COOKIE_PLAYGROUND_PATH_DURATION: string
@@ -2003,6 +2035,38 @@ export type TranslationFunctions = {
 	 * Third-party resource
 	 */
 	PRIVACY_COOKIE_MATERIAL_ICONS_TYPE: () => LocalizedString
+	/**
+	 * Draft saved in this browser
+	 */
+	DRAFT_SAVED_LOCALLY: () => LocalizedString
+	/**
+	 * Browser storage unavailable. Copy your code before reloading.
+	 */
+	DRAFT_MEMORY_ONLY: () => LocalizedString
+	/**
+	 * dstruct:sound (session storage)
+	 */
+	PRIVACY_COOKIE_SOUND_NAME: () => LocalizedString
+	/**
+	 * Remember the sound setting across visualizations
+	 */
+	PRIVACY_COOKIE_SOUND_PURPOSE: () => LocalizedString
+	/**
+	 * Until you turn sound off or close the tab
+	 */
+	PRIVACY_COOKIE_SOUND_DURATION: () => LocalizedString
+	/**
+	 * dstruct:draft:v1:* (local storage)
+	 */
+	PRIVACY_COOKIE_DRAFT_NAME: () => LocalizedString
+	/**
+	 * Restore edited playground code in this browser. Guest drafts are shared by guests using this browser profile.
+	 */
+	PRIVACY_COOKIE_DRAFT_PURPOSE: () => LocalizedString
+	/**
+	 * Until reverted, saved to your project, or cleared with site data
+	 */
+	PRIVACY_COOKIE_DRAFT_DURATION: () => LocalizedString
 	/**
 	 * Until you clear site data
 	 */

@@ -81,10 +81,55 @@ const starters = [
   },
 ] as const;
 
+const variants: Record<string, { description: string; pythonCode: string }> = {
+  "bubble-v1": {
+    description:
+      "Sort the same ring by repeatedly exchanging adjacent out-of-order values.",
+    pythonCode: `def run(values):
+    for end in range(len(values)-1, 0, -1):
+        for i in range(end):
+            if values[i] > values[i+1]:
+                values[i], values[i+1] = values[i+1], values[i]
+    return values`,
+  },
+  "selection-v1": {
+    description: "Move the smallest remaining value into each position.",
+    pythonCode: `def run(values):
+    for i in range(len(values)-1):
+        smallest = i
+        for j in range(i+1, len(values)):
+            if values[j] < values[smallest]:
+                smallest = j
+        if smallest != i:
+            values[i], values[smallest] = values[smallest], values[i]
+    return values`,
+  },
+  "insertion-v1": {
+    description: "Insert each value in the sorted prefix by swapping it left.",
+    pythonCode: `def run(values):
+    for i in range(1, len(values)):
+        j = i
+        while j > 0 and values[j-1] > values[j]:
+            values[j-1], values[j] = values[j], values[j-1]
+            j -= 1
+    return values`,
+  },
+  "maze-dfs-v1": {
+    description:
+      "Use a stack to find a path through open cells. Push neighbors right, down, left, up. Return the path as row-major cell IDs or [] if blocked.",
+    pythonCode: starters[2].pythonCode
+      .replace("    from collections import deque\n", "")
+      .replace("deque([0])", "[0]")
+      .replaceAll("queue", "stack")
+      .replace("popleft()", "pop()"),
+  },
+};
 const examples = scenes.map((scene) => {
   const { src, input } = fixture(scene);
-  const { name, type, category, description, pythonCode } =
-    starters[scene.mode];
+  const { name, type, category, description, pythonCode } = {
+    ...starters[scene.mode],
+    ...variants[scene.id],
+  };
   return createBundledProblem(
     {
       slug: scene.slug,

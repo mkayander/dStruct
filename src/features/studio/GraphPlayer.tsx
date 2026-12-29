@@ -5,6 +5,7 @@ import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
 import styles from "./graph.module.css";
 import type { Snapshot } from "./liveSnapshot";
+import { LiveSound } from "./LiveSound";
 import {
   exampleRoads,
   type Moment,
@@ -84,15 +85,12 @@ function run(draft: Draft, method: Search) {
   const map = parseNetwork(draft.text, draft.start, draft.goal, draft.directed);
   return { map, trace: searchNetwork(method, map), method, draft };
 }
-export default function GraphPlayer({
-  initial,
-  toll,
-  close,
-}: {
-  initial: Search;
-  toll: number;
-  close: () => void;
-}) {
+export default function GraphPlayer() {
+  const initial = "BFS";
+  const [expanded, setExpanded] = useState(false);
+  const [toll, setToll] = useState(9);
+  const restoreFocus = useRef(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLDialogElement>(null);
   const [view, setView] = useState(() => run(sample(initial, toll), initial));
   const [draft, setDraft] = useState(view.draft);
@@ -114,10 +112,14 @@ export default function GraphPlayer({
   );
   const dirty = draft !== view.draft;
   useEffect(() => {
+    if (!expanded) {
+      if (restoreFocus.current) trigger.current?.focus({ preventScroll: true });
+      return;
+    }
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
-  }, []);
+  }, [expanded]);
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(() => {
@@ -129,7 +131,11 @@ export default function GraphPlayer({
   function dismiss() {
     // Close while still attached so the browser restores the invoking control.
     ref.current?.close();
-    close();
+    restoreFocus.current = true;
+    setExpanded(false);
+    setDraft(view.draft);
+    setError("");
+    setPlaying(false);
   }
   function seek(step: number) {
     setPlaying(false);
@@ -158,135 +164,148 @@ export default function GraphPlayer({
       : method === "Dijkstra"
         ? "Priority queue"
         : "Queue";
-  return (
-    <dialog
-      ref={ref}
-      className={styles.dialog}
-      aria-labelledby="graph-title"
-      onCancel={(event) => {
-        event.preventDefault();
-        dismiss();
-      }}
-    >
-      <div className={styles.body}>
+  const content = (
+    <div className={styles.body}>
+      {expanded && (
         <div className={styles.row}>
           <h2 id="graph-title">Graph lab</h2>
           <Control aria-label="Close graph" onClick={dismiss}>
             <Glyph name="close" />
           </Control>
         </div>
-        <div className={styles.row}>
-          {(["BFS", "DFS", "Dijkstra"] as const).map((item) => (
-            <Control
-              key={item}
-              aria-pressed={item === method}
-              onClick={() => apply(draft, item)}
-            >
-              {item}
-            </Control>
-          ))}
-        </div>
-        <div className={styles.grid}>
-          <div>
-            {dirty ? (
-              <p role="status">Apply changes to start a new trace.</p>
-            ) : (
-              <>
-                <div className={styles.stage}>
-                  {!flat ? (
-                    <Surface
-                      snapshot={scene}
-                      nodeId={moment.node}
-                      fail={fallback}
-                    />
-                  ) : (
-                    <ul>
-                      {map.roads.map(([origin, target, cost]) => (
-                        <li key={origin + ":" + target}>
-                          {origin}
-                          {map.directed ? " → " : " — "}
-                          {target}
-                          {method === "Dijkstra" ? " · " + cost : ""}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div className={styles.row}>
-                  <Control
-                    aria-label="Previous graph step"
-                    disabled={!index}
-                    onClick={() => seek(index - 1)}
-                  >
-                    <Glyph name="back" />
-                  </Control>
-                  <Control
-                    disabled={last === 0}
-                    onClick={() => {
-                      if (final) setIndex(0);
-                      setPlaying(!playing);
-                    }}
-                  >
-                    {playing ? "Pause" : final ? "Replay" : "Play"}
-                  </Control>
-                  <Control
-                    aria-label="Next graph step"
-                    disabled={final}
-                    onClick={() => seek(index + 1)}
-                  >
-                    <Glyph name="next" />
-                  </Control>
-                  <Control onClick={() => setFlat(!flat)}>
-                    {flat ? "Show 3D" : "Text view"}
-                  </Control>
-                </div>
-                <input
-                  aria-label="Graph step"
-                  type="range"
-                  min={0}
-                  max={last}
-                  value={index}
-                  onChange={(event) => seek(Number(event.target.value))}
-                />
-                <output>{moment.note}</output>
-                <p>
-                  {frontierName} ·{" "}
-                  {moment.frontier
-                    .map(
-                      (name) =>
-                        name +
-                        (method === "Dijkstra"
-                          ? " (" + moment.distances.get(name) + ")"
-                          : ""),
-                    )
-                    .join(" → ") || "empty"}
-                </p>
-                <p>
-                  {method === "Dijkstra" ? "Tentative cost" : "Depth"} ·{" "}
-                  {[...moment.distances]
-                    .map(([name, value]) => name + " " + value)
-                    .join(" · ")}
-                </p>
-                <p>
-                  Parents ·{" "}
-                  {[...moment.parents]
-                    .map(([to, from]) => from + " → " + to)
-                    .join(" · ") || "none"}
-                </p>
-                {final && (
-                  <strong>
-                    {trace.path.length
-                      ? trace.path.join(" → ") +
-                        " · " +
-                        (method === "Dijkstra"
-                          ? "Cost " + trace.cost
-                          : trace.cost + " edges")
-                      : "No route"}
-                  </strong>
+      )}
+      <div className={styles.row}>
+        {(["BFS", "DFS", "Dijkstra"] as const).map((item) => (
+          <Control
+            key={item}
+            aria-pressed={item === method}
+            onClick={() => apply(expanded ? draft : sample(item, toll), item)}
+          >
+            {item}
+          </Control>
+        ))}
+      </div>
+      <div className={styles.grid}>
+        <div>
+          {dirty ? (
+            <p role="status">Apply changes to start a new trace.</p>
+          ) : (
+            <>
+              <div className={styles.stage}>
+                {!flat ? (
+                  <Surface
+                    interactive
+                    snapshot={scene}
+                    nodeId={moment.node}
+                    fail={fallback}
+                  />
+                ) : (
+                  <ul>
+                    {map.roads.map(([origin, target, cost]) => (
+                      <li key={origin + ":" + target}>
+                        {origin}
+                        {map.directed ? " → " : " — "}
+                        {target}
+                        {method === "Dijkstra" ? " · " + cost : ""}
+                      </li>
+                    ))}
+                  </ul>
                 )}
-              </>
-            )}
-          </div>
+              </div>
+              <div className={styles.row}>
+                <Control
+                  aria-label="Previous graph step"
+                  disabled={!index}
+                  onClick={() => seek(index - 1)}
+                >
+                  <Glyph name="back" />
+                </Control>
+                <Control
+                  disabled={last === 0}
+                  onClick={() => {
+                    if (final) setIndex(0);
+                    setPlaying(!playing);
+                  }}
+                >
+                  {playing ? "Pause" : final ? "Replay" : "Play"}
+                </Control>
+                <Control
+                  aria-label="Next graph step"
+                  disabled={final}
+                  onClick={() => seek(index + 1)}
+                >
+                  <Glyph name="next" />
+                </Control>
+                <LiveSound
+                  snapshot={scene}
+                  active={moment.node}
+                  operation={index}
+                />
+                <Control onClick={() => setFlat(!flat)}>
+                  {flat ? "Show 3D" : "Text view"}
+                </Control>
+              </div>
+              <input
+                aria-label="Graph step"
+                type="range"
+                min={0}
+                max={last}
+                value={index}
+                onChange={(event) => seek(Number(event.target.value))}
+              />
+              <output>{moment.note}</output>
+              {expanded && (
+                <>
+                  {" "}
+                  <p>
+                    {frontierName} ·{" "}
+                    {moment.frontier
+                      .map(
+                        (name) =>
+                          name +
+                          (method === "Dijkstra"
+                            ? " (" + moment.distances.get(name) + ")"
+                            : ""),
+                      )
+                      .join(" → ") || "empty"}
+                  </p>
+                  <p>
+                    {method === "Dijkstra" ? "Tentative cost" : "Depth"} ·{" "}
+                    {[...moment.distances]
+                      .map(([name, value]) => name + " " + value)
+                      .join(" · ")}
+                  </p>
+                  <p>
+                    Parents ·{" "}
+                    {[...moment.parents]
+                      .map(([to, from]) => from + " → " + to)
+                      .join(" · ") || "none"}
+                  </p>
+                </>
+              )}
+              {!expanded && (
+                <output>
+                  {trace.path.join(" → ")} ·{" "}
+                  {method === "Dijkstra"
+                    ? "Cost " + trace.cost
+                    : trace.cost + " edges"}
+                </output>
+              )}
+              {expanded && final && (
+                <strong>
+                  {trace.path.length
+                    ? trace.path.join(" → ") +
+                      " · " +
+                      (method === "Dijkstra"
+                        ? "Cost " + trace.cost
+                        : trace.cost + " edges")
+                    : "No route"}
+                </strong>
+              )}
+            </>
+          )}
+        </div>
+        {expanded && (
           <form
             onSubmit={(event) => {
               event.preventDefault();
@@ -350,13 +369,58 @@ export default function GraphPlayer({
               >
                 Undo
               </Control>
-              <Control onClick={() => apply(sample(initial, toll), initial)}>
+              <Control onClick={() => apply(sample(method, toll), method)}>
                 Reset
               </Control>
             </div>
           </form>
-        </div>
+        )}
       </div>
+    </div>
+  );
+  if (!expanded)
+    return (
+      <section
+        aria-label="Graph lab"
+        className={styles.dialog + " " + styles.inline}
+      >
+        {content}
+        <div className={styles.row}>
+          {method === "Dijkstra" && (
+            <Control
+              onClick={() => {
+                const next = toll === 9 ? 3 : 9;
+                setToll(next);
+                apply(sample(method, next), method);
+              }}
+            >
+              Change A → T from {toll} to {toll === 9 ? 3 : 9}
+            </Control>
+          )}
+          <button
+            className={styles.edit}
+            ref={trigger}
+            onClick={() => {
+              setPlaying(false);
+              setExpanded(true);
+            }}
+          >
+            Edit graph
+          </button>
+        </div>
+      </section>
+    );
+  return (
+    <dialog
+      ref={ref}
+      className={styles.dialog}
+      aria-labelledby="graph-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        dismiss();
+      }}
+    >
+      {content}
     </dialog>
   );
 }

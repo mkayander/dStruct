@@ -30,7 +30,7 @@
 }
 .tools select {
   height: 44px;
-  max-width: 120px;
+  max-width: min(120px, 30vw);
   color: var(--ink);
   border: 1px solid var(--border);
   background: var(--panel);

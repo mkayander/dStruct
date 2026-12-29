@@ -1,7 +1,15 @@
 "use client";
 import Image from "next/image";
 import Link from "next/link";
-import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import {
+  lazy,
+  type ReactNode,
+  Suspense,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import type { Locales } from "#/i18n/i18n-types";
@@ -9,12 +17,100 @@ import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
-import { useHomeStage } from "./HomeStage";
-import { type Scene, scenes, studioHref } from "./manifest";
+import { families, type Scene, scenes, studioHref } from "./manifest";
 import { recording } from "./recording";
 import type { Stage, StageState } from "./scene/runtime";
 import styles from "./studio.module.css";
 
+const GraphPlayer = lazy(() => import("./GraphPlayer"));
+
+function Comparison({
+  scene,
+  choose,
+}: {
+  scene: Scene;
+  choose: (item: Scene) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
+  function select(item: Scene) {
+    choose(item);
+    const group = controls.current;
+    if (
+      group &&
+      group.getBoundingClientRect().bottom > window.innerHeight - 280
+    ) {
+      group.scrollIntoView({ block: "start" });
+    }
+  }
+  const variants = scenes.filter((item) => item.mode === scene.mode);
+  const totals = useMemo(() => {
+    if (!open) return [];
+    return scenes
+      .filter((item) => item.mode === scene.mode)
+      .map((item) => {
+        const trace = recording(item);
+        const [first, second] = trace.steps.at(-1)!.stats;
+        return { item, first, second: trace.aux.max ?? second };
+      });
+  }, [open, scene.mode]);
+  if (variants.length === 1) return null;
+  const maze = scene.mode === 2;
+  return (
+    <div ref={controls} className={styles.compare}>
+      <div>
+        <select
+          aria-label="Algorithm"
+          value={scene.id}
+          onChange={(event) => {
+            const next = variants.find(
+              (item) => item.id === event.target.value,
+            );
+            if (next) select(next);
+          }}
+        >
+          {variants.map((item) => (
+            <option key={item.id} value={item.id}>
+              {item.name}
+            </option>
+          ))}
+        </select>
+        <Control onClick={() => setOpen(!open)} aria-expanded={open}>
+          Compare {variants.length}
+        </Control>
+      </div>
+      {open && (
+        <table>
+          <caption>
+            {maze
+              ? "Same maze · DFS can take a longer route"
+              : "Same 60 values · totals for this order"}
+          </caption>
+          <thead>
+            <tr>
+              <th>Algorithm</th>
+              <th>{maze ? "Visited" : "Comparisons"}</th>
+              <th>{maze ? "Moves" : "Swaps"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {totals.map(({ item, first, second }) => {
+              return (
+                <tr key={item.id} data-current={item.id === scene.id}>
+                  <th>
+                    <button onClick={() => select(item)}>{item.name}</button>
+                  </th>
+                  <td>{first}</td>
+                  <td>{second}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}
 export function StudioHero({
   children,
   locale,
@@ -24,6 +120,14 @@ export function StudioHero({
 }) {
   const [scene, setScene] = useState<Scene>(scenes[0]);
   const [step, setStep] = useState(0);
+  const [graph, setGraph] = useState(false);
+  function choose(item: Scene) {
+    if (item !== scene || graph) {
+      setGraph(false);
+      setStep(0);
+      setScene(item);
+    }
+  }
   const { LL } = useI18nContext();
   return (
     <section className={styles.hero}>
@@ -34,16 +138,11 @@ export function StudioHero({
           role="group"
           aria-label={LL.HOME_SECTION_TRY_DEMOS()}
         >
-          {scenes.map((item) => (
+          {families.map((item) => (
             <Control
               key={item.id}
-              aria-pressed={item === scene}
-              onClick={() => {
-                if (item !== scene) {
-                  setStep(0);
-                  setScene(item);
-                }
-              }}
+              aria-pressed={!graph && item.mode === scene.mode}
+              onClick={() => choose(item)}
             >
               <Image
                 src={item.poster}
@@ -52,30 +151,67 @@ export function StudioHero({
                 unoptimized
                 alt=""
               />
-              {item.name}
+              {["Sorting", "Tree", "Maze"][item.mode]}
             </Control>
           ))}
+          <Control aria-pressed={graph} onClick={() => setGraph(true)}>
+            <svg viewBox="0 0 68 42" width="68" height="42" aria-hidden="true">
+              <path
+                d="M7 23 24 7 44 31 61 19 24 7 21 34 44 31"
+                fill="none"
+                stroke="#52dcff"
+                strokeWidth="1.5"
+              />
+              {[
+                [7, 23],
+                [24, 7],
+                [44, 31],
+                [61, 19],
+                [21, 34],
+              ].map(([left, top], index) => (
+                <circle
+                  key={left}
+                  cx={left}
+                  cy={top}
+                  r="4"
+                  fill={index === 2 ? "#ffbb62" : "#65f6f7"}
+                />
+              ))}
+            </svg>
+            Graph
+          </Control>
         </div>
-        <Player
-          key={scene.id}
-          scene={scene}
-          intro={scene.mode === 0}
-          onStep={setStep}
-        />
+        {graph ? (
+          <Suspense fallback={<p>Loading graph…</p>}>
+            <GraphPlayer />
+          </Suspense>
+        ) : (
+          <>
+            <Comparison key={scene.mode} scene={scene} choose={choose} />
+            <Player
+              key={scene.id}
+              scene={scene}
+              intro={scene === scenes[0]}
+              onStep={setStep}
+            />
+          </>
+        )}
       </div>
-      <div className={styles.actions}>
-        <Link
-          data-testid="cta-to-playground"
-          onClick={() => recordJourney("open")}
-          prefetch={false}
-          href={studioHref(locale, scene, step)}
-          className={ui.primary}
-        >
-          {LL.STUDIO_EDIT()}
-          <Glyph name="arrow" />
-        </Link>
-        <span>{scene.title} · JavaScript</span>
-      </div>
+      {!graph && (
+        <div className={styles.actions}>
+          <Link
+            data-testid="cta-to-playground"
+            onClick={() => recordJourney("open")}
+            prefetch={false}
+            href={studioHref(locale, scene, step)}
+            className={ui.primary}
+          >
+            {LL.STUDIO_EDIT()}
+            <Glyph name="arrow" />
+          </Link>
+          <span>{scene.title} · JavaScript</span>
+        </div>
+      )}
     </section>
   );
 }
@@ -97,7 +233,7 @@ export function Player({
   const trace = useMemo(() => recording(scene), [scene]);
   const mount = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
-  const showingGraph = useHomeStage()?.graph ?? false;
+
   const resume = useRef<number | null>(null);
   const [status, setStatus] = useState<StageState>({
     step: initial,
@@ -120,41 +256,43 @@ export function Player({
   useEffect(() => {
     const host = mount.current;
     if (
-      showingGraph ||
       !host ||
       typeof IntersectionObserver === "undefined" ||
       process.env.NEXT_PUBLIC_DSTRUCT_RENDERER === "poster"
     )
       return;
     let cancelled = false;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      void import("./scene/runtime")
-        .then(({ mountStage }) => {
-          if (cancelled) return;
-          setAdjusted(undefined);
-          stage.current = mountStage(
-            host,
-            trace,
-            resume.current ?? initial,
-            intro && resume.current === null,
-            (state) => {
-              resume.current = state.step;
-              setStatus(state);
-              onStep?.(state.step);
-            },
-            setAdjusted,
-          );
-          setReady(true);
-        })
-        .catch(() => {
-          if (!cancelled) {
-            host.replaceChildren();
-            setFailed(true);
-          }
-        });
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void import("./scene/runtime")
+          .then(({ mountStage }) => {
+            if (cancelled) return;
+            setAdjusted(undefined);
+            stage.current = mountStage(
+              host,
+              trace,
+              resume.current ?? initial,
+              intro && resume.current === null,
+              (state) => {
+                resume.current = state.step;
+                setStatus(state);
+                onStep?.(state.step);
+              },
+              setAdjusted,
+            );
+            setReady(true);
+          })
+          .catch(() => {
+            if (!cancelled) {
+              host.replaceChildren();
+              setFailed(true);
+            }
+          });
+      },
+      { rootMargin: "240px 0px" },
+    );
     observer.observe(host);
     return () => {
       cancelled = true;
@@ -162,7 +300,7 @@ export function Player({
       stage.current?.dispose();
       stage.current = null;
     };
-  }, [trace, initial, intro, onStep, showingGraph]);
+  }, [trace, initial, intro, onStep]);
   // Scroll only the snippet, keeping page scroll and keyboard focus unchanged.
   useEffect(() => {
     const line = codeLine.current;

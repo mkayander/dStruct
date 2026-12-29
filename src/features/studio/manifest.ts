@@ -1,7 +1,7 @@
 import type { Locales } from "#/i18n/i18n-types";
 import { localePathForPage } from "#/i18n/localePathForPage";
 
-export const scenes = [
+export const families = [
   {
     id: "sort-v1",
     name: "Quick sort",
@@ -25,6 +25,23 @@ export const scenes = [
     mode: 2,
     poster: "/studio/scene-2.webp",
     slug: "studio-maze-bfs-v1",
+  },
+] as const;
+export const scenes = [
+  ...families,
+  ...(["Bubble", "Insertion", "Selection"] as const).map((name) => ({
+    ...families[0],
+    name: name + " sort",
+    title: name + " Sort Ring",
+    id: name.toLowerCase() + "-v1",
+    slug: "studio-" + name.toLowerCase() + "-sort-v1",
+  })),
+  {
+    ...families[2],
+    id: "maze-dfs-v1",
+    slug: "studio-maze-dfs-v1",
+    name: "Maze DFS",
+    title: "Depth-First Maze Search",
   },
 ] as const;
 export type Scene = (typeof scenes)[number];
