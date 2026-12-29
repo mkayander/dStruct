@@ -8,6 +8,7 @@ import {
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
+import { CallFrames } from "./CallFrames";
 import styles from "./studio.module.css";
 import { variableName, type Watch } from "./watch";
 
@@ -85,7 +86,11 @@ export function SourcePanel({
 }) {
   const { LL } = useI18nContext();
   const python = usePython();
-  const [inspection, inspect] = useState<{ position: number; index: number }>();
+  const [inspection, inspect] = useState<{
+    position: number;
+    index: number;
+    caller?: number;
+  }>();
   if (inspection && (inspection.position !== position || playing))
     inspect(undefined);
   const last = watch.updates.length - 1;
@@ -94,8 +99,19 @@ export function SourcePanel({
   const sample = watch.updates[index];
   const before =
     inspection && index > 0 ? watch.updates[index - 1] : watch.before;
-  const line = (python ? sample?.python : sample?.line) || operationLine;
   const [expanded, expand] = useState(false);
+  const caller =
+    expanded && !playing && inspection?.position === position
+      ? inspection.caller
+      : undefined;
+  const detail =
+    caller !== undefined ? (sample?.callers?.[caller] ?? sample) : sample;
+  const line = (python ? detail?.python : detail?.line) || operationLine;
+  const waitingLines = new Set(
+    sample?.callers?.map((site) => (python ? site.python : site.line)),
+  );
+  const activeLine = (python ? sample?.python : sample?.line) || operationLine;
+  const depth = sample?.frame.length ?? 0;
   function seek(target: number) {
     onPause();
     inspect({ position, index: target });
@@ -118,7 +134,7 @@ export function SourcePanel({
       panel.scrollTo({
         top: row.offsetTop - (panel.clientHeight - row.offsetHeight) / 2,
       });
-  }, [line, source, expanded]);
+  }, [line, source, expanded, depth]);
   return (
     <div ref={container} className={styles.source}>
       <div className={styles.languages} role="group" aria-label={LL.LANGUAGE()}>
@@ -141,6 +157,8 @@ export function SourcePanel({
           <code
             key={index}
             ref={index + 1 === line ? current : null}
+            data-waiting={waitingLines.has(index + 1) || undefined}
+            data-running={index + 1 === activeLine || undefined}
             aria-current={index + 1 === line ? "step" : undefined}
           >
             <span>{index + 1}</span> {row}
@@ -148,7 +166,7 @@ export function SourcePanel({
           </code>
         ))}
       </pre>
-      {sample && (
+      {sample && detail && (
         <div
           className={styles.watch}
           role="group"
@@ -161,11 +179,17 @@ export function SourcePanel({
                 aria-expanded={expanded}
                 aria-label={LL.STUDIO_STACK()}
                 onClick={() => {
-                  onPause();
+                  if (expanded && caller !== undefined)
+                    inspect({ position, index });
                   expand(!expanded);
                 }}
               >
-                {LL.STUDIO_DEPTH()} {sample.frame.length} {expanded ? "▴" : "▾"}
+                <span className={styles.depthIcon} aria-hidden="true">
+                  {sample.frame.slice(-5).map((args, level) => (
+                    <i key={level + "-" + args.join(",")} />
+                  ))}
+                </span>
+                {LL.STUDIO_STACK()} {depth} {expanded ? "▴" : "▾"}
               </button>
             ) : (
               <span>{LL.STUDIO_VARIABLES()}</span>
@@ -194,26 +218,35 @@ export function SourcePanel({
               </>
             )}
           </div>
-          {expanded && sample.frame.length > 0 && (
-            <div className={styles.stack} dir="rtl">
-              <bdi>
-                {sample.frame
-                  .map((args) => "(" + args.join(", ") + ")")
-                  .join(" → ")}
-              </bdi>
-            </div>
-          )}
           <div className={styles.locals}>
-            {Object.entries(sample.values).map(([name, value]) => {
+            {Object.entries(detail.values).map(([name, value]) => {
               const old = before?.values[name];
               return (
-                <span key={name} data-changed={old !== value}>
+                <span
+                  key={name}
+                  data-changed={detail === sample && old !== value}
+                >
                   {variableName(name, python)} <b>{value}</b>
                 </span>
               );
             })}
-            {!Object.keys(sample.values).length && LL.STUDIO_RETURNED()}
+            {!Object.keys(detail.values).length && LL.STUDIO_RETURNED()}
           </div>
+          {expanded && depth > 0 && watch.functions && (
+            <CallFrames
+              sample={sample}
+              name={watch.functions[python ? 1 : 0]}
+              selected={caller ?? depth - 1}
+              inspect={(level) => {
+                onPause();
+                inspect({
+                  position,
+                  index,
+                  caller: level === depth - 1 ? undefined : level,
+                });
+              }}
+            />
+          )}
         </div>
       )}
     </div>

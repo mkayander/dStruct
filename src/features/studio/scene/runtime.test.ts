@@ -185,7 +185,7 @@ it("previews only the first and latest scrub positions and cancels pending sound
       state = "running";
       sampleRate = 48000;
       currentTime = 0;
-      createBuffer(channels: number, length: number) {
+      createBuffer(_channels: number, length: number) {
         return { length, getChannelData: () => new Float32Array(length) };
       }
       createBufferSource() {
