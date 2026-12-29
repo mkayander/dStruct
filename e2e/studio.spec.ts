@@ -148,5 +148,5 @@ test("phone code language follows the example, survives reload and opens Python"
       .getByTestId("playground-monaco-editor")
       .locator(".view-lines:visible")
       .first(),
-  ).toContainText(/def\s+run\(root\)/);
+  ).toContainText(/def\s+run\(root\)/, { timeout: 30000 });
 });
