@@ -1,3 +1,10 @@
+## [1.409.1](https://github.com/mkayander/dStruct/compare/v1.409.0...v1.409.1) (2026-12-29)
+
+
+### Performance Improvements
+
+* **playground:** prepare Python on selection and interrupt busy local workers on Stop ([800c1a4](https://github.com/mkayander/dStruct/commit/800c1a48a6361ad4d4b85f1ae86b22961f861c33))
+
 # [1.409.0](https://github.com/mkayander/dStruct/compare/v1.408.0...v1.409.0) (2026-12-29)
 
 
