@@ -1,0 +1,217 @@
+.shell {
+  background:
+    radial-gradient(ellipse at 30% 42%, #112445, transparent 58%), #050a15;
+  color: #edf7ff;
+  height: calc(100dvh - 57px);
+  overflow: auto;
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 24px;
+  padding: clamp(12px, 3vw, 40px) max(12px, calc((100vw - 1200px) / 2)) 90px;
+  align-items: start;
+  box-sizing: border-box;
+  font:
+    15px/1.5 var(--font-inter, system-ui),
+    sans-serif;
+  color-scheme: dark;
+  overflow-wrap: anywhere;
+}
+.shell section {
+  min-width: 0;
+  padding: 16px;
+}
+.shell section + section,
+.stage,
+.status {
+  border: 1px solid #293e59;
+  border-radius: 20px;
+  background: #0d192d;
+}
+.shell h1,
+.shell h2 {
+  letter-spacing: -0.04em;
+  margin: 10px 0 2px;
+  line-height: 1.13;
+}
+.shell h1 {
+  font-size: clamp(26px, 3vw, 40px);
+}
+.shell p {
+  margin: 6px 0 12px;
+  color: #b9c9de;
+}
+.shell strong {
+  font: 600 13px monospace;
+  color: #63efda;
+  letter-spacing: 0.1em;
+  margin-right: auto;
+}
+.shell button,
+.shell select,
+.shell input,
+.shell textarea {
+  box-sizing: border-box;
+  min-width: 0;
+  font: inherit;
+  color: inherit;
+  background: #13243d;
+  border-radius: 12px;
+  border: 1px solid #354969;
+  min-height: 44px;
+  padding: 8px 13px;
+}
+.shell button,
+.shell select,
+.shell summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+.shell button:hover,
+.shell button[aria-pressed="true"] {
+  color: #79ffe2;
+  background: #143338;
+  border-color: #42c7b1;
+}
+.shell button:disabled {
+  opacity: 0.5;
+}
+.shell button.primary {
+  background: #68f2cf;
+  color: #041829;
+  flex: 1;
+}
+.shell textarea,
+.shell input:not([type="range"]) {
+  display: block;
+  width: 100%;
+  margin: 12px 0;
+  font: 16px/1.6 monospace;
+  background: #060e1e;
+}
+.shell textarea {
+  height: clamp(185px, 32vh, 400px);
+  resize: vertical;
+  tab-size: 2;
+}
+.shell textarea + button {
+  width: 100%;
+}
+.shell input[type="range"] {
+  accent-color: #70f9d6;
+  flex: 1;
+  padding: 0;
+}
+.shell details {
+  color: #c6d6ef;
+  border-top: 1px solid #293e59;
+  margin-top: 14px;
+}
+.shell summary {
+  padding: 12px 0;
+}
+.shell :focus-visible {
+  outline: 2px solid #feda98;
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.row span {
+  color: #ceddf5;
+  font-size: 13px;
+}
+.row select {
+  margin-left: auto;
+}
+.stage {
+  background:
+    radial-gradient(ellipse at 45% 68%, #08706942, transparent 60%),
+    radial-gradient(ellipse at 68% 55%, #5f339549, transparent 65%), #040a17;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.stage .row {
+  justify-content: flex-end;
+  margin: 6px;
+}
+.stage span {
+  margin-right: auto;
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: clamp(280px, 49vh, 540px);
+  touch-action: none;
+}
+.status {
+  background: #0d262f;
+  color: #82ffdb;
+  margin-top: 8px;
+  padding: 12px;
+  font-weight: 600;
+}
+.status small {
+  display: block;
+  color: #cadbf1;
+  font-weight: 400;
+}
+.status button {
+  margin-top: 8px;
+}
+.status[data-warn="true"] {
+  color: #ffcb98;
+  background: #2d1e2c;
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  margin: 12px auto;
+  width: min(94%, 400px);
+  gap: 4px;
+}
+.board button {
+  aspect-ratio: 1;
+  padding: 0;
+}
+.board button[data-wall="true"] {
+  background: #513285;
+}
+.board button:last-child {
+  color: #ffc961;
+  border-color: #ffc961;
+}
+@media (max-width: 850px) {
+  .shell {
+    grid-template-columns: 100%;
+    gap: 12px;
+    padding-top: 10px;
+  }
+  .shell section {
+    padding: 0;
+  }
+  .shell section + section {
+    padding: 12px;
+  }
+  .stage canvas {
+    height: min(78vw, 40vh);
+    min-height: 215px;
+  }
+  .shell button,
+  .shell select {
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  .shell p {
+    font-size: 14px;
+  }
+  .row {
+    gap: 5px;
+  }
+  .shell strong {
+    font-size: 11px;
+  }
+}

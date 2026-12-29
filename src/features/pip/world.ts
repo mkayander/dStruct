@@ -1,0 +1,391 @@
+import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
+
+export type Frame = {
+  grid: number[][];
+  path: number[];
+  step: number;
+  bad?: number;
+  plain: boolean;
+  zoom: number;
+};
+
+export function mount(
+  canvas: HTMLCanvasElement,
+  read: () => Frame,
+  pick: (id: number) => void,
+) {
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    alpha: true,
+    antialias: true,
+  });
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio));
+  const scene = new THREE.Scene(),
+    camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 80);
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const toPoint = (id: number) =>
+    new THREE.Vector3((id % 5) - 2, 0.05, Math.floor(id / 5) - 2);
+  const block = new RoundedBoxGeometry(0.95, 0.36, 0.95, 2, 0.07);
+  const ball = new THREE.SphereGeometry(1, 24, 16);
+  function sphere(
+    parent: THREE.Object3D,
+    color: number,
+    width: number,
+    height: number,
+    depth: number,
+    top: number,
+    front = 0,
+    left = 0,
+  ) {
+    const mesh = new THREE.Mesh(
+      ball,
+      new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.28,
+        metalness: 0.18,
+      }),
+    );
+    mesh.scale.set(width, height, depth);
+    mesh.position.set(left, top, front);
+    parent.add(mesh);
+    return mesh;
+  }
+  const light = new THREE.DirectionalLight(0xfffaff, 2.4);
+  light.position.set(-4, 10, 6);
+  const rim = new THREE.DirectionalLight(0x67d9ff, 3);
+  rim.position.set(1, 4, -6);
+  scene.add(light, rim, new THREE.HemisphereLight(0xdaf6ff, 0x7643cf, 1.65));
+  const maps: THREE.Texture[] = [];
+  function texture(text?: string) {
+    const surface = document.createElement("canvas");
+    surface.width = surface.height = 128;
+    const ctx = surface.getContext("2d")!;
+    if (text) {
+      ctx.fillStyle = "#efffff";
+      ctx.font = "bold 70px monospace";
+      ctx.textAlign = "center";
+      ctx.shadowColor = "#020513";
+      ctx.shadowBlur = 6;
+      ctx.fillText(text, 64, 88);
+    } else {
+      const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+      fade.addColorStop(0, "#fff");
+      fade.addColorStop(0.28, "#ffffff66");
+      fade.addColorStop(1, "#ffffff00");
+      ctx.fillStyle = fade;
+      ctx.fillRect(0, 0, 128, 128);
+    }
+    const map = new THREE.CanvasTexture(surface);
+    maps.push(map);
+    return map;
+  }
+  const bloom = texture();
+  function glow(parent: THREE.Object3D, color: number, size: number) {
+    const sprite = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: bloom,
+        color,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    sprite.scale.setScalar(size);
+    parent.add(sprite);
+    return sprite;
+  }
+  const mint = 0x44ffda,
+    gold = 0xffb636;
+  // A single points draw keeps the environment alive on slower phones.
+  const sparks = new THREE.BufferGeometry();
+  const positions = Array.from({ length: 320 }, (_, index) => [
+    Math.sin(index * 13) * 6,
+    -1.4 + (index % 8) * 0.16,
+    Math.cos(index * 37) * 6,
+  ]).flat();
+  sparks.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
+  const dust = new THREE.Points(
+    sparks,
+    new THREE.PointsMaterial({
+      color: 0x81ceff,
+      size: 3,
+      map: bloom,
+      transparent: true,
+      opacity: 0.78,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }),
+  );
+  scene.add(dust);
+  const rimBase = new THREE.Mesh(
+    new RoundedBoxGeometry(5.1, 0.09, 5.1, 2, 0.045),
+    new THREE.MeshBasicMaterial({ color: 0x3886af }),
+  );
+  rimBase.position.y = -0.44;
+  scene.add(rimBase);
+  const ring = new THREE.TorusGeometry(0.44, 0.012, 6, 40);
+  const tiles = Array.from({ length: 25 }, (_, id) => {
+    const tile = new THREE.Mesh(
+      block,
+      new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.3 }),
+    );
+    tile.position.copy(toPoint(id));
+    scene.add(tile);
+    const edge = new THREE.Mesh(ring, new THREE.MeshBasicMaterial());
+    edge.rotation.x = Math.PI / 2;
+    edge.position.y = 0.185;
+    tile.add(edge);
+    const label = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: texture(String(id)),
+        depthTest: false,
+        transparent: true,
+      }),
+    );
+    label.renderOrder = 5;
+    label.scale.setScalar(0.41);
+    label.position.y = 0.25;
+    tile.add(label);
+    return { tile, edge, label };
+  });
+  const beacon = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.2),
+    new THREE.MeshStandardMaterial({
+      color: gold,
+      emissive: 0xff7510,
+      flatShading: true,
+    }),
+  );
+  beacon.position.copy(toPoint(24));
+  beacon.scale.y = 1.6;
+  scene.add(beacon);
+  glow(beacon, gold, 1.45);
+  const pip = new THREE.Group();
+  scene.add(pip);
+  sphere(pip, 0xf2faff, 0.285, 0.215, 0.23, 0.39);
+  sphere(pip, 0x071429, 0.232, 0.15, 0.13, 0.39, 0.122);
+  sphere(pip, 0xe0f3ff, 0.175, 0.16, 0.15, 0.17);
+  for (const side of [-1, 1]) {
+    const eye = sphere(
+      pip,
+      mint,
+      0.028,
+      0.052,
+      0.025,
+      0.42,
+      0.246,
+      side * 0.084,
+    );
+    eye.material.emissive.setHex(mint);
+    sphere(pip, 0x51dede, 0.055, 0.098, 0.064, 0.18, 0, side * 0.205);
+  }
+  sphere(pip, 0x567999, 0.014, 0.08, 0.014, 0.64);
+  const antenna = sphere(pip, mint, 0.046, 0.046, 0.046, 0.72);
+  antenna.material.emissive.setHex(mint);
+  glow(antenna, mint, 0.38);
+  const core = sphere(pip, gold, 0.06, 0.06, 0.045, 0.155, 0.14);
+  core.material.emissive.setHex(gold);
+  glow(core, gold, 0.28);
+  const pool = glow(scene, mint, 1.3);
+  const link = new THREE.BoxGeometry(1, 0.035, 0.065);
+  const trail = Array.from({ length: 59 }, () => {
+    const line = new THREE.Mesh(
+      link,
+      new THREE.MeshBasicMaterial({ color: mint }),
+    );
+    scene.add(line);
+    return line;
+  });
+  let angle = 0.57,
+    tilt = 0.84,
+    drag:
+      { left: number; top: number; angle: number; tilt: number } | undefined;
+  const ray = new THREE.Raycaster();
+  canvas.onpointerdown = (event) => {
+    canvas.setPointerCapture(event.pointerId);
+    drag = { left: event.clientX, top: event.clientY, angle, tilt };
+  };
+  canvas.onpointermove = (event) => {
+    if (!drag) return;
+    angle = drag.angle - (event.clientX - drag.left) * 0.009;
+    tilt = THREE.MathUtils.clamp(
+      drag.tilt + (event.clientY - drag.top) * 0.005,
+      0.59,
+      1.35,
+    );
+  };
+  canvas.onpointercancel = () => {
+    drag = undefined;
+  };
+  canvas.onpointerup = (event) => {
+    if (!drag) return;
+    const tap =
+      Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 7;
+    drag = undefined;
+    if (!tap) return;
+    const rect = canvas.getBoundingClientRect();
+    ray.setFromCamera(
+      new THREE.Vector2(
+        ((event.clientX - rect.left) * 2) / rect.width - 1,
+        1 - ((event.clientY - rect.top) * 2) / rect.height,
+      ),
+      camera,
+    );
+    const hit = ray.intersectObjects(
+      tiles.map((item) => item.tile),
+      false,
+    )[0];
+    if (hit) pick(tiles.findIndex((item) => item.tile === hit.object));
+  };
+  let aspect = 1;
+  const resize = new ResizeObserver(([entry]) => {
+    if (!entry?.contentRect.height) return;
+    const { width, height } = entry.contentRect;
+    aspect = width / height;
+    renderer.setSize(width, height, false);
+  });
+  resize.observe(canvas);
+  let last = -1,
+    from = 0,
+    start = 0,
+    previous: number[] | undefined,
+    request = 0,
+    paint = 0;
+  const base = new THREE.Vector3();
+  const celebration = glow(scene, gold, 2.4);
+  celebration.position.copy(toPoint(24));
+  const visited = new Set<number>();
+  let visible = true;
+  const observer = new IntersectionObserver(([entry]) => {
+    visible = !!entry?.isIntersecting;
+  });
+  observer.observe(canvas);
+
+  function render(now: number) {
+    request = requestAnimationFrame(render);
+    if (!visible || document.hidden || now - paint < 30) return;
+    paint = now;
+    const { grid, path, step, bad, plain, zoom } = read();
+    const time = reduced.matches ? 0 : now / 1000;
+    dust.rotation.y = time * 0.035;
+    dust.position.y = 0.15 * Math.sin(time * 0.6);
+    const span = Math.max(3.55 / aspect, 3.55 * Math.sin(tilt) + 0.64) / zoom;
+    camera.top = span;
+    camera.bottom = -span;
+    camera.right = span * aspect;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+    camera.position.set(
+      Math.sin(angle) * 12,
+      12 * Math.tan(tilt),
+      Math.cos(angle) * 12,
+    );
+    camera.lookAt(0, 0.22, 0);
+    if (last !== step || previous !== path) {
+      const adjacentEdit =
+        previous &&
+        Math.abs(last - step) === 1 &&
+        previous
+          .slice(0, Math.min(last, step) + 1)
+          .every((id, index) => id === path[index]);
+      from =
+        (previous === path || (adjacentEdit && step > last)) &&
+        Math.abs(last - step) === 1
+          ? last
+          : step;
+      visited.clear();
+      for (let index = 0; index <= step; index++)
+        if (path[index] !== undefined) visited.add(path[index]!);
+      last = step;
+      start = now;
+      previous = path;
+    }
+    const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 245);
+    const fraction = progress * progress * (3 - 2 * progress);
+    base
+      .copy(toPoint(path[from] ?? 0))
+      .lerp(toPoint(path[step] ?? 0), fraction);
+    pip.visible = !plain;
+    pip.position.copy(base);
+    pip.position.y +=
+      0.08 +
+      0.042 * Math.sin(time * 3) +
+      (from === step ? 0 : 0.18 * Math.sin(Math.PI * progress));
+    pip.rotation.y = angle + 0.13 * Math.sin(time * 2);
+    pool.position.copy(base);
+    beacon.visible = path[step] !== 24;
+    celebration.visible = !plain && !beacon.visible;
+    celebration.material.opacity = 0.6 + Math.sin(time * 3) * 0.17;
+    pip.rotation.x = -tilt * 0.55;
+    beacon.rotation.y = time * 1.6;
+    beacon.position.y = 0.48 + 0.055 * Math.sin(time * 3);
+    const end = step === path.length - 1;
+    tiles.forEach(({ tile, label, edge }, id) => {
+      const wall = grid[Math.floor(id / 5)]![id % 5];
+      const active = visited.has(id);
+      const error = end && id === bad;
+      tile.position.y = wall ? 0.01 : -0.19;
+      tile.material.color.setHex(
+        error
+          ? 0xee325d
+          : wall
+            ? 0x6935be
+            : id === 24
+              ? 0xbd6e1d
+              : active
+                ? 0x097f81
+                : 0x19345e,
+      );
+      tile.material.emissive.setHex(
+        error ? 0x9a1022 : wall ? 0x260d50 : active ? 0x013b40 : 0x040d22,
+      );
+      edge.visible = !!(error || active || id === 24);
+      edge.material.color.setHex(error ? 0xff839c : id === 24 ? gold : mint);
+      label.visible =
+        plain || (!(!wall && id === (path[step] ?? 0)) && id !== 24);
+    });
+    trail.forEach((line, index) => {
+      line.visible = index < Math.max(from, step);
+      if (!line.visible) return;
+      const left = toPoint(path[index]!),
+        right = toPoint(path[index + 1]!);
+      if (index === Math.min(from, step) && from !== step) right.copy(base);
+      line.position.copy(left).lerp(right, 0.5);
+      line.rotation.y = Math.abs(left.z - right.z) > 0.001 ? Math.PI / 2 : 0;
+      line.scale.x = left.distanceTo(right);
+    });
+    renderer.render(scene, camera);
+  }
+  request = requestAnimationFrame(render);
+  return {
+    reset() {
+      angle = 0.57;
+      tilt = 0.84;
+    },
+    dispose() {
+      cancelAnimationFrame(request);
+      resize.disconnect();
+      observer.disconnect();
+      sparks.dispose();
+      dust.material.dispose();
+      canvas.onpointerdown =
+        canvas.onpointermove =
+        canvas.onpointerup =
+        canvas.onpointercancel =
+          null;
+      scene.traverse((child) => {
+        if (child instanceof THREE.Mesh || child instanceof THREE.Sprite) {
+          child.material.dispose();
+          if (child instanceof THREE.Mesh) child.geometry.dispose();
+        }
+      });
+      maps.forEach((map) => map.dispose());
+      renderer.dispose();
+    },
+  };
+}
