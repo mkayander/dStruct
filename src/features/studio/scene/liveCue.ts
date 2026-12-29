@@ -11,13 +11,14 @@ export function liveCue(snapshot: Snapshot, active: string): Cue | null {
     const top = Math.min(...marks.map((item) => item.z));
     const columns =
       Math.round(Math.max(...marks.map((item) => item.x)) - left) + 1;
+    const rows = Math.round(Math.max(...marks.map((item) => item.z)) - top) + 1;
     const cell = Math.round(mark.z - top) * columns + Math.round(mark.x - left);
     return {
       t: 0,
       kind: "cells",
       x: 0,
       v: 0,
-      wave: { columns, cells: [cell] },
+      wave: { columns, rows, cells: [cell] },
     };
   }
   const values = marks
