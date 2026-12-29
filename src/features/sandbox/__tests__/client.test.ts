@@ -33,7 +33,7 @@ const ready = { type: "ready", version: 3, language: "javascript" };
 
 // Exercise the real frame, origin checks, schema and deadlines. Deliver port
 // replies synchronously so even a 256-observation trace needs no real timers.
-function start() {
+function start(request = job) {
   const local = {
     close: vi.fn(),
     postMessage: vi.fn(),
@@ -49,7 +49,7 @@ function start() {
   );
   const controller = new AbortController();
   const output = vi.fn();
-  const result = execute(job, controller.signal, output);
+  const result = execute(request, controller.signal, output);
   const frame = document.querySelector("iframe")!;
   const child = frame.contentWindow!;
   const send = vi.spyOn(child, "postMessage").mockImplementation(() => {});
@@ -113,6 +113,33 @@ it.each([
   ["an empty batch", { ...batch, events: [] }],
   ["an oversized batch", { ...batch, events: Array(5).fill(observation) }],
   ["a gap", { ...batch, start: 1 }],
+  [
+    "an end column without a line",
+    { ...batch, events: [{ ...observation, endColumn: 1 }] },
+  ],
+  [
+    "a range without a start line",
+    { ...batch, events: [{ ...observation, line: 0, endLine: 1 }] },
+  ],
+  [
+    "a span beyond the draft",
+    { ...batch, events: [{ ...observation, endLine: 2 }] },
+  ],
+  [
+    "an impossible call site",
+    { ...batch, events: [{ ...observation, callLine: 3 }] },
+  ],
+  [
+    "a backwards source range",
+    {
+      ...batch,
+      events: [{ ...observation, column: 4, endLine: 1, endColumn: 1 }],
+    },
+  ],
+  [
+    "a column beyond the draft",
+    { ...batch, events: [{ ...observation, column: 200 }] },
+  ],
   ["an invalid line", { ...batch, events: [{ ...observation, line: -1 }] }],
 ] as const)("rejects %s without publishing a frame", async (_, reply) => {
   const run = start();
@@ -156,6 +183,15 @@ it("closes both ports without sharing code if bootstrap is incompatible", async 
   expect(run.local.close).toHaveBeenCalledOnce();
   expect(run.remote.close).toHaveBeenCalledOnce();
   expect(run.send).not.toHaveBeenCalled();
+  expect(run.frame.isConnected).toBe(false);
+});
+
+it("never displays unsolicited observations with recording off", async () => {
+  const run = start({ ...job, trace: false });
+  run.handshake();
+  run.deliver(batch);
+  await expect(run.result).rejects.toThrow("Invalid trace sequence");
+  expect(run.output).not.toHaveBeenCalled();
   expect(run.frame.isConnected).toBe(false);
 });
 
