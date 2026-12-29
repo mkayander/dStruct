@@ -140,9 +140,16 @@ const Workspace: React.FC<Props> = ({
     if (playground) remember(viewer, language, next);
   }
   function changeLanguage(next: Language) {
-    if (language === next) return;
+    // An explicit choice can also reselect a restored Python preference.
+    // Hydration, editing, the lab and other languages never start a VM.
+    const warmPython = playground && next === "python";
+    if (language === next) {
+      if (warmPython && !busy) state.warm(next);
+      return;
+    }
     state.clear();
-    state.discard();
+    if (warmPython) state.warm(next);
+    else state.discard();
     setPin(undefined);
     setNotice("");
     setResults(false);
@@ -421,11 +428,15 @@ const Workspace: React.FC<Props> = ({
               {LL.SANDBOX_LIMITS()} {LL.SANDBOX_PREPARE_HINT()}
             </p>
             <div className={styles.row}>
-              <Control disabled={busy} onClick={() => state.warm(language)}>
-                {LL.SANDBOX_PREPARE()}
-              </Control>
+              {state.preparation?.active ? (
+                <Control onClick={state.discard}>{LL.SANDBOX_STOP()}</Control>
+              ) : (
+                <Control disabled={busy} onClick={() => state.warm(language)}>
+                  {LL.SANDBOX_PREPARE()}
+                </Control>
+              )}
               {state.preparation && (
-                <span aria-live="polite">{state.preparation}</span>
+                <span aria-live="polite">{state.preparation.message}</span>
               )}
             </div>
             {language === "javascript" && (

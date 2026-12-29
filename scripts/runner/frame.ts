@@ -5,9 +5,11 @@ import {
   requestSchema,
   responseSchema,
 } from "../../src/features/sandbox/protocol";
+import { startWorker } from "./channel";
 
 declare const __WORKERS__: Record<Job["language"], string>;
 declare const __RUNNER_PARENT__: string;
+declare const __LOCAL_INTERRUPTS__: boolean;
 const parentOrigin = __RUNNER_PARENT__;
 const language = location.hash.slice(1);
 if (
@@ -21,6 +23,7 @@ async function boot(language: Job["language"]) {
   const worker = new Worker(__WORKERS__[language]);
   let ready = false,
     ended = false;
+  let interrupt: (() => void) | undefined;
   let acceptBatch: ReturnType<typeof traceBudget> | undefined;
   let port: MessagePort | undefined;
   let id: string | undefined;
@@ -30,6 +33,8 @@ async function boot(language: Job["language"]) {
     ended = true;
     clearTimeout(timer);
     controller.abort();
+    // Cooperative interruption can be ignored. Always terminate as well.
+    interrupt?.();
     worker.terminate();
     window.removeEventListener("message", accept);
     if (error) {
@@ -130,7 +135,7 @@ async function boot(language: Job["language"]) {
         ),
       );
     }
-    if (!ended) worker.postMessage(assets, Object.values(assets));
+    if (!ended) interrupt = startWorker(worker, assets, __LOCAL_INTERRUPTS__);
   } catch {
     finish("Runtime unavailable. Check the isolated host.");
   }

@@ -51,6 +51,7 @@ async function javascript(
   entry: string,
   input: unknown,
   trace = true,
+  interrupt?: Uint8Array<SharedArrayBuffer>,
 ): Promise<Result> {
   const worker = new Worker(workerSource, { eval: true });
   const events: Observation[] = [];
@@ -103,12 +104,25 @@ async function javascript(
           }
         },
       );
-      worker.postMessage({});
+      worker.postMessage(interrupt ? { interrupt } : {});
     });
   } finally {
     await worker.terminate();
   }
 }
+
+test("QuickJS honors a stop that races with dispatch even without tracing", async () => {
+  const code =
+    "function count(){let sum=0; for(let index=0;index<100000;index++)sum++; return sum}";
+  const interrupt = new Uint8Array(new SharedArrayBuffer(1));
+  expect((await javascript(code, "count", [], false, interrupt)).value).toBe(
+    "100000",
+  );
+  Atomics.store(interrupt, 0, 2);
+  await expect(javascript(code, "count", [], false, interrupt)).rejects.toThrow(
+    /budget/,
+  );
+});
 
 const binary = ["python", "python3"].find(
   (cmd) => spawnSync(cmd, ["-c", "pass"]).status === 0,

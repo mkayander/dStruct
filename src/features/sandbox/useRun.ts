@@ -15,7 +15,10 @@ export function useRun(graphics: boolean, playground: boolean) {
   const { LL } = useI18nContext();
   const prepared = useRef<ReturnType<typeof prepare> | null>(null);
   const controller = useRef<AbortController | null>(null);
-  const [preparation, setPreparation] = useState("");
+  const [preparation, setPreparation] = useState<{
+    active: boolean;
+    message: string;
+  }>();
   const [busy, setBusy] = useState(false);
   const [started, setStarted] = useState(false);
   const [message, setMessage] = useState("");
@@ -36,17 +39,29 @@ export function useRun(graphics: boolean, playground: boolean) {
   function discard() {
     prepared.current?.close();
     prepared.current = null;
-    setPreparation("");
+    setPreparation(undefined);
   }
   function warm(language: Language) {
+    if (prepared.current?.language === language && prepared.current.available)
+      return;
     discard();
-    setPreparation(LL.SANDBOX_PREPARING());
+    setPreparation({ active: true, message: LL.SANDBOX_PREPARING() });
     try {
-      prepared.current = prepare(language, setPreparation);
+      // Only a language crosses this boundary. Edits can proceed while the
+      // empty interpreter starts. Only Run may later claim it for one job.
+      const blank = prepare(language, (message) => {
+        if (prepared.current !== blank) return;
+        const active = blank.available;
+        if (!active) prepared.current = null;
+        setPreparation({ active, message });
+      });
+      prepared.current = blank;
     } catch (error) {
-      setPreparation(
-        error instanceof Error ? error.message : LL.SANDBOX_UNAVAILABLE(),
-      );
+      setPreparation({
+        active: false,
+        message:
+          error instanceof Error ? error.message : LL.SANDBOX_UNAVAILABLE(),
+      });
     }
   }
   function clear(status = "", edited = false) {
@@ -70,8 +85,9 @@ export function useRun(graphics: boolean, playground: boolean) {
   useEffect(
     () => () => {
       prepared.current?.close();
+      prepared.current = null;
       controller.current?.abort();
-      setPreparation("");
+      setPreparation(undefined);
       setBusy(false);
       setPlaying(false);
     },
@@ -113,8 +129,12 @@ export function useRun(graphics: boolean, playground: boolean) {
     setId(runId);
     setBusy(true);
     const steps: Observation[] = [];
+    // Once claimed the execution controller owns cancellation. Language
+    // switches must not detach its frame before Stop is acknowledged.
     const runtime = prepared.current;
-    setPreparation("");
+    prepared.current = null;
+    setPreparation(undefined);
+    if (runtime && !runtime.available) runtime.close();
     let paint = 0;
     function publish() {
       paint = 0;
@@ -184,7 +204,6 @@ export function useRun(graphics: boolean, playground: boolean) {
         publish();
       }
       runtime?.close();
-      if (prepared.current === runtime) prepared.current = null;
       if (!token.signal.aborted) {
         controller.current = null;
         setBusy(false);

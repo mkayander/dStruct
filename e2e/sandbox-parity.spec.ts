@@ -159,7 +159,9 @@ for (const language of ["JavaScript", "Python"] as const) {
             page.getByLabel("Entry point", { exact: true }),
           ).toHaveValue(sample.entry);
           await expect(input).toHaveAttribute("aria-invalid", "false");
-          await expect(frame).toHaveCount(0);
+          await expect(frame).toHaveCount(
+            language === "Python" && index === 0 ? 1 : 0,
+          );
           const after =
             language === "Python"
               ? (sample.pythonAfter ?? sample.after)
