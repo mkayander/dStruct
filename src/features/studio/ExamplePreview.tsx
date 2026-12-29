@@ -6,6 +6,8 @@ import { usePlaygroundInitialData } from "#/features/playground/context/Playgrou
 import { Control } from "#/shared/ui/studio/Controls";
 import { useAppSelector } from "#/store/hooks";
 
+import { graphExamples } from "./graphExamples";
+import GraphPlayer from "./GraphPlayer";
 import { readStep, scenes } from "./manifest";
 import { recording } from "./recording";
 import { Player } from "./Studio";
@@ -14,6 +16,11 @@ import styles from "./studio.module.css";
 export function ExamplePreview({ children }: { children: ReactNode }) {
   const query = useSearchParams();
   const data = usePlaygroundInitialData();
+  const graph = graphExamples.find(
+    (item) =>
+      item.id === query.get("demo") &&
+      data?.projectBySlug?.id === "studio:" + item.id,
+  );
   const scene = scenes.find(
     (item) =>
       item.id === query.get("demo") &&
@@ -28,7 +35,7 @@ export function ExamplePreview({ children }: { children: ReactNode }) {
   );
   const [dismissed, setDismissed] = useState(false);
   if (
-    !scene ||
+    (!scene && !graph) ||
     hasRun ||
     dismissed ||
     data?.caseBySlug?.slug !== "case-1" ||
@@ -39,7 +46,17 @@ export function ExamplePreview({ children }: { children: ReactNode }) {
   return (
     <div className={styles.preview}>
       <Control onClick={() => setDismissed(true)}>Show live input</Control>
-      <Player key={scene.id + initial} scene={scene} initial={initial} />
+      {graph ? (
+        <GraphPlayer
+          key={graph.id + query.get("step")}
+          example={graph}
+          initialStep={query.get("step")}
+        />
+      ) : (
+        scene && (
+          <Player key={scene.id + initial} scene={scene} initial={initial} />
+        )
+      )}
     </div>
   );
 }

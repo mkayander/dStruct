@@ -15,6 +15,7 @@ import {
   reviewedExpectation,
 } from "#/features/codeRunner/lib/checkResult";
 import { requestWorkerAction } from "#/features/codeRunner/lib/workers/codeExecWorkerInterface";
+import { graphExamples, graphInputs } from "#/features/studio/graphExamples";
 import { scenes } from "#/features/studio/manifest";
 import { practice } from "#/features/studio/practice";
 import { fixture } from "#/features/studio/recording";
@@ -74,6 +75,18 @@ const verified = [
   ...reviews,
   ...mazeChecks,
   ...authoredExercises,
+  ...graphExamples.map((graph) => {
+    const item = studioProblem({ slug: graph.slug })!;
+    return {
+      example: {
+        slug: graph.slug,
+        args: item.cases[0]!.args,
+        code: item.solutions[0]!.code,
+        pythonCode: item.solutions[0]!.pythonCode,
+      },
+      expected: graphInputs(graph).expected,
+    };
+  }),
   ...scenes.map((scene) => {
     const item = studioProblem({ slug: scene.slug })!;
     return {
@@ -281,7 +294,10 @@ for exercise in json.load(sys.stdin):
             example.slug,
           ).not.toThrow();
         }
-        if (example.slug.startsWith("practice-v1-")) {
+        if (
+          example.slug.startsWith("practice-v1-") ||
+          example.slug.startsWith("studio-graph-")
+        ) {
           const checked = reviewedExpectation(
             example.slug,
             caseArgs,

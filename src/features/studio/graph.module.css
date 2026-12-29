@@ -65,7 +65,7 @@
 }
 .stage > ul {
   position: absolute;
-  inset: 0;
+  inset: 52px 0 0;
   overflow-y: auto;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
@@ -144,7 +144,7 @@
 .inline .body {
   padding: 0;
 }
-.inline .stage > div {
+.inline [data-focus="false"] .stage > div {
   touch-action: pan-y;
 }
 @container (max-width: 700px) {
@@ -175,4 +175,18 @@
   position: absolute;
   right: 8px;
   top: 8px;
+}
+
+.stage > button.text {
+  left: 6px;
+  right: auto;
+  top: 5px;
+  z-index: 1;
+  background: #070e20b8;
+  color: var(--quiet);
+  padding: 0 7px;
+  font-size: 0.75rem;
+}
+.inline [data-focus="true"] .stage {
+  aspect-ratio: auto;
 }
