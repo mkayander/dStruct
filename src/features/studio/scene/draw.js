@@ -321,7 +321,91 @@ export function pairHandoff(fraction) {
     progress: incoming ? 0 : clamp(fraction / 0.8),
   };
 }
-function bars(tr, op, fraction, next) {
+// Shared by the bars and their floor guides. Half slots put inclusive
+// boundaries between neighboring bars, even for a single-element call.
+const slotAngle = (slot, size) => mix(-2.234, 2.234, slot / (size - 1));
+const waiting = rgb("ae95ef");
+const current = rgb("4cecd8");
+const guideCache = new WeakMap();
+
+function guides(frame, size) {
+  if (
+    !frame?.length ||
+    size < 2 ||
+    frame[0][0] !== 0 ||
+    frame[0][1] !== size - 1
+  )
+    return [];
+  let cached = guideCache.get(frame);
+  if (cached) return cached;
+  const spacing = Math.min(0.041, 0.55 / Math.max(1, frame.length - 1));
+  cached = frame.map(([low, high], depth) => {
+    if (
+      !Number.isInteger(low) ||
+      !Number.isInteger(high) ||
+      low < 0 ||
+      high >= size ||
+      high < low
+    )
+      return [];
+    const radius = 0.79 - depth * spacing;
+    function point(slot, scale = radius) {
+      const angle = slotAngle(slot, size);
+      return vector(
+        6.7 * scale * Math.sin(angle),
+        0.015,
+        -4.35 * scale * Math.cos(angle),
+      );
+    }
+    const points = [point(low - 0.5, radius + 0.02)];
+    for (let slot = low - 0.5; slot <= high + 0.5; slot++)
+      points.push(point(slot));
+    points.push(point(high + 0.5, radius + 0.02));
+    return points;
+  });
+  guideCache.set(frame, cached);
+  return cached;
+}
+
+function drawRanges(renderer, size, frame, opacity, caller) {
+  if (!opacity || !frame?.length) return;
+  const paths = guides(frame, size);
+  paths.forEach((points, depth) => {
+    const active = depth === paths.length - 1;
+    const emphasis = depth === caller ? 0.84 : active ? 0.68 : 0.25;
+    for (let i = 1; i < points.length; i++) {
+      renderer.line(
+        points[i - 1],
+        points[i],
+        active ? current : waiting,
+        opacity * emphasis,
+        true,
+      );
+    }
+  });
+}
+
+function bars(tr, op, fraction, next, inspection) {
+  const sizeNow = op.a.length;
+  const frame = op.updates?.at(-1)?.frame;
+  const incoming = next?.updates?.at(-1)?.frame;
+  // Only the changed intervals fade. Shared parent strokes add up to their
+  // original brightness throughout a forward or backward handoff.
+  const blendToNext =
+    next && frame !== incoming && !inspection
+      ? reduced
+        ? Number(fraction >= 0.5)
+        : ease(clamp((fraction - 0.62) / 0.38))
+      : 0;
+  drawRanges(
+    art,
+    sizeNow,
+    inspection?.frame ?? frame,
+    1 - blendToNext,
+    inspection?.caller,
+  );
+  drawRanges(art, sizeNow, incoming, blendToNext);
+
   let opacity = 1;
   if (!reduced && !op.done && next) {
     const handoff = pairHandoff(fraction);
@@ -336,7 +420,7 @@ function bars(tr, op, fraction, next) {
   let progress = ease(clamp((fraction - 0.1) / 0.76)),
     jump = Math.sin(PI * progress);
   let loc = (i) => {
-    let theta = mix(-2.234, 2.234, i / (size - 1));
+    let theta = slotAngle(i, size);
     return vector(6.7 * Math.sin(theta), 0, -4.35 * Math.cos(theta));
   };
   let heights = (second) => (0.4 + (second / size) * 3.93) * stretch;
@@ -411,7 +495,7 @@ function bars(tr, op, fraction, next) {
     if (hotspot) {
       first = mix(i, i === k ? intensity : k, progress);
     }
-    let theta = mix(-2.234, 2.234, first / (size - 1));
+    let theta = slotAngle(first, size);
     let point = raised(i);
     let col = spectrum((values[i] - 1) / (size - 1));
     let shine = 0;
@@ -771,6 +855,7 @@ export function paint(renderer, tr, lookup, view) {
     item,
     reduced && !item.done ? (fraction < 0.5 ? 0.03 : 0.985) : fraction,
     tr.steps?.[lookup.idx + 1],
+    view.inspection,
   );
   art.render();
   art = light = undefined;

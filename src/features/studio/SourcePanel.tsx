@@ -9,6 +9,7 @@ import {
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
 import { CallFrames } from "./CallFrames";
+import type { RangeInspection } from "./scene/runtime";
 import styles from "./studio.module.css";
 import { variableName, type Watch } from "./watch";
 
@@ -73,6 +74,7 @@ export function SourcePanel({
   label,
   watch,
   onPause,
+  onInspect,
   position,
   playing,
 }: {
@@ -81,6 +83,7 @@ export function SourcePanel({
   label: string;
   watch: Watch;
   onPause: () => void;
+  onInspect?: (value?: RangeInspection) => void;
   position: number;
   playing: boolean;
 }) {
@@ -112,6 +115,13 @@ export function SourcePanel({
   );
   const activeLine = (python ? sample?.python : sample?.line) || operationLine;
   const depth = sample?.frame.length ?? 0;
+  // A paused write can belong to a different recursive call than the swap.
+  // Restore normal cursor tracking on resume, navigation or panel close.
+  useEffect(() => {
+    if (!inspection || !sample || !onInspect || playing) return;
+    onInspect({ frame: sample.frame, caller });
+    return () => onInspect();
+  }, [inspection, sample, caller, onInspect, playing]);
   function seek(target: number) {
     onPause();
     inspect({ position, index: target });

@@ -73,3 +73,83 @@ it("keeps every moving tree pulse and halo on its own branch through a swap", ()
     expect(Math.max(...distances)).toBeLessThan(0.00005);
   }
 });
+
+function floorAt(
+  index: number,
+  inspection?: { frame: number[][]; caller?: number },
+) {
+  const trace = makeTrace(0, 43);
+  const strokes: { from: Vector3; to: Vector3; opacity: number }[] = [];
+  const renderer = {
+    begin() {},
+    render() {},
+    light() {},
+    blocks: { put() {} },
+    water: { put() {} },
+    line(
+      from: Vector3,
+      to: Vector3,
+      _color: number[],
+      opacity: number,
+      floor: boolean,
+    ) {
+      if (floor) strokes.push({ from, to, opacity });
+    },
+  };
+  const idx = index < 0 ? trace.steps.length - 1 : index;
+  paint(
+    renderer,
+    trace,
+    { idx, item: trace.steps[idx], f: 0 },
+    {
+      clock: 0,
+      mode: 0,
+      w: 390,
+      h: 440,
+      portrait: true,
+      turn: 0,
+      lift: 0,
+      panel: 0,
+      top: 0,
+      bottom: 0,
+      zoom: 1,
+      inspection,
+    },
+  );
+  return strokes;
+}
+
+it("draws the recorded quicksort stack and clears the floor on return", () => {
+  const frame = makeTrace(0, 43).steps[33]!.updates!.at(-1)!.frame;
+  expect(frame.length).toBeGreaterThan(1);
+  // One segment per inclusive slot and two short end caps per call.
+  expect(floorAt(33)).toHaveLength(
+    frame.reduce((sum, [low, high]) => sum + Number(high) - Number(low) + 3, 0),
+  );
+  expect(floorAt(-1)).toHaveLength(0);
+});
+
+it("nests inspected ranges on the floor, retaining a full slot for a singleton", () => {
+  const frame = [
+    [0, 59],
+    [12, 24],
+    [17, 17],
+  ];
+  const normal = floorAt(33, { frame });
+  const selected = floorAt(33, { frame, caller: 1 });
+  expect(normal).toHaveLength(62 + 15 + 3);
+  const radius = (point: Vector3) => Math.hypot(point.x / 6.7, point.z / 4.35);
+  const angle = (point: Vector3) => Math.atan2(point.x / 6.7, -point.z / 4.35);
+  const root = normal[1]!,
+    parent = normal[63]!,
+    active = normal[78]!;
+  expect(radius(root.from)).toBeGreaterThan(radius(parent.from));
+  expect(radius(parent.from)).toBeGreaterThan(radius(active.from));
+  expect(active.from.y).toBeCloseTo(0.015);
+  expect(angle(active.from)).toBeCloseTo(-2.234 + (4.468 * 16.5) / 59);
+  expect(angle(active.to)).toBeCloseTo(-2.234 + (4.468 * 17.5) / 59);
+  expect(active.opacity).toBeGreaterThan(parent.opacity);
+  expect(selected[63]!.opacity).toBeGreaterThan(parent.opacity);
+  expect(selected[1]).toEqual(root);
+  expect(selected[78]).toEqual(active);
+});
