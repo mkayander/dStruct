@@ -669,10 +669,19 @@
     padding: 2px 6px 4px;
     font-size: 0.7rem;
   }
+  .frame[data-focus="true"] .languages {
+    padding-block: 2px;
+  }
   .frame[data-focus="true"] .languages button {
+    min-height: 36px;
     padding: 5px;
   }
   .frame[data-focus="true"] .locals span {
     padding: 2px 4px;
+  }
+}
+@media (min-width: 480px) and (max-height: 375px) {
+  .frame[data-focus="true"]:has(.stack) .reason {
+    display: none;
   }
 }
