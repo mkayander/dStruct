@@ -1,3 +1,10 @@
+# [1.410.0](https://github.com/mkayander/dStruct/compare/v1.409.1...v1.410.0) (2026-12-29)
+
+
+### Features
+
+* **studio:** show nested quicksort ranges on the ring floor ([6ae9606](https://github.com/mkayander/dStruct/commit/6ae9606cf8ea007bf7056b81bc5bbf322d972d78))
+
 ## [1.409.1](https://github.com/mkayander/dStruct/compare/v1.409.0...v1.409.1) (2026-12-29)
 
 
