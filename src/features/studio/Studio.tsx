@@ -5,6 +5,7 @@ import {
   lazy,
   type ReactNode,
   Suspense,
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -22,7 +23,7 @@ import type { GraphExample } from "./graphExamples";
 import { families, type Scene, scenes, studioHref } from "./manifest";
 import { MazeFrontier } from "./MazeFrontier";
 import { recording } from "./recording";
-import type { Stage, StageState } from "./scene/runtime";
+import type { RangeInspection, Stage, StageState } from "./scene/runtime";
 import { SourcePanel, usePython } from "./SourcePanel";
 import { pythonStep } from "./starters";
 import styles from "./studio.module.css";
@@ -247,6 +248,10 @@ export function Player({
   const mount = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
 
+  const inspectRanges = useCallback(
+    (value?: RangeInspection) => stage.current?.inspectRanges(value),
+    [],
+  );
   const resume = useRef<number | null>(null);
   const [status, setStatus] = useState<StageState>({
     step: initial,
@@ -388,6 +393,7 @@ export function Player({
         {code && (
           <SourcePanel
             label={trace.meta[3]}
+            onInspect={scene.mode === 0 ? inspectRanges : undefined}
             watch={watchScene(scene, trace, step)}
             onPause={() => stage.current?.pause()}
             position={step}
