@@ -2,12 +2,16 @@ import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 
+import { importLocaleAsync } from "#/i18n/i18n-util.async";
+import { I18nProvider } from "#/shared/ui/providers/I18nProvider";
+
 import { execute } from "../client";
 import type { Observation } from "../protocol";
 import { Sandbox } from "../Sandbox";
 
 vi.mock("../client", () => ({ execute: vi.fn() }));
 
+const en = await importLocaleAsync("en");
 const runner = vi.mocked(execute);
 const button = (name: string) => screen.getByRole("button", { name });
 const event: Observation = {
@@ -29,7 +33,11 @@ it("an edit mid-run discards the old trace and late result without interrupting 
   runner
     .mockReturnValueOnce(original.promise)
     .mockReturnValueOnce(replacement.promise);
-  render(<Sandbox />);
+  render(
+    <I18nProvider locale="en" i18n={{ translations: { en } }}>
+      <Sandbox />
+    </I18nProvider>,
+  );
   await user.click(button("Run"));
   const [, signal, emit] = runner.mock.calls[0]!;
   act(() => emit([event, event]));
@@ -69,10 +77,69 @@ it("an edit mid-run discards the old trace and late result without interrupting 
 it("leaving the page aborts an active worker even without pressing Stop", async () => {
   const user = userEvent.setup();
   runner.mockReturnValueOnce(new Promise(() => {}));
-  const { unmount } = render(<Sandbox />);
+  const { unmount } = render(
+    <I18nProvider locale="en" i18n={{ translations: { en } }}>
+      <Sandbox />
+    </I18nProvider>,
+  );
   await user.click(button("Run"));
   const [, signal] = runner.mock.calls[0]!;
   expect(signal.aborted).toBe(false);
   unmount();
   expect(signal.aborted).toBe(true);
+});
+
+it("pins a write, seeks both directions, inspects a waiting caller and clears the pin after edits", async () => {
+  const user = userEvent.setup();
+  const call = (frame: number, num: number): Observation => ({
+    frame,
+    parent: frame > 1 ? frame - 1 : undefined,
+    line: frame,
+    kind: "call",
+    phase: "enter",
+    callLine: 5,
+    scope: "recurse",
+    value: JSON.stringify({
+      $id: 10 + frame,
+      kind: "object",
+      fields: { num },
+      more: false,
+    }),
+  });
+  runner.mockImplementationOnce(async (_job, _signal, emit) => {
+    emit([
+      call(1, 2),
+      { ...call(1, 4), kind: "line", phase: "after" },
+      call(2, 7),
+      { ...call(2, 0), kind: "return", phase: "return", value: "0" },
+    ]);
+    emit([{ ...call(1, 8), kind: "line", phase: "after" }]);
+    return { value: "8", argumentsAfter: "[]", limited: false };
+  });
+  render(
+    <I18nProvider locale="en" i18n={{ translations: { en } }}>
+      <Sandbox />
+    </I18nProvider>,
+  );
+  await user.click(button("Run"));
+  await user.click(button("Next"));
+  expect(button("Pin num")).toHaveTextContent("2 → 4");
+  await user.click(button("Pin num"));
+  await user.click(button("Next change"));
+  expect(button("Unpin num")).toHaveTextContent("4 → 8");
+  await user.click(button("Previous change"));
+  await user.click(button("Next"));
+  await user.click(screen.getByRole("button", { name: /Waiting/ }));
+  expect(button("Unpin num")).toHaveTextContent("4");
+  expect(screen.getByText(/^Line 5/, { selector: "pre" })).toBeVisible();
+  await user.click(screen.getByText("Stepping options"));
+  await user.click(button("Step out"));
+  expect(button("Unpin num")).toHaveTextContent("8");
+  await user.click(button("Previous"));
+  expect(screen.getByText(/Returned/)).toBeVisible();
+  await user.clear(screen.getByLabelText("Source code"));
+  expect(
+    screen.queryByRole("button", { name: /Unpin/ }),
+  ).not.toBeInTheDocument();
+  expect(screen.getByText(/Edited since/)).toBeVisible();
 });

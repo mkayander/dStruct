@@ -35,9 +35,15 @@ function execute(engine: QuickJSWASMModule, job: Job) {
       if (!trace || output.full || !value || vm.typeof(value) !== "string")
         return vm.false;
       const text = vm.getString(value);
-      if (text.length > 14000) return vm.false;
+      if (text.length > 14000) {
+        output.cut();
+        return vm.false;
+      }
       const event = eventSchema.safeParse(JSON.parse(text));
-      if (!event.success) return vm.false;
+      if (!event.success) {
+        output.cut();
+        return vm.false;
+      }
       output.record(event.data);
       return vm.true;
     });
@@ -90,12 +96,14 @@ function execute(engine: QuickJSWASMModule, job: Job) {
     } finally {
       promise.dispose();
     }
+  } catch (error) {
+    output.fail(error);
   } finally {
     vm.dispose();
   }
 }
 
-listen(async () => {
+listen("javascript", async () => {
   const engine = await newQuickJSWASMModuleFromVariant(variant);
   return (job) => execute(engine, job);
 });

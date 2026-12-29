@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { cookies, headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
 import { PlaygroundInitialDataProvider } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { resolvePlaygroundPageSeo } from "#/features/playground/lib/resolvePlaygroundPageSeo";
 import { PlaygroundPageView } from "#/features/playground/ui/PlaygroundPageView";
+import { sandboxRelease } from "#/features/sandbox/release";
+import { SandboxAvailable, SandboxEntry } from "#/features/sandbox/SandboxLink";
 import { baseLocale } from "#/i18n/i18n-util";
 import { getRequestSession } from "#/server/auth/getRequestSession";
 import { getPlaygroundInitialData } from "#/server/playground/getPlaygroundInitialData";
@@ -84,6 +86,27 @@ export async function PlaygroundPage({
     ? (resolveLangParamSync(langParam) ?? baseLocale)
     : baseLocale;
   const basePath = playgroundBasePathForLocale(locale);
+  const headerList = await headers();
+  const host = headerList.get("host");
+  const release = sandboxRelease(host);
+  const local =
+    process.env.DSTRUCT_LOCAL_RUNNER === "1" && host === "localhost:3113";
+  const available = local || release.languages.length > 0;
+  // Sandbox drafts are separate from projects. Never resolve a saved exercise
+  // or request its data when the guest explicitly opens the blank workspace.
+  if (!slug?.length && viewParam === "sandbox") {
+    if (!available) notFound();
+    const viewer = (await getRequestSession())?.user.id ?? null;
+    return (
+      <SandboxEntry
+        key={viewer}
+        viewer={viewer}
+        playground
+        release={local ? undefined : release}
+      />
+    );
+  }
+
   const cookieStore = await cookies();
   const rawLastPathCookie =
     cookieStore.get(LAST_PLAYGROUND_PATH_COOKIE)?.value ?? null;
@@ -91,7 +114,6 @@ export async function PlaygroundPage({
     ? decodeURIComponent(rawLastPathCookie)
     : null;
 
-  const headerList = await headers();
   const ssrDeviceType =
     parseSsrDeviceTypeHeader(
       headerList.get(APP_ROUTER_SSR_DEVICE_TYPE_HEADER),
@@ -120,7 +142,9 @@ export async function PlaygroundPage({
       viewerId={(await getRequestSession())?.user.id ?? null}
       fetchedAt={fetchedAt}
     >
-      <PlaygroundPageView />
+      <SandboxAvailable value={available}>
+        <PlaygroundPageView />
+      </SandboxAvailable>
     </PlaygroundInitialDataProvider>
   );
 }

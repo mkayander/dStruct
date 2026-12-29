@@ -1,24 +1,8 @@
-import type { Snapshot } from "#/features/studio/liveSnapshot";
+import { container, type RecordValue } from "./values";
 
-export type RecordValue = {
-  kind: string;
-  fields: Record<string, unknown>;
-  $id: number;
-  more: boolean;
-};
-export function container(value: unknown): value is RecordValue {
-  return (
-    !!value &&
-    typeof value === "object" &&
-    "fields" in value &&
-    value.fields !== null &&
-    typeof value.fields === "object" &&
-    "kind" in value &&
-    typeof value.kind === "string" &&
-    "$id" in value &&
-    Number.isSafeInteger(value.$id)
-  );
-}
+export { container, type RecordValue } from "./values";
+export { visual } from "#/features/visualization/project";
+
 export function unpack(text: string) {
   try {
     return JSON.parse(text) as unknown;
@@ -76,44 +60,4 @@ export function inspect(text: string) {
         : value,
     text: display(value),
   }));
-}
-
-export function visual(value: unknown): Snapshot | null {
-  if (!container(value) || value.more) return null;
-  const fields = Object.entries(value.fields);
-  if (!fields.length || fields.length > 16) return null;
-  if (
-    ["list", "array", "tuple"].includes(value.kind) &&
-    fields.every(
-      ([key, item], index) =>
-        key === String(index) &&
-        typeof item === "number" &&
-        Number.isFinite(item),
-    )
-  ) {
-    const numbers = fields.map(([, item]) => Number(item));
-    const low = Math.min(0, ...numbers),
-      high = Math.max(1, ...numbers);
-    if (!Number.isFinite(high - low)) return null;
-    return {
-      kind: "array",
-      edges: [],
-      width: 16,
-      height: 9,
-      marks: numbers.map((number, index) => {
-        const angle = 4.5 * (index / Math.max(1, numbers.length - 1) - 0.5);
-        const level = (number - low) / (high - low);
-        return {
-          id: String(index),
-          value: String(number),
-          x: 6.7 * Math.sin(angle),
-          y: 0.28 + level * 4.6,
-          z: -4.35 * Math.cos(angle),
-          size: 0.9,
-          level,
-        };
-      }),
-    };
-  }
-  return null;
 }

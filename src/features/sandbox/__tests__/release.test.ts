@@ -29,7 +29,7 @@ it("requires production, an exact host, global opt-in and separate language appr
   const response = GET(request);
   expect(response.headers.get("cache-control")).toContain("no-store");
   expect(await response.json()).toEqual({
-    version: 2,
+    version: 3,
     languages: ["javascript"],
     graphics: false,
     tracing: false,

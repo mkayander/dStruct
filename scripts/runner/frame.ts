@@ -1,5 +1,7 @@
+import { traceBudget } from "../../src/features/sandbox/budget";
 import {
   type Job,
+  PROTOCOL_VERSION,
   requestSchema,
   responseSchema,
 } from "../../src/features/sandbox/protocol";
@@ -18,8 +20,8 @@ async function boot(language: Job["language"]) {
   const controller = new AbortController();
   const worker = new Worker(__WORKERS__[language]);
   let ready = false,
-    ended = false,
-    received = 0;
+    ended = false;
+  const acceptBatch = traceBudget();
   let port: MessagePort | undefined;
   let id: string | undefined;
   let timer = setTimeout(() => finish("Runtime startup timed out."), 25000);
@@ -32,10 +34,15 @@ async function boot(language: Job["language"]) {
     window.removeEventListener("message", accept);
     if (error) {
       if (port)
-        port.postMessage({ version: 2, id, type: "error", message: error });
+        port.postMessage({
+          version: PROTOCOL_VERSION,
+          id,
+          type: "error",
+          message: error,
+        });
       else
         window.parent.postMessage(
-          { version: 2, type: "unavailable" },
+          { version: PROTOCOL_VERSION, type: "unavailable" },
           parentOrigin,
         );
     }
@@ -73,13 +80,18 @@ async function boot(language: Job["language"]) {
   worker.onmessageerror = () => finish("Invalid worker response.");
   worker.onmessage = (reply) => {
     if (ended) return;
-    if (!ready && reply.data?.type === "initialized") {
+    if (
+      !ready &&
+      reply.data?.type === "initialized" &&
+      reply.data.version === PROTOCOL_VERSION &&
+      reply.data.language === language
+    ) {
       ready = true;
       clearTimeout(timer);
       timer = setTimeout(() => finish("Unused runtime expired."), 90000);
       window.addEventListener("message", accept);
       window.parent.postMessage(
-        { version: 2, type: "ready", language },
+        { version: PROTOCOL_VERSION, type: "ready", language },
         parentOrigin,
       );
       return;
@@ -91,11 +103,10 @@ async function boot(language: Job["language"]) {
     }
     const data = parsed.data;
     if (data.type === "batch") {
-      if (data.start !== received || received + data.events.length > 256) {
+      if (!acceptBatch(data)) {
         finish("Trace limit exceeded.");
         return;
       }
-      received += data.events.length;
     }
     port.postMessage(data);
     if (data.type !== "batch") finish();

@@ -5,6 +5,8 @@ import type { TreeData } from "#/entities/dataStructures/node/model/nodeSlice";
 type Mark = {
   id: string;
   value: string;
+  label?: string;
+  token?: string;
   x: number;
   y: number;
   z: number;
@@ -12,6 +14,8 @@ type Mark = {
   level: number;
 };
 export type Snapshot = {
+  objectId?: number;
+  linear?: boolean;
   kind: "tree" | "list" | "graph" | "array" | "matrix";
   marks: Mark[];
   network?: {

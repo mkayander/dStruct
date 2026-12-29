@@ -100,9 +100,13 @@ export function Home({
           >
             {LL.LESSON_CTA()} →
           </Link>
-          {sandboxRelease("dstruct.pro").languages.length > 0 && (
-            <Link href="/sandbox" prefetch={false}>
-              Trace your own code ↗
+          {(sandboxRelease("dstruct.pro").languages.length > 0 ||
+            process.env.DSTRUCT_LOCAL_RUNNER === "1") && (
+            <Link
+              href={localePathForPage(locale, "/playground?view=sandbox")}
+              prefetch={false}
+            >
+              {LL.SANDBOX_OPEN()} ↗
             </Link>
           )}
           <details className={styles.practice}>

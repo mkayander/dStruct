@@ -1,11 +1,20 @@
+import { traceBudget } from "./budget";
 import {
   type Job,
   type Observation,
+  PROTOCOL_VERSION,
   requestSchema,
   responseSchema,
 } from "./protocol";
 
 const local = "http://localhost:3113";
+// Timing only on the two-origin local harness. Never include user data.
+function timing(name: string) {
+  if (location.origin === local) {
+    performance.clearMarks?.(name);
+    performance.mark?.(name);
+  }
+}
 const production = "https://dstruct.pro";
 
 type Permission = {
@@ -32,7 +41,7 @@ async function admission(signal: AbortSignal) {
   const result = { release, until };
   if (
     !signal.aborted &&
-    release?.version === 2 &&
+    release?.version === PROTOCOL_VERSION &&
     Array.isArray(release.languages)
   )
     lease = result;
@@ -73,6 +82,7 @@ export function prepare(
     30000,
   );
   function close() {
+    if (closed) return;
     closed = true;
     permission.abort();
     clearTimeout(timer);
@@ -102,7 +112,7 @@ export function prepare(
     }
     if (
       event.data?.type !== "ready" ||
-      event.data.version !== 2 ||
+      event.data.version !== PROTOCOL_VERSION ||
       event.data.language !== language
     ) {
       fail("Incompatible runner.");
@@ -114,7 +124,7 @@ export function prepare(
       if (closed) return;
       if (
         !approval ||
-        approval.release?.version !== 2 ||
+        approval.release?.version !== PROTOCOL_VERSION ||
         !Array.isArray(approval.release.languages) ||
         !approval.release.languages.includes(language) ||
         approval.until <= Date.now()
@@ -125,6 +135,7 @@ export function prepare(
       release = approval.release;
       expires = approval.until;
     }
+    timing("sandbox-ready");
     initialized = true;
     clearTimeout(timer);
     timer = setTimeout(
@@ -195,17 +206,25 @@ export function execute(
     argumentsAfter: string;
     limited: boolean;
   }>((resolve, reject) => {
-    const job = requestSchema.parse(input);
-    if (signal.aborted) throw Error("Stopped");
-    const channel = new MessageChannel();
     const prepared = options.prepared;
+    const parsed = requestSchema.safeParse(input);
+    if (!parsed.success || signal.aborted) {
+      if (prepared?.available) prepared.close();
+      if (!parsed.success) throw parsed.error;
+      throw Error("Stopped");
+    }
+    const job = parsed.data;
+    if (prepared?.available && prepared.language !== job.language)
+      prepared.close();
     const runtime =
       prepared?.available && prepared.language === job.language
         ? prepared
         : prepare(job.language);
+    const channel = new MessageChannel();
 
-    let received = 0,
-      sent = false,
+    const acceptBatch = traceBudget();
+    let cancelling = false;
+    let sent = false,
       finished = false;
     let timer: ReturnType<typeof setTimeout>;
     function cleanup() {
@@ -215,6 +234,7 @@ export function execute(
       signal.removeEventListener("abort", cancel);
       channel.port1.close();
       if (!sent) channel.port2.close();
+      timing("sandbox-dispose");
       runtime.close();
     }
     function fail(message: string) {
@@ -223,8 +243,16 @@ export function execute(
       reject(new Error(message));
     }
     function cancel() {
-      if (sent) channel.port1.postMessage({ type: "cancel" });
-      fail("Stopped");
+      if (!sent) {
+        fail("Stopped");
+        return;
+      }
+      // The UI clears immediately. Keep the port alive just long enough for
+      // the frame to terminate a busy worker before its document is detached.
+      cancelling = true;
+      clearTimeout(timer);
+      timer = setTimeout(() => fail("Stopped"), 100);
+      channel.port1.postMessage({ type: "cancel" });
     }
     function send() {
       try {
@@ -244,6 +272,10 @@ export function execute(
     }
     channel.port1.onmessage = (message) => {
       if (finished || !sent) return;
+      if (cancelling) {
+        if (message.data?.type !== "batch") fail("Stopped");
+        return;
+      }
       const response = responseSchema.safeParse(message.data);
       if (!response.success || response.data.id !== job.id) {
         fail("Invalid runner message.");
@@ -255,16 +287,16 @@ export function execute(
         return;
       }
       if (data.type === "batch") {
-        if (
-          job.trace === false ||
-          data.start !== received ||
-          received + data.events.length > 256
-        ) {
+        if (job.trace === false || !acceptBatch(data)) {
           fail("Invalid trace sequence.");
           return;
         }
-        received += data.events.length;
-        onBatch(data.events);
+        if (!data.start) timing("sandbox-first-batch");
+        try {
+          onBatch(data.events);
+        } catch {
+          fail("Could not read the recorded steps.");
+        }
         return;
       }
       cleanup();
