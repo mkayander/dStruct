@@ -71,17 +71,26 @@ export function SourcePanel({
   const { LL } = useI18nContext();
   const python = usePython();
   const rows = useMemo(() => source.split("\n").map(highlight), [source]);
+  const container = useRef<HTMLDivElement>(null);
   const current = useRef<HTMLElement>(null);
+  // On phones the new panel can open below the fold. Reveal it once,
+  // then leave scrolling the page to the reader during playback.
+  useEffect(() => {
+    container.current?.scrollIntoView({
+      block: "nearest",
+    });
+  }, []);
   // Keep the active statement in sight without moving the surrounding page.
   useEffect(() => {
     const row = current.current;
     const panel = row?.parentElement;
     if (row && panel)
-      panel.scrollTop =
-        row.offsetTop - (panel.clientHeight - row.offsetHeight) / 2;
+      panel.scrollTo({
+        top: row.offsetTop - (panel.clientHeight - row.offsetHeight) / 2,
+      });
   }, [line, source]);
   return (
-    <div className={styles.source}>
+    <div ref={container} className={styles.source}>
       <div className={styles.languages} role="group" aria-label={LL.LANGUAGE()}>
         {["JavaScript", "Python"].map((name) => (
           <button
