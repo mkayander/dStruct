@@ -555,6 +555,7 @@ function tree(tr, op, fraction, next) {
 }
 function grid(tr, op, fraction, next) {
   let { n: size, walls, dist, start, goal, max, path } = tr.aux;
+  const lastVisit = Math.max(...dist);
   let loc = (i) =>
     vector(
       ((i % size) - (size - 1) / 2) * 0.634,
@@ -587,7 +588,7 @@ function grid(tr, op, fraction, next) {
       wall = walls[i],
       radius = dist[i],
       value = op.depth - radius;
-    let hit = radius >= 0 && value >= 0 && radius <= max,
+    let hit = radius >= 0 && value >= 0,
       front = hit && value === 0 && count == null;
     let color = wall ? wallColor : empty,
       height = wall ? 0.66 : 0.198,
@@ -595,7 +596,7 @@ function grid(tr, op, fraction, next) {
     if (hit) {
       color = ramp(
         [rgb("af50ff"), rgb("584bff"), rgb("1c74ee"), rgb("06cdd9"), aqua],
-        radius / max,
+        radius / lastVisit,
       );
       if (count == null) {
         color = blend(color, cool, clamp((3.5 - value - fraction) / 3.2));

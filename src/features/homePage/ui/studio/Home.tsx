@@ -1,11 +1,9 @@
 import Link from "next/link";
 
 import { sandboxRelease } from "#/features/sandbox/release";
-import { HomeStage } from "#/features/studio/HomeStage";
 import { lessonSlug } from "#/features/studio/lesson";
 import { scenes, studioHref } from "#/features/studio/manifest";
 import { practice, practiceHref } from "#/features/studio/practice";
-import { RouteStory } from "#/features/studio/RouteStory";
 import { StudioHero } from "#/features/studio/Studio";
 import type { Locales, TranslationFunctions } from "#/i18n/i18n-types";
 import { localePathForPage } from "#/i18n/localePathForPage";
@@ -37,112 +35,109 @@ export function Home({
     [LL.HOME_FAQ_Q_14(), LL.HOME_FAQ_A_14()],
   ];
   return (
-    <HomeStage>
-      <div className={ui.theme + " " + styles.home}>
-        <StudioHero locale={locale}>
-          <span className={ui.label}>dStruct / Algorithm studio</span>
-          <h1>{LL.HOME_LANDING_TITLE()}</h1>
-          <p>{LL.STUDIO_INTRO()}</p>
-        </StudioHero>
-        <div className={styles.body}>
-          <section className={styles.swap}>
-            <div>
-              <span className={ui.label}>Quick sort · 01</span>
-              <h2 id="landing-capabilities-heading">{LL.STUDIO_WORKED()}</h2>
-              <p>{LL.STUDIO_SWAP()}</p>
-              <Link href={studioHref(locale, scenes[0], 0)} prefetch={false}>
-                {LL.STUDIO_EDIT()} ↗
-              </Link>
-            </div>
-            <div className={styles.diagram}>
-              <div>
-                Before <b>7</b>
-                <span>···</span>
-                <b>1</b>
-              </div>
-              <div>
-                After <b>1</b>
-                <span>···</span>
-                <b>7</b>
-              </div>
-            </div>
-          </section>
-          <RouteStory />
-          <section className={styles.structures}>
-            <h2>{LL.STUDIO_MORE()}</h2>
-            <div>
-              <Link href={studioHref(locale, scenes[1], 0)} prefetch={false}>
-                <samp>1 → (3, 2)</samp>
-                {LL.HOME_DEMO_TREE()} ↗
-              </Link>
-              <Link
-                href={practiceHref(locale, "reverse-linked-list")}
-                prefetch={false}
-              >
-                <samp>1 → 2 → 3</samp>Linked list ↗
-              </Link>
-              <Link
-                href={localePathForPage(
-                  locale,
-                  "/playground/studio-prefix-v1/case-1/solution-1?view=code",
-                )}
-                prefetch={false}
-              >
-                <samp>runner → run</samp>
-                {LL.HOME_DEMO_TRIE()} ↗
-              </Link>
-            </div>
-            <Link
-              className={styles.lesson}
-              prefetch={false}
-              href={
-                localePathForPage(
-                  locale,
-                  "/playground/" + lessonSlug + "/case-1/solution-1",
-                ) + "?view=code&demo=debug"
-              }
-            >
-              {LL.LESSON_CTA()} →
+    <div className={ui.theme + " " + styles.home}>
+      <StudioHero locale={locale}>
+        <span className={ui.label}>dStruct / Algorithm studio</span>
+        <h1>{LL.HOME_LANDING_TITLE()}</h1>
+        <p>{LL.STUDIO_INTRO()}</p>
+      </StudioHero>
+      <div className={styles.body}>
+        <section className={styles.swap}>
+          <div>
+            <span className={ui.label}>Quick sort · 01</span>
+            <h2 id="landing-capabilities-heading">{LL.STUDIO_WORKED()}</h2>
+            <p>{LL.STUDIO_SWAP()}</p>
+            <Link href={studioHref(locale, scenes[0], 0)} prefetch={false}>
+              {LL.STUDIO_EDIT()} ↗
             </Link>
-            {sandboxRelease("dstruct.pro").languages.length > 0 && (
-              <Link href="/sandbox" prefetch={false}>
-                Trace your own code ↗
-              </Link>
-            )}
-            <details className={styles.practice}>
-              <summary>{LL.STUDIO_PRACTICE()}</summary>
-              {practice.map(({ title, slug }) => (
-                <Link
-                  key={slug}
-                  href={practiceHref(locale, slug)}
-                  prefetch={false}
-                >
-                  {title} ↗
-                </Link>
-              ))}
-            </details>
+          </div>
+          <div className={styles.diagram}>
+            <div>
+              Before <b>7</b>
+              <span>···</span>
+              <b>1</b>
+            </div>
+            <div>
+              After <b>1</b>
+              <span>···</span>
+              <b>7</b>
+            </div>
+          </div>
+        </section>
+        <section className={styles.structures}>
+          <h2>{LL.STUDIO_MORE()}</h2>
+          <div>
+            <Link href={studioHref(locale, scenes[1], 0)} prefetch={false}>
+              <samp>1 → (3, 2)</samp>
+              {LL.HOME_DEMO_TREE()} ↗
+            </Link>
             <Link
-              href={localePathForPage(locale, "/playground?view=browse")}
+              href={practiceHref(locale, "reverse-linked-list")}
               prefetch={false}
             >
-              {LL.BROWSE_PROJECTS()} →
+              <samp>1 → 2 → 3</samp>Linked list ↗
             </Link>
-          </section>
-          <section
-            id="faq"
-            aria-labelledby="landing-faq-heading"
-            className={styles.faq}
+            <Link
+              href={localePathForPage(
+                locale,
+                "/playground/studio-prefix-v1/case-1/solution-1?view=code",
+              )}
+              prefetch={false}
+            >
+              <samp>runner → run</samp>
+              {LL.HOME_DEMO_TRIE()} ↗
+            </Link>
+          </div>
+          <Link
+            className={styles.lesson}
+            prefetch={false}
+            href={
+              localePathForPage(
+                locale,
+                "/playground/" + lessonSlug + "/case-1/solution-1",
+              ) + "?view=code&demo=debug"
+            }
           >
-            <h2 id="landing-faq-heading">{LL.HOME_SECTION_FAQ()}</h2>
-            {questions.map(([question, answer], index) => (
-              <details key={question} open={index === 0}>
-                <summary>{question}</summary>
-                <p>{answer}</p>
-              </details>
+            {LL.LESSON_CTA()} →
+          </Link>
+          {sandboxRelease("dstruct.pro").languages.length > 0 && (
+            <Link href="/sandbox" prefetch={false}>
+              Trace your own code ↗
+            </Link>
+          )}
+          <details className={styles.practice}>
+            <summary>{LL.STUDIO_PRACTICE()}</summary>
+            {practice.map(({ title, slug }) => (
+              <Link
+                key={slug}
+                href={practiceHref(locale, slug)}
+                prefetch={false}
+              >
+                {title} ↗
+              </Link>
             ))}
-          </section>
-        </div>
+          </details>
+          <Link
+            href={localePathForPage(locale, "/playground?view=browse")}
+            prefetch={false}
+          >
+            {LL.BROWSE_PROJECTS()} →
+          </Link>
+        </section>
+        <section
+          id="faq"
+          aria-labelledby="landing-faq-heading"
+          className={styles.faq}
+        >
+          <h2 id="landing-faq-heading">{LL.HOME_SECTION_FAQ()}</h2>
+          {questions.map(([question, answer], index) => (
+            <details key={question} open={index === 0}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
+            </details>
+          ))}
+        </section>
       </div>
-    </HomeStage>
+    </div>
   );
 }

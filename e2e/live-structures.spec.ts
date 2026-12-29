@@ -123,8 +123,11 @@ test.describe("phone playground", () => {
   test("guest draft survives an immediate reload and runs the restored code", async ({
     page,
   }) => {
-    const { replace, run } = await openTreeEditor(page);
-    await replace("return function restored(root) { return root; }");
+    const { run } = await openTreeEditor(page);
+    const lines = page.locator("#code-view .monaco-editor .view-lines").first();
+    await lines.locator(".view-line").first().tap();
+    await page.keyboard.press("ControlOrMeta+Home");
+    await page.keyboard.insertText("// restored\n");
     await page.reload();
     await waitForPlaygroundMonacoEditor(page);
     const editor = page.locator(".monaco-editor .view-lines:visible").first();
@@ -133,9 +136,12 @@ test.describe("phone playground", () => {
       page.getByRole("img", { name: "Draft saved in this browser" }),
     ).toBeAttached();
     await run.tap();
+    await expect(
+      page.getByRole("tab", { name: "Results", exact: true }),
+    ).toHaveAttribute("aria-selected", "true", { timeout: 30000 });
     await page.getByRole("button", { name: "Expand output" }).tap();
     await expect(
-      page.getByText("Differs on this case", { exact: true }),
+      page.getByText("Matches this case", { exact: true }),
     ).toBeVisible({ timeout: 20000 });
   });
 
@@ -284,10 +290,14 @@ test("3D is the default outside replay and sound follows the tab into live data"
     const source = AudioBufferSourceNode.prototype;
     source.start = new Proxy(source.start, {
       apply(target, receiver, args) {
-        if (receiver.buffer?.length)
+        if (receiver.buffer?.length) {
+          document.documentElement.dataset.channels = String(
+            receiver.buffer.numberOfChannels,
+          );
           document.documentElement.dataset.lastCue = String(
             receiver.buffer.length,
           );
+        }
         return Reflect.apply(target, receiver, args);
       },
     });
@@ -305,7 +315,13 @@ test("3D is the default outside replay and sound follows the tab into live data"
     await button(name).click();
     await expect(cues).toHaveAttribute("data-last-cue", /^[1-9]/);
   }
-  await button("Invert tree").click();
+  await button("Maze").click();
+  for (const name of ["Step forward", "Step back"]) {
+    await cues.evaluate((element) => element.removeAttribute("data-channels"));
+    await button(name).click();
+    await expect(cues).toHaveAttribute("data-channels", "2");
+  }
+  await button("Tree").click();
   await expect(button("Sound")).toHaveAttribute("aria-pressed", "true");
   await page.goto(
     "/playground/studio-quick-sort-v1/case-1/solution-1?view=code",

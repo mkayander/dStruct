@@ -6,6 +6,20 @@ export function liveCue(snapshot: Snapshot, active: string): Cue | null {
   const index = marks.findIndex((mark) => mark.id === active);
   const mark = marks[index];
   if (!mark) return null;
+  if (kind === "matrix") {
+    const left = Math.min(...marks.map((item) => item.x));
+    const top = Math.min(...marks.map((item) => item.z));
+    const columns =
+      Math.round(Math.max(...marks.map((item) => item.x)) - left) + 1;
+    const cell = Math.round(mark.z - top) * columns + Math.round(mark.x - left);
+    return {
+      t: 0,
+      kind: "cells",
+      x: 0,
+      v: 0,
+      wave: { columns, cells: [cell] },
+    };
+  }
   const values = marks
     .map((item) => (item.value.trim() ? Number(item.value) : NaN))
     .filter(Number.isFinite);
@@ -21,7 +35,7 @@ export function liveCue(snapshot: Snapshot, active: string): Cue | null {
       : 0.5;
   return {
     t: 0,
-    kind: kind === "matrix" ? "tile" : kind === "array" ? "tick" : "node",
+    kind: kind === "array" ? "tick" : "node",
     v: level,
     x: Math.max(-1, Math.min(1, (mark.x * 2) / snapshot.width)),
   };

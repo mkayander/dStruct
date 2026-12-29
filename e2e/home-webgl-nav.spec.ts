@@ -47,9 +47,7 @@ test.describe("home landing WebGL canvases", () => {
     await waitForActiveLandingWebGLCanvases(page, 1, 30_000);
 
     const advance = page.getByRole("button", { name: "Step forward" });
-    await page
-      .getByRole("button", { name: "Invert tree", exact: true })
-      .click();
+    await page.getByRole("button", { name: "Tree", exact: true }).click();
     await waitForActiveLandingWebGLCanvases(page);
     await advance.click();
     const link = page.getByTestId("cta-to-playground");

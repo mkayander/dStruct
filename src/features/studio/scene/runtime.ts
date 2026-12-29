@@ -202,12 +202,22 @@ export function mountStage(
     if (sound && visible && !document.hidden) {
       // The operation at n transforms snapshot n into n+1. Reverse the
       // cue order as well, so undo begins with the landing sound.
-      const operation = trace.steps[direction > 0 ? index - 1 : index]!;
+      const operation =
+        trace.mode === 2
+          ? trace.steps[direction > 0 ? index : index + 1]!
+          : trace.steps[direction > 0 ? index - 1 : index]!;
       const cues = trace.sounds.filter(
         (sample) =>
           sample.t >= operation.t && sample.t < operation.t + operation.d,
       );
-      const cue = direction > 0 ? cues[0] : cues.at(-1);
+      const sample = direction > 0 ? cues[0] : cues.at(-1);
+      const cue =
+        direction < 0 && sample?.wave
+          ? {
+              ...sample,
+              wave: { ...sample.wave, cells: [...sample.wave.cells].reverse() },
+            }
+          : sample;
       if (cue)
         void unlock()
           .then(() => {
