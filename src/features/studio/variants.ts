@@ -55,7 +55,7 @@ export function sortVariant(
     comparisons++;
     return values[i]! > values[j]!;
   }
-  function swap(i: number, j: number) {
+  function swap(i: number, j: number, outer: number) {
     const first = values[i]!,
       second = values[j]!;
     const duration = id === "selection-v1" ? 0.28 : 0.105;
@@ -65,6 +65,7 @@ export function sortVariant(
       a: values.slice(),
       i,
       j,
+      outer,
       line: algorithm.line,
       stats: [comparisons, steps.length],
       event: "Swapping <b>" + first + "</b> and <b>" + second + "</b>",
@@ -90,20 +91,21 @@ export function sortVariant(
   }
   if (id === "bubble-v1") {
     for (let end = values.length - 1; end > 0; end--)
-      for (let i = 0; i < end; i++) if (larger(i, i + 1)) swap(i, i + 1);
+      for (let i = 0; i < end; i++) if (larger(i, i + 1)) swap(i, i + 1, end);
   } else if (id === "insertion-v1") {
     for (let i = 1; i < values.length; i++)
-      for (let j = i; j > 0 && larger(j - 1, j); j--) swap(j - 1, j);
+      for (let j = i; j > 0 && larger(j - 1, j); j--) swap(j - 1, j, i);
   } else {
     for (let i = 0; i < values.length - 1; i++) {
       let min = i;
       for (let j = i + 1; j < values.length; j++) if (larger(min, j)) min = j;
-      if (min !== i) swap(i, min);
+      if (min !== i) swap(i, min, i);
     }
   }
   const done = base.steps.at(-1)!;
   steps.push({
     ...done,
+    updates: undefined,
     t: time,
     a: values,
     line: algorithm.src.split("\n").length,

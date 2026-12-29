@@ -7,7 +7,15 @@ export type Cue = {
   x: number;
   wave?: CellWave;
 };
+export type VariableUpdate = {
+  line: number;
+  python: number;
+  frame: readonly (readonly (number | string)[])[];
+  values: Record<string, number | string>;
+};
 export type Operation = {
+  updates?: VariableUpdate[];
+  outer?: number;
   t: number;
   d: number;
   line: number;

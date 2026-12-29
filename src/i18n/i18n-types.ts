@@ -568,6 +568,18 @@ type RootTranslation = {
 	 */
 	DRAFT_MEMORY_ONLY: string
 	/**
+	 * d​s​t​r​u​c​t​:​s​t​u​d​i​o​-​l​a​n​g​u​a​g​e​ ​(​l​o​c​a​l​ ​s​t​o​r​a​g​e​)
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_NAME: string
+	/**
+	 * R​e​m​e​m​b​e​r​ ​t​h​e​ ​p​r​o​g​r​a​m​m​i​n​g​ ​l​a​n​g​u​a​g​e​ ​f​o​r​ ​e​x​a​m​p​l​e​ ​c​o​d​e
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_PURPOSE: string
+	/**
+	 * U​n​t​i​l​ ​y​o​u​ ​c​l​e​a​r​ ​s​i​t​e​ ​d​a​t​a
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_DURATION: string
+	/**
 	 * d​s​t​r​u​c​t​:​s​o​u​n​d​ ​(​s​e​s​s​i​o​n​ ​s​t​o​r​a​g​e​)
 	 */
 	PRIVACY_COOKIE_SOUND_NAME: string
@@ -1137,6 +1149,34 @@ type RootTranslation = {
 	 * P​l​a​y​b​a​c​k​ ​s​p​e​e​d
 	 */
 	STUDIO_SPEED: string
+	/**
+	 * V​a​r​i​a​b​l​e​s
+	 */
+	STUDIO_VARIABLES: string
+	/**
+	 * C​a​l​l​ ​s​t​a​c​k
+	 */
+	STUDIO_STACK: string
+	/**
+	 * D​e​p​t​h
+	 */
+	STUDIO_DEPTH: string
+	/**
+	 * U​p​d​a​t​e​s
+	 */
+	STUDIO_UPDATES: string
+	/**
+	 * P​r​e​v​i​o​u​s​ ​v​a​r​i​a​b​l​e​ ​u​p​d​a​t​e
+	 */
+	STUDIO_PREV_WRITE: string
+	/**
+	 * N​e​x​t​ ​v​a​r​i​a​b​l​e​ ​u​p​d​a​t​e
+	 */
+	STUDIO_NEXT_WRITE: string
+	/**
+	 * R​e​t​u​r​n​e​d​ ​t​o​ ​c​a​l​l​e​r
+	 */
+	STUDIO_RETURNED: string
 	/**
 	 * V​i​e​w​ ​c​o​d​e
 	 */
@@ -2044,6 +2084,18 @@ export type TranslationFunctions = {
 	 */
 	DRAFT_MEMORY_ONLY: () => LocalizedString
 	/**
+	 * dstruct:studio-language (local storage)
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_NAME: () => LocalizedString
+	/**
+	 * Remember the programming language for example code
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_PURPOSE: () => LocalizedString
+	/**
+	 * Until you clear site data
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_DURATION: () => LocalizedString
+	/**
 	 * dstruct:sound (session storage)
 	 */
 	PRIVACY_COOKIE_SOUND_NAME: () => LocalizedString
@@ -2611,6 +2663,34 @@ export type TranslationFunctions = {
 	 * Playback speed
 	 */
 	STUDIO_SPEED: () => LocalizedString
+	/**
+	 * Variables
+	 */
+	STUDIO_VARIABLES: () => LocalizedString
+	/**
+	 * Call stack
+	 */
+	STUDIO_STACK: () => LocalizedString
+	/**
+	 * Depth
+	 */
+	STUDIO_DEPTH: () => LocalizedString
+	/**
+	 * Updates
+	 */
+	STUDIO_UPDATES: () => LocalizedString
+	/**
+	 * Previous variable update
+	 */
+	STUDIO_PREV_WRITE: () => LocalizedString
+	/**
+	 * Next variable update
+	 */
+	STUDIO_NEXT_WRITE: () => LocalizedString
+	/**
+	 * Returned to caller
+	 */
+	STUDIO_RETURNED: () => LocalizedString
 	/**
 	 * View code
 	 */
