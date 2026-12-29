@@ -1,3 +1,16 @@
+# [1.409.0](https://github.com/mkayander/dStruct/compare/v1.408.0...v1.409.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **playground:** bring the maze into view for tapping and show progress on unfinished routes ([830c9e5](https://github.com/mkayander/dStruct/commit/830c9e5ab257fd715d79ef1dfb1414ec7ae0ea4e))
+
+
+### Features
+
+* **playground:** add bounded movement commands and refine Pip’s mobile stage ([41c46be](https://github.com/mkayander/dStruct/commit/41c46beefd55fc22a322e7252dea900d6141f9b6))
+* **playground:** help Pip escape and optimize a returned maze route in 3D ([640d8e5](https://github.com/mkayander/dStruct/commit/640d8e57e570d7fb7573727cdefd02b0417c131f))
+
 # [1.408.0](https://github.com/mkayander/dStruct/compare/v1.407.0...v1.408.0) (2026-12-29)
 
 
