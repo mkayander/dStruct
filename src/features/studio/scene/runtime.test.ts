@@ -175,3 +175,61 @@ it("does not paint idle frames with reduced motion", () => {
   expect(view()).toBe(last);
   stage.dispose();
 });
+
+it("previews only the first and latest scrub positions and cancels pending sounds on mute", async () => {
+  const starts = vi.fn();
+  const connect = vi.fn().mockReturnThis();
+  vi.stubGlobal(
+    "AudioContext",
+    class {
+      state = "running";
+      sampleRate = 48000;
+      currentTime = 0;
+      createBuffer(channels: number, length: number) {
+        return { length, getChannelData: () => new Float32Array(length) };
+      }
+      createBufferSource() {
+        return {
+          connect,
+          stop: vi.fn(),
+          buffer: { length: 0 },
+          start() {
+            starts(this.buffer.length);
+          },
+        };
+      }
+      createStereoPanner() {
+        return { connect, pan: {} };
+      }
+      createGain() {
+        return {
+          connect,
+          gain: { setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() },
+        };
+      }
+      close() {}
+    },
+  );
+  const { stage, selected } = setup(2, true);
+  stage.seek(5);
+  expect(starts).not.toHaveBeenCalled();
+  await stage.audio();
+  stage.seek(1);
+  await vi.advanceTimersByTimeAsync(1);
+  expect(starts).toHaveBeenCalledTimes(1);
+  for (const index of [2, 3, 4, 0]) {
+    stage.seek(index);
+    await vi.advanceTimersByTimeAsync(1);
+  }
+  expect(selected()).toBe(0);
+  expect(starts).toHaveBeenCalledTimes(1);
+  await vi.advanceTimersByTimeAsync(60);
+  expect(starts).toHaveBeenCalledTimes(2);
+  expect(starts).toHaveBeenLastCalledWith(6240);
+  stage.seek(2);
+  await vi.advanceTimersByTimeAsync(1);
+  await stage.audio();
+  await vi.advanceTimersByTimeAsync(200);
+  expect(starts).toHaveBeenCalledTimes(2);
+  stage.dispose();
+});

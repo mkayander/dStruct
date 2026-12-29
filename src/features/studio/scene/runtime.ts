@@ -4,12 +4,13 @@ import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
 import { createCuePlayer } from "./cuePlayer";
 import { paint } from "./draw";
+import { sceneAzimuth } from "./math";
 import {
   setSoundEnabled,
   soundEnabled,
   subscribeToSound,
 } from "./soundPreference";
-import { lookup, type Recording } from "./traces";
+import { type Cue, lookup, type Recording } from "./traces";
 
 export type StageState = {
   step: number;
@@ -45,7 +46,7 @@ export function mountStage(
     | { index: number; from: number; progress: number; duration: number }
     | undefined;
   const player = createCuePlayer();
-  const { silence, unlock, playCue } = player;
+  const { silence, unlock } = player;
   const canvas = () => art.renderer.domElement as HTMLCanvasElement;
   const status = () => {
     lastStep = transition?.index ?? lookup(trace, at).idx;
@@ -87,6 +88,7 @@ export function mountStage(
       onCamera(adjusted);
     },
   );
+  const azimuth = () => sceneAzimuth(trace.mode, camera.pose.turn + drift);
   function draw(force = false) {
     if (!width || !height || disposed) return;
     const cursor = lookup(trace, at);
@@ -167,7 +169,7 @@ export function mountStage(
     at = Math.min(end, at + (elapsed * (preview ? 0.25 : speed)) / 1000);
     if (sound && !preview)
       for (const cue of trace.sounds)
-        if (cue.t >= before && cue.t < at) playCue(cue);
+        if (cue.t >= before && cue.t < at) player.playCue(cue, azimuth());
     if (at >= end) {
       preview = false;
       pause();
@@ -179,6 +181,7 @@ export function mountStage(
   }
   function start() {
     if (!visible || document.hidden || playing) return;
+    player.cancelScrub();
     if (transition) stopClock();
     if (at >= trace.time) at = 0;
     previous = performance.now();
@@ -186,12 +189,59 @@ export function mountStage(
     status();
     frame = requestAnimationFrame(tick);
   }
-  function seek(index: number) {
+  // A step plays the operation being performed or undone. A scrub samples
+  // the selected frame directly and never plays through skipped operations.
+  function manualCue(index: number, direction: -1 | 1, scrubbing: boolean) {
+    if (!sound || !visible || document.hidden) return;
+    const operation = scrubbing
+      ? trace.steps[index]!
+      : trace.mode === 2
+        ? trace.steps[direction > 0 ? index : index + 1]!
+        : trace.steps[direction > 0 ? index - 1 : index]!;
+    const matches = (sample: Cue) =>
+      sample.t >= operation.t && sample.t < operation.t + operation.d;
+    const sample =
+      direction > 0 || scrubbing
+        ? trace.sounds.find(matches)
+        : trace.sounds.filter(matches).at(-1);
+    if (!sample) return;
+    const cue =
+      direction < 0 && sample.wave
+        ? {
+            ...sample,
+            wave: { ...sample.wave, cells: [...sample.wave.cells].reverse() },
+          }
+        : sample;
+    void unlock()
+      .then(() => {
+        if (
+          disposed ||
+          playing ||
+          !sound ||
+          !visible ||
+          document.hidden ||
+          lastStep !== index
+        )
+          return;
+        if (scrubbing) player.scrub(cue, azimuth());
+        else player.playCue(cue, azimuth());
+      })
+      .catch(() => setSoundEnabled(false));
+  }
+  function snap(index: number) {
     preview = false;
-    stopClock();
-    at = trace.steps[index]?.t ?? 0;
+    at = trace.steps[index]!.t;
     status();
     draw();
+  }
+  function seek(index: number) {
+    if (!trace.steps[index] || disposed) return;
+    const before = lastStep;
+    autoOrbit = false;
+    // Do not silence every input event: that would chop the previous attack.
+    if (playing || transition) stopClock();
+    snap(index);
+    if (before !== index) manualCue(index, index > before ? 1 : -1, true);
   }
   function step(direction: -1 | 1) {
     const cursor = lookup(trace, at);
@@ -199,39 +249,8 @@ export function mountStage(
     const target = trace.steps[index];
     if (!target || disposed) return;
     autoOrbit = false;
-    if (sound && visible && !document.hidden) {
-      // The operation at n transforms snapshot n into n+1. Reverse the
-      // cue order as well, so undo begins with the landing sound.
-      const operation =
-        trace.mode === 2
-          ? trace.steps[direction > 0 ? index : index + 1]!
-          : trace.steps[direction > 0 ? index - 1 : index]!;
-      const cues = trace.sounds.filter(
-        (sample) =>
-          sample.t >= operation.t && sample.t < operation.t + operation.d,
-      );
-      const sample = direction > 0 ? cues[0] : cues.at(-1);
-      const cue =
-        direction < 0 && sample?.wave
-          ? {
-              ...sample,
-              wave: { ...sample.wave, cells: [...sample.wave.cells].reverse() },
-            }
-          : sample;
-      if (cue)
-        void unlock()
-          .then(() => {
-            if (
-              !disposed &&
-              sound &&
-              visible &&
-              !document.hidden &&
-              lastStep === index
-            )
-              playCue(cue);
-          })
-          .catch(() => setSoundEnabled(false));
-    }
+    stopClock();
+    manualCue(index, direction, false);
     if (
       motion.matches ||
       document.hidden ||
@@ -239,11 +258,10 @@ export function mountStage(
       index === cursor.idx + cursor.f ||
       target.t === at
     ) {
-      seek(index);
+      snap(index);
       return;
     }
     preview = false;
-    stopClock();
     const from = cursor.idx + cursor.f;
     // Keep short maze hops visible and long subtree swaps responsive.
     // Reversing partway through only travels the remaining fraction.
