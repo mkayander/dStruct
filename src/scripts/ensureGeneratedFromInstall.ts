@@ -10,6 +10,10 @@ import { execSync } from "node:child_process";
 import { existsSync, rmSync } from "node:fs";
 import { join } from "node:path";
 
+import { stageMonaco } from "./stageMonaco";
+
+stageMonaco();
+
 const repoRoot = process.cwd();
 
 const ensureGenerated = (
