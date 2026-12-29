@@ -215,3 +215,23 @@
     font-size: 11px;
   }
 }
+.shell button {
+  min-width: 44px;
+}
+.row + button.primary {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+}
+@media (max-width: 370px) {
+  .stage span {
+    font-size: 11px;
+  }
+  .row button {
+    padding-inline: 6px;
+  }
+  .row input[type="range"] {
+    flex-basis: 100%;
+    order: 1;
+  }
+}

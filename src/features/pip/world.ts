@@ -8,6 +8,7 @@ export type Frame = {
   bad?: number;
   plain: boolean;
   zoom: number;
+  success: boolean;
 };
 
 export function mount(
@@ -67,6 +68,9 @@ export function mount(
       ctx.textAlign = "center";
       ctx.shadowColor = "#020513";
       ctx.shadowBlur = 6;
+      ctx.strokeStyle = "#09152b";
+      ctx.lineWidth = 7;
+      ctx.strokeText(text, 64, 88);
       ctx.fillText(text, 64, 88);
     } else {
       const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
@@ -124,9 +128,15 @@ export function mount(
   scene.add(dust);
   const rimBase = new THREE.Mesh(
     new RoundedBoxGeometry(5.1, 0.09, 5.1, 2, 0.045),
-    new THREE.MeshBasicMaterial({ color: 0x3886af }),
+    new THREE.MeshBasicMaterial({ color: 0x304364 }),
   );
-  rimBase.position.y = -0.44;
+  rimBase.position.y = -0.39;
+  const strip = new THREE.Mesh(
+    new RoundedBoxGeometry(5.04, 0.04, 5.04, 1, 0.02),
+    new THREE.MeshBasicMaterial({ color: 0x50eedd }),
+  );
+  strip.position.y = -0.45;
+  scene.add(strip);
   scene.add(rimBase);
   const ring = new THREE.TorusGeometry(0.44, 0.012, 6, 40);
   const tiles = Array.from({ length: 25 }, (_, id) => {
@@ -148,7 +158,7 @@ export function mount(
       }),
     );
     label.renderOrder = 5;
-    label.scale.setScalar(0.41);
+    label.scale.setScalar(0.48);
     label.position.y = 0.25;
     tile.add(label);
     return { tile, edge, label };
@@ -270,7 +280,7 @@ export function mount(
     request = requestAnimationFrame(render);
     if (!visible || document.hidden || now - paint < 30) return;
     paint = now;
-    const { grid, path, step, bad, plain, zoom } = read();
+    const { grid, path, step, bad, plain, zoom, success } = read();
     const time = reduced.matches ? 0 : now / 1000;
     dust.rotation.y = time * 0.035;
     dust.position.y = 0.15 * Math.sin(time * 0.6);
@@ -319,9 +329,16 @@ export function mount(
     pip.rotation.y = angle + 0.13 * Math.sin(time * 2);
     pool.position.copy(base);
     beacon.visible = path[step] !== 24;
-    celebration.visible = !plain && !beacon.visible;
+    celebration.visible =
+      success && step === path.length - 1 && !plain && !beacon.visible;
     celebration.material.opacity = 0.6 + Math.sin(time * 3) * 0.17;
+    pip.rotation.order = "YXZ";
     pip.rotation.x = -tilt * 0.55;
+    pip.rotation.z =
+      celebration.visible && !reduced.matches
+        ? Math.sin(progress * Math.PI * 2) * 0.24
+        : 0;
+
     beacon.rotation.y = time * 1.6;
     beacon.position.y = 0.48 + 0.055 * Math.sin(time * 3);
     const end = step === path.length - 1;
@@ -338,13 +355,13 @@ export function mount(
             : id === 24
               ? 0xbd6e1d
               : active
-                ? 0x097f81
+                ? 0x065260
                 : 0x19345e,
       );
       tile.material.emissive.setHex(
         error ? 0x9a1022 : wall ? 0x260d50 : active ? 0x013b40 : 0x040d22,
       );
-      edge.visible = !!(error || active || id === 24);
+      edge.visible = !!(error || id === path[step] || id === 24);
       edge.material.color.setHex(error ? 0xff839c : id === 24 ? gold : mint);
       label.visible =
         plain || (!(!wall && id === (path[step] ?? 0)) && id !== 24);

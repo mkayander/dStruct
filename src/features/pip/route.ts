@@ -111,3 +111,35 @@ export function check(grid: number[][], answer: unknown) {
     true,
   );
 }
+
+// A fixed set of movement instructions for the 5×5 pilot. Never interpret
+// strings as JS or Python. The same checker catches walls and row wrapping.
+export function moves(source: string) {
+  const route = [0],
+    lines = [0];
+  if (source.trim() === "[]") return { route: [], lines: [] };
+  for (const [index, line] of source.split("\n").entries()) {
+    if (!line.trim()) continue;
+    const match = /^\s*(up|down|left|right)\((\d{0,2})\)\s*;?\s*$/.exec(line);
+    if (!match || (match[2] && Number(match[2]) < 1))
+      throw Error(
+        "Line " + (index + 1) + " · Use one move per line, like right(2).",
+      );
+    const count = Number(match[2] || 1);
+    if (route.length + count > 60)
+      throw Error("Line " + (index + 1) + " · Limit the route to 59 moves.");
+    const delta =
+      match[1] === "left"
+        ? -1
+        : match[1] === "right"
+          ? 1
+          : match[1] === "up"
+            ? -5
+            : 5;
+    for (let i = 0; i < count; i++) {
+      route.push(route.at(-1)! + delta);
+      lines.push(index + 1);
+    }
+  }
+  return { route, lines };
+}
