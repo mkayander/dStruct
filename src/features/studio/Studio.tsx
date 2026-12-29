@@ -13,6 +13,7 @@ import {
 
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import type { Locales } from "#/i18n/i18n-types";
+import { localePathForPage } from "#/i18n/localePathForPage";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
@@ -188,6 +189,15 @@ export function StudioHero({
           </Suspense>
         ) : (
           <>
+            {scene.mode === 2 && (
+              <Link
+                prefetch={false}
+                href={localePathForPage(locale, "/playground?view=pip")}
+                className={ui.control}
+              >
+                Help Pip escape · New maze ↗
+              </Link>
+            )}
             <Comparison key={scene.mode} scene={scene} choose={choose} />
             <Player
               key={scene.id}

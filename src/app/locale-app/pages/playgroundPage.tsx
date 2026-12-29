@@ -3,6 +3,7 @@ import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 
+import { Mission } from "#/features/pip/Entry";
 import { PlaygroundInitialDataProvider } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { resolvePlaygroundPageSeo } from "#/features/playground/lib/resolvePlaygroundPageSeo";
 import { PlaygroundPageView } from "#/features/playground/ui/PlaygroundPageView";
@@ -90,6 +91,16 @@ export async function PlaygroundPage({
   const { local, release, available } = playgroundSandbox(
     headerList.get("host"),
   );
+  if (!slug?.length && viewParam === "pip") {
+    const viewer = (await getRequestSession())?.user.id ?? null;
+    return (
+      <Mission
+        key={viewer}
+        viewer={viewer}
+        languages={local ? ["javascript", "python"] : release.languages}
+      />
+    );
+  }
   // Sandbox drafts are separate from projects. Never resolve a saved exercise
   // or request its data when the guest explicitly opens the blank workspace.
   if (!slug?.length && viewParam === "sandbox") {
