@@ -1,0 +1,2 @@
+scripts/runner/trace.py text eol=lf
+src/shared/design-system/tokens/tokens.css text eol=lf
