@@ -1,3 +1,12 @@
+# [1.405.0](https://github.com/mkayander/dStruct/compare/v1.404.0...v1.405.0) (2026-12-29)
+
+
+### Features
+
+* follow maze rotation in stereo and preview sound while scrubbing ([35b3762](https://github.com/mkayander/dStruct/commit/35b3762a90810dda74875f9ba91b642f7e305238))
+* give every maze cell a stable pitch rising toward the goal ([34e5809](https://github.com/mkayander/dStruct/commit/34e58093f7204fb410b3167f98bb10feccc41be2))
+* show live traversal order and inspect suspended recursive calls ([1092ab6](https://github.com/mkayander/dStruct/commit/1092ab6e0f93fb58898aafa898b989c756d6a26a))
+
 # [1.404.0](https://github.com/mkayander/dStruct/compare/v1.403.0...v1.404.0) (2026-12-29)
 
 
