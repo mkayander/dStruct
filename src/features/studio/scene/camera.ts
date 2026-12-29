@@ -1,5 +1,5 @@
 const home = { turn: 0, lift: 0, zoom: 1, panX: 0, panY: 0 };
-type Pose = typeof home;
+export type Pose = typeof home;
 type Point = { clientX: number; clientY: number };
 const limit = (value: number, bound: number) =>
   Math.max(-bound, Math.min(bound, value));
@@ -202,12 +202,13 @@ export function bindCamera(
     "lostpointercapture",
   ] as const)
     host.addEventListener(name, end, options);
-  // Inline, leave one-finger vertical scrolling to the page. Claim a pinch
-  // before the browser converts a vertical two-finger pan into page scroll.
+  // Claim the dedicated viewer's drag from the start. Otherwise Chromium
+  // can treat it as a fling and swallow the next button tap (e.g. Reset).
+  // Inline, reserve only pinches so one finger can still scroll the page.
   host.addEventListener(
     "touchstart",
     (event) => {
-      if (event.touches.length === 2 && event.cancelable)
+      if ((dedicated || event.touches.length === 2) && event.cancelable)
         event.preventDefault();
     },
     { ...options, passive: false },
@@ -216,6 +217,12 @@ export function bindCamera(
   host.addEventListener("keydown", keyboard, options);
   return {
     pose,
+    restore(saved: Pose) {
+      Object.assign(target, saved);
+      Object.assign(pose, saved);
+      adjusted = axes.some((axis) => saved[axis] !== home[axis]);
+      changed(adjusted);
+    },
     reset,
     stop,
     dispose() {

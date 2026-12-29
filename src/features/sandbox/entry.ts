@@ -15,6 +15,7 @@ export type Candidate = {
   name: string;
   line: number;
   params: string[];
+  script?: boolean;
   parameters: Parameter[];
   language: Job["language"];
 };
@@ -89,6 +90,24 @@ function javascript(code: string) {
       return [];
     }
   }
+  // Top-level execution and calling a function are distinct requests.
+  // Never run a pasted driver twice by silently invoking its only helper.
+  if (
+    program.body.some(
+      (node) =>
+        node.type !== "FunctionDeclaration" &&
+        node.type !== "ClassDeclaration" &&
+        node.type !== "EmptyStatement" &&
+        (node.type !== "VariableDeclaration" ||
+          node.declarations.some(
+            (binding) =>
+              binding.init?.type === "CallExpression" ||
+              binding.init?.type === "NewExpression",
+          )),
+    )
+  ) {
+    for (const choice of found) choice.script = true;
+  }
   return found;
 }
 
@@ -104,6 +123,9 @@ function python(code: string) {
   if (broken) return [];
   const found: Candidate[] = [];
   const text = (node: Syntax) => code.slice(node.from, node.to);
+  let script = false;
+  let previousOffset = 0;
+  let line = 1;
   function add(definition: Syntax, method = false) {
     const id = definition.getChild("VariableName");
     const list = definition.getChild("ParamList");
@@ -142,16 +164,26 @@ function python(code: string) {
         receiver = false;
       } else if (child.name === "AssignOp" && param) param.optional = true;
     }
+    for (; previousOffset < definition.from; previousOffset++)
+      if (code[previousOffset] === "\n") line++;
     found.push({
       language: "python",
       name: (method ? "Solution." : "") + text(id),
-      line: code.slice(0, definition.from).split("\n").length,
+      line,
       params: parameters.map((item) => item.name),
       parameters,
     });
   }
   for (let node = tree.topNode.firstChild; node; node = node.nextSibling) {
     if (node.name === "FunctionDefinition") add(node);
+    else if (
+      !["ClassDefinition", "ImportStatement", "Comment"].includes(node.name) &&
+      !(
+        node.name === "ExpressionStatement" &&
+        node.firstChild?.name === "String"
+      )
+    )
+      script = true;
     if (node.name === "ClassDefinition") {
       const id = node.getChild("VariableName");
       if (id && text(id) === "Solution") {
@@ -162,6 +194,7 @@ function python(code: string) {
       }
     }
   }
+  if (script) for (const choice of found) choice.script = true;
   return found;
 }
 

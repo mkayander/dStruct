@@ -13,7 +13,8 @@ import { fileURLToPath } from "node:url";
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const dump = await readFile(
   new URL("../../public-dumps/main.json", import.meta.url),
-);
+  "utf8",
+).then((text) => text.replaceAll("\r\n", "\n"));
 assert.equal(
   digest(dump),
   "671bdea62e83dfc67fed2ac12bfc1b5a3818a23f92254ff13d873602c3ddd9bf",
@@ -71,11 +72,14 @@ try {
   parent.listen(3113, "127.0.0.1");
   await once(parent, "listening");
   const script = await build({
-    entryPoints: [
-      fileURLToPath(
-        new URL("../../src/features/sandbox/client.ts", import.meta.url),
+    stdin: {
+      contents:
+        'export {execute} from "./client"; export {PROTOCOL_VERSION} from "./protocol"; export {replay} from "./replay";',
+      resolveDir: fileURLToPath(
+        new URL("../../src/features/sandbox/", import.meta.url),
       ),
-    ],
+      loader: "ts",
+    },
     platform: "browser",
     format: "iife",
     globalName: "client",
@@ -111,12 +115,12 @@ try {
             let sent,
               first,
               changed = false;
-            const previous = new Map();
+            const events = [];
             const result = await window.client
               .execute(
                 {
                   ...job,
-                  version: 2,
+                  version: window.client.PROTOCOL_VERSION,
                   stdin: "",
                   id: crypto.randomUUID(),
                   trace,
@@ -124,28 +128,7 @@ try {
                 new AbortController().signal,
                 (batch) => {
                   first ??= performance.now();
-                  for (const step of batch) {
-                    if (
-                      step.kind !== "line" ||
-                      !step.line ||
-                      step.line > job.code.split("\n").length
-                    )
-                      continue;
-                    const locals = JSON.parse(step.value).fields ?? {};
-                    for (const [name, value] of Object.entries(locals)) {
-                      const key = step.scope + "." + name;
-                      const current = JSON.stringify(value, (field, item) =>
-                        field === "$id" ? undefined : item,
-                      );
-                      if (
-                        previous.has(key) &&
-                        previous.get(key) !== current &&
-                        !current.includes('"$cut"')
-                      )
-                        changed = true;
-                      previous.set(key, current);
-                    }
-                  }
+                  events.push(...batch);
                 },
                 {
                   onStart: () => {
@@ -154,12 +137,23 @@ try {
                 },
               )
               .catch(() => null);
+            const ended = performance.now();
+            changed = window.client
+              .replay(events)
+              .some(
+                (step) =>
+                  step.event.line &&
+                  step.changes.some(
+                    (change) =>
+                      change.kind === "mutate" || change.kind === "assign",
+                  ),
+              );
             return {
               result,
               changed,
               boot: sent - start,
               first: first - sent,
-              elapsed: performance.now() - sent,
+              elapsed: ended - sent,
             };
           }
           const baseline = await run(false);
@@ -217,6 +211,10 @@ try {
         matchingComplete: rows.filter((row) => row.complete && row.match)
           .length,
         changedBinding: rows.filter((row) => row.changed).length,
+        changedAndReturned: rows.filter((row) => row.ok && row.changed).length,
+        differentOutcomes: rows.filter(
+          (row) => row.ok !== row.baseline || (row.ok && !row.match),
+        ).length,
         limited: rows.filter((row) => row.limited).length,
         bootP95: p95("boot"),
         firstEventAfterSendP95: p95("first"),

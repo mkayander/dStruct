@@ -26,7 +26,7 @@ for (const name of ["JavaScript", "Python"]) {
         { timeout: 30000 },
       );
       await expect(page.locator("section canvas")).toBeVisible();
-      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(
         page.getByRole("region", { name: "Replay" }).locator("pre").first(),
       ).toContainText("Line");
@@ -293,3 +293,36 @@ test("the same keyboard seek updates the replay after rerunning unchanged code",
     ).toBeVisible();
   }
 });
+
+for (const language of ["JavaScript", "Python"]) {
+  test(
+    language + " prints from stdin without recording steps",
+    async ({ page }) => {
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await button(language).click();
+      await page.getByLabel("Entry point").fill("");
+      await page
+        .getByLabel("Source code")
+        .fill(
+          language === "Python" ? "print(input())" : "console.log(readLine())",
+        );
+      await page
+        .getByText("Inputs, limits and runtime", { exact: true })
+        .click();
+      await page.getByLabel("Standard input").fill("amber");
+      await button("Record steps").click();
+      await button("Run").click();
+      const consoleText = page
+        .getByRole("region", { name: "Replay" })
+        .locator("details pre");
+      await expect(consoleText).toHaveText("amber", { timeout: 30000 });
+      await expect(page.getByRole("slider", { name: "Step" })).toBeDisabled();
+      await expect(page.locator("iframe")).toHaveCount(0);
+      await page.getByLabel("Standard input").fill("violet");
+      await expect(consoleText).toHaveCount(0);
+      await button("Run").click();
+      await expect(consoleText).toHaveText("violet", { timeout: 30000 });
+    },
+  );
+}

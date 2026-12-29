@@ -28,7 +28,19 @@ async function request(path) {
     routes.includes(item.source),
   )) {
     for (const { key, value } of rule.headers) {
-      if (key === "Cache-Control") continue;
+      if (key === "Cache-Control") {
+        const directives = (str) =>
+          str
+            .split(",")
+            .map((token) => token.trim())
+            .sort();
+        assert.deepEqual(
+          directives(response.headers.get(key) ?? ""),
+          directives(value),
+          key + " on " + path,
+        );
+        continue;
+      }
       assert.equal(response.headers.get(key), value, key + " on " + path);
     }
   }

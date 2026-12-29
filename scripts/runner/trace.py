@@ -4,84 +4,214 @@ import io
 import json
 import math
 import sys
+import types
+from collections import defaultdict, deque
+from opcode import opname
+
 
 def execute(job, observe):
     args = json.loads(job["input"])
-    if not isinstance(args, list):
-        raise TypeError("Arguments must be a JSON array")
+    if type(args) is not list and not (
+        type(args) is dict and all(type(key) is str for key in args)
+    ):
+        raise TypeError("Arguments must be a JSON array or named arguments object")
     entry = job["entry"]
-    program = compile(job["code"], "<playground>", "exec")
+    program = compile(job["code"], "<playground>", "exec", dont_inherit=True)
     namespace = {"__name__": "__main__"}
     ids = {}
     keep = []
-    remaining = 257 if job.get("trace", True) else 0
+    tracing = job.get("trace", True)
+    remaining = 257 if tracing else 0
+    stdout = bytearray()
+    frames = {}
+    sequence = 0
 
-    def snapshot(root):
+    def snapshot(root, locals_only=False):
         seen = set()
-        budget = 64
+        budget = 80
+
         def encode(value, depth=0):
             nonlocal budget
             budget -= 1
             if depth > 5 or budget < 0:
                 return {"$cut": True}
-            if type(value) is str:
+            kind = type(value)
+            if kind is str:
                 return value if len(value) <= 180 else {"$cut": True}
-            if value is None or type(value) is bool:
+            if value is None or kind is bool:
                 return value
-            if type(value) is int:
-                return value if value.bit_length() < 54 else {"$type": "integer", "bits": value.bit_length()}
-            if type(value) is float:
+            if kind is int:
+                if value.bit_length() < 54:
+                    return value
+                if value.bit_length() < 320:
+                    return {"$type": "integer", "value": str(value)}
+                return {"$cut": True}
+            if kind is float:
                 return value if math.isfinite(value) else {"$type": str(value)}
+            if type(kind) is not type:
+                return {"$cut": True}
             identity = id(value)
-            if identity not in ids:
-                keep.append(value)
-                ids[identity] = len(ids) + 1
-            number = ids[identity]
-            if identity in seen:
-                return {"$ref": number}
-            seen.add(identity)
-            if type(value) in (tuple, set, list):
-                pairs = enumerate(value)
-            elif type(value) is dict:
-                pairs = value.items()
+            if locals_only and depth == 0:
+                number = 0
             else:
-                try:
-                    pairs = object.__getattribute__(value, "__dict__").items()
-                except (TypeError, AttributeError):
-                    pairs = ()
+                if identity not in ids:
+                    if len(ids) >= 1024:
+                        return {"$cut": True}
+                    # Keep only observed objects, never frame or locals dictionaries.
+                    keep.append(value)
+                    ids[identity] = len(ids) + 1
+                number = ids[identity]
+                if identity in seen:
+                    return {"$ref": number}
+                seen.add(identity)
+            limit = 16
+            label_kind = kind.__name__[:80]
+            if kind in (tuple, set, list, deque):
+                pairs = enumerate(value)
+                limit = 60
+                if kind is deque:
+                    label_kind = "list"
+            elif kind in (dict, defaultdict):
+                pairs = dict.items(value)
+                label_kind = "dict"
+            else:
+                # A user-defined __dict__ property is executable code. Accept
+                # only the built-in descriptor, without invoking __getattr__.
+                descriptor = next(
+                    (base.__dict__["__dict__"] for base in kind.__mro__
+                     if "__dict__" in base.__dict__), None
+                )
+                if type(descriptor) is not types.GetSetDescriptorType:
+                    return {"$type": label_kind, "$id": number}
+                data = descriptor.__get__(value, kind)
+                if type(data) is not dict:
+                    return {"$cut": True}
+                pairs = dict.items(data)
             fields = {}
             more = False
             for index, (key, child) in enumerate(pairs):
-                if index >= 16 or budget <= 0:
+                if index >= limit or budget <= 0:
                     more = True
                     break
-                label = str(key)[:80] if type(key) in (str,int) else "#"+str(index)
-                if label.startswith("__"):
+                if type(key) is str and len(key) <= 80:
+                    label = key
+                elif type(key) is int and key.bit_length() <= 64:
+                    label = str(key)
+                else:
+                    more = True
                     continue
-                fields[label] = encode(child,depth+1)
-            return {"$id":number,"kind":type(value).__name__,"fields":fields,"more":more}
-        text = json.dumps(encode(root), separators=(",",":"))
-        return text if len(text)<2000 else '{"$cut":true}'
+                if label in fields:
+                    more = True
+                    continue
+                fields[label] = encode(child, depth + 1)
+            return {"$id": number, "kind": label_kind, "fields": fields, "more": more}
 
-    def trace(frame,event,arg):
+        text = json.dumps(encode(root), separators=(",", ":"), ensure_ascii=False)
+        return text if len(text.encode("utf-16-le", "surrogatepass")) <= 4000 else '{"$cut":true}'
+
+    def emit(**event):
         nonlocal remaining
+        if remaining > 0:
+            remaining -= 1
+            if not observe(json.dumps(event, separators=(",", ":"))):
+                remaining = 0
+
+    def capture(frame, state, line, entering=False, failed=False):
+        values = {}
+        bindings = {}
+        local = frame.f_locals
+        for name, value in local.items():
+            if (type(name) is not str or len(name) > 80 or name.startswith("__")
+                    or type(value) is types.FunctionType or type(value) is types.ModuleType
+                    or type(value) is type):
+                continue
+            if len(values) >= 16:
+                break
+            values[name] = value
+            owner = state["frame"]
+            if name in frame.f_code.co_freevars:
+                outer = frame.f_back
+                while outer in frames:
+                    if name in outer.f_code.co_cellvars:
+                        owner = frames[outer]["frame"]
+                        break
+                    outer = outer.f_back
+            bindings[name] = str(owner) + ":" + name
+        removed = [name for name in state["names"] if name not in local]
+        state["names"] = list(values)
+        preview = snapshot(values, True)
+        if failed:
+            # Earlier expressions in a grouped line may have committed even
+            # though the last one raised. Observe that state at the throw.
+            emit(**state["header"], line=line, kind="exception", phase="throw",
+                 value=state["error"], locals=preview, bindings=bindings, removed=removed)
+        else:
+            emit(**state["header"], line=line, kind="call" if entering else "line",
+                 phase="enter" if entering else "after", value=preview,
+                 bindings=bindings, removed=removed)
+
+    # CPython reports a new line *before* execution. Commit the previous line
+    # only when this invocation resumes, grouping semicolon-separated writes.
+    def trace(frame, event, arg):
+        nonlocal sequence
         if remaining <= 0 or frame.f_code.co_filename != "<playground>":
             return None
-        if event in ("call","line","return","exception"):
-            remaining -= 1
-            value = arg if event == "return" else dict(frame.f_locals)
-            if not observe(json.dumps({"line":frame.f_lineno,"kind":event,"scope":frame.f_code.co_name[:100],"value":snapshot(value)})):
-                remaining = 0
+        line = max(1, frame.f_lineno or frame.f_code.co_firstlineno)
+        if event == "call":
+            # sys.settrace presents yields as returns and resumptions as new
+            # calls. Leave suspended generator/coroutine internals opaque.
+            if frame.f_code.co_flags & (0x20 | 0x80 | 0x200):
+                return None
+            sequence += 1
+            header = {"frame": sequence, "scope": frame.f_code.co_name[:100]}
+            caller = frame.f_back
+            while caller and caller not in frames:
+                caller = caller.f_back
+            if caller:
+                header.update(parent=frames[caller]["frame"], callLine=max(1, caller.f_lineno))
+            state = frames[frame] = dict(
+                header=header, frame=sequence, pending=None, names=[]
+            )
+            capture(frame, state, line, True)
+            return trace
+        state = frames.get(frame)
+        if not state:
+            return None
+        pending = state["pending"]
+        if event == "exception":
+            state["pending"] = None
+            kind = arg[0]
+            state["error"] = json.dumps(kind.__name__[:100] if type(kind) is type else "")
+            capture(frame, state, line, failed=True)
+        elif event == "line":
+            if pending:
+                capture(frame, state, pending)
+            state["pending"] = line
+        elif event == "return":
+            del frames[frame]
+            opcode = opname[frame.f_code.co_code[frame.f_lasti]]
+            if opcode.startswith("RETURN"):
+                if pending:
+                    capture(frame, state, pending)
+                emit(**state["header"], line=line, kind="return", phase="return",
+                     value=snapshot(arg))
+            else:
+                emit(**state["header"], line=line, kind="exception", phase="unwind",
+                     value=state.get("error", ""))
         return trace
 
     class Writer:
-        def write(self,text):
-            nonlocal remaining
-            if remaining>0 and text.strip():
-                remaining -= 1
-                if not observe(json.dumps({"kind":"output","line":0,"scope":"print","value":json.dumps(text[:300])})):
-                    remaining = 0
+        def write(self, text):
+            # Retain one overflow unit to distinguish exactly-full output.
+            # Slice the input before encoding, even for one very large write.
+            if not tracing and len(stdout) < 4002:
+                room = 4002 - len(stdout)
+                prefix = str.__getitem__(text, slice(room // 2))
+                stdout.extend(prefix.encode("utf-16-le", "surrogatepass")[:room])
+            elif remaining > 0 and text.strip():
+                emit(kind="output", line=0, scope="print", value=json.dumps(text[:300]))
             return len(text)
+
         def flush(self):
             pass
 
@@ -100,14 +230,26 @@ def execute(job, observe):
                 if owner not in namespace:
                     raise ValueError("Choose a defined function or leave the entry blank for a script")
                 function = getattr(namespace[owner](), method) if dot else namespace[entry]
-                result = function(*args)
+                target = function.__func__ if type(function) is types.MethodType else function
+                if type(target) is types.FunctionType and target.__code__.co_flags & (0x20 | 0x80 | 0x200):
+                    raise TypeError("Async and generator entries are unsupported. Choose a synchronous function.")
+                result = function(**args) if type(args) is dict else function(*args)
             # Final snapshots are standalone. IDs must not depend on tracing.
             ids.clear()
             value = snapshot(result)
             ids.clear()
-            return json.dumps({"value": value, "argumentsAfter": snapshot(args)})
+            response = {"value": value, "argumentsAfter": snapshot(args)}
+            if stdout:
+                response["stdout"] = (
+                    stdout[:3998].decode("utf-16-le", "ignore") + "…"
+                    if len(stdout) > 4000 else stdout.decode("utf-16-le", "replace")
+                )
+            return json.dumps(response)
     finally:
         sys.settrace(None)
+        frames.clear()
+        keep.clear()
         sys.stdin = previous
 
-execute(json.loads(_job),_observe)
+
+execute(json.loads(_job), _observe)

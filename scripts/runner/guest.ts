@@ -10,7 +10,7 @@ function encoder() {
   let nextId = 0;
   return function encode(value: unknown) {
     const seen = new Set<object>();
-    let budget = 64;
+    let budget = 80;
     function visit(item: unknown, depth: number): unknown {
       if (--budget < 0 || depth > 5) return { $cut: true };
       if (typeof item === "string")
@@ -18,9 +18,13 @@ function encoder() {
       if (
         item === null ||
         typeof item === "boolean" ||
-        (typeof item === "number" && Number.isFinite(item))
+        (typeof item === "number" &&
+          Number.isFinite(item) &&
+          !Object.is(item, -0))
       )
         return item;
+      if (typeof item === "number" && Object.is(item, -0))
+        return { $type: "number", value: "-0" };
       if (typeof item !== "object")
         return {
           $type: typeof item,
@@ -29,8 +33,8 @@ function encoder() {
               ? "function"
               : String(item).slice(0, 100),
         };
-      if (!ids.has(item)) ids.set(item, ++nextId);
-      const id = ids.get(item);
+      const id = ids.get(item) ?? ++nextId;
+      ids.set(item, id);
       if (seen.has(item)) return { $ref: id };
       seen.add(item);
       const fields: Record<string, unknown> = Object.create(null);
@@ -39,21 +43,48 @@ function encoder() {
         Object.getPrototypeOf(item) === Set.prototype
       ) {
         let index = 0;
-        for (const entry of item as Map<unknown, unknown> | Set<unknown>) {
+        const map = Object.getPrototypeOf(item) === Map.prototype;
+        const entries = map
+          ? Map.prototype.entries.call(item)
+          : Set.prototype.values.call(item);
+        for (const entry of entries) {
           if (index >= 16 || budget < 1) break;
-          fields[index++] = visit(entry, depth + 1);
+          // Map iteration creates temporary pairs. Give those rows stable
+          // synthetic keys so an unchanged map is not reported as mutated.
+          if (map) {
+            const pair = entry as [unknown, unknown];
+            fields[index] = {
+              $id: -(id * 16 + index),
+              kind: "array",
+              more: false,
+              fields: {
+                0: visit(pair[0], depth + 1),
+                1: visit(pair[1], depth + 1),
+              },
+            };
+          } else fields[index] = visit(entry, depth + 1);
+          index++;
         }
         return {
           $id: id,
-          kind: item instanceof Map ? "map" : "set",
+          kind: map ? "map" : "set",
           fields,
-          more: (item as Map<unknown, unknown> | Set<unknown>).size > index,
+          more:
+            Object.getOwnPropertyDescriptor(
+              map ? Map.prototype : Set.prototype,
+              "size",
+            )?.get?.call(item) > index,
         };
       }
+      const limit = Array.isArray(item) || ArrayBuffer.isView(item) ? 60 : 16;
       let count = 0;
       for (const key in item) {
         if (!Object.hasOwn(item, key)) continue;
-        if (++count > 16 || budget < 1) break;
+        if (key.length > 80) {
+          count = limit + 1;
+          break;
+        }
+        if (++count > limit || budget < 1) break;
         const desc = Object.getOwnPropertyDescriptor(item, key);
         fields[key.slice(0, 80)] =
           desc && "value" in desc
@@ -62,17 +93,39 @@ function encoder() {
       }
       return {
         $id: id,
-        kind: Array.isArray(item) ? "array" : "object",
+        kind:
+          Array.isArray(item) || ArrayBuffer.isView(item) ? "array" : "object",
         fields,
         more:
-          count > 16 ||
+          count > limit ||
           budget < 1 ||
           (Array.isArray(item) && item.length !== count),
       };
     }
-    const text = JSON.stringify(visit(value, 0));
-    return text.length > 1999 ? '{"$cut":true}' : text;
+    try {
+      const text = JSON.stringify(visit(value, 0));
+      return text.length > 1999 ? '{"$cut":true}' : text;
+    } catch {
+      return '{"$cut":true}';
+    }
   };
+}
+
+// Only format the encoder's bounded data, never the guest's object. In
+// particular, logging a record must not call its getters or toString.
+function preview(value: unknown): string {
+  if (value === null || typeof value !== "object") return String(value);
+  if ("$type" in value && "value" in value) return String(value.value);
+  if ("$accessor" in value) return "[Getter]";
+  if ("$ref" in value) return "↩ #" + value.$ref;
+  if (!("fields" in value) || !value.fields || typeof value.fields !== "object")
+    return "…";
+  const list = "kind" in value && value.kind === "array";
+  const parts = Object.entries(value.fields).map(
+    ([key, item]) => (list ? "" : key + " = ") + preview(item),
+  );
+  if ("more" in value && value.more) parts.push("…");
+  return (list ? "[" : "{") + parts.join(", ") + (list ? "]" : "}");
 }
 
 type Plan = {
@@ -95,26 +148,142 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     function record(event: Observation) {
       if (recording) recording = emit(stringify(event));
     }
-    function observe(
-      line: number,
-      scope: string,
-      bindings: Record<string, () => unknown>,
-    ) {
-      if (!recording) return;
-      const values: Record<string, unknown> = Object.create(null);
-      for (const [name, get] of Object.entries(bindings)) {
-        try {
-          values[name] = get();
-        } catch {
-          continue;
-        }
+    type Span = [number, number, number, number];
+    type Readers = [string, string, () => unknown][];
+    type Activation = { id: number; span: Span };
+    const stack: Activation[] = [];
+    let sequence = 0;
+    function observe(title: string, initial: Span) {
+      const parent = stack.at(-1);
+      const frame = { id: ++sequence, span: initial };
+      stack.push(frame);
+      const header = {
+        scope: title.slice(0, 100),
+        frame: frame.id,
+        parent: parent?.id,
+        callLine: parent?.span[0],
+      };
+      function location([line, column, endLine, endColumn]: Span) {
+        return { ...header, line, column, endLine, endColumn };
       }
-      record({
-        kind: "line",
-        line,
-        scope: scope.slice(0, 100),
-        value: encode(values),
-      });
+      let failure: string | undefined;
+      function describe(error: unknown) {
+        try {
+          if (typeof error === "object" && error !== null) {
+            const message = Object.getOwnPropertyDescriptor(error, "message");
+            if (
+              message &&
+              "value" in message &&
+              typeof message.value === "string"
+            )
+              return encode(message.value.slice(0, 180));
+          }
+          if (error !== undefined) return encode(error);
+        } catch {
+          // A revoked proxy is opaque.
+        }
+        return stringify({ $cut: true });
+      }
+      let result: unknown;
+      let returned: Span | undefined;
+      let last = "";
+      let pending: Readers = [];
+      let iteration = 0;
+      function capture(
+        readers: Readers,
+        phase: "enter" | "after" | "throw" | "unwind",
+        onlyChanges = false,
+        error?: string,
+      ) {
+        if (!recording) return;
+        const values: Record<string, unknown> = Object.create(null);
+        const bindings: Record<string, string> = Object.create(null);
+        for (const [name, id, read] of readers) {
+          try {
+            values[name] = read();
+            bindings[name] = id;
+          } catch {
+            // Lexical binding still uninitialized, e.g. this before super().
+          }
+        }
+        const value = encode(values);
+        if (phase === "throw" || phase === "unwind") {
+          record({
+            ...location(frame.span),
+            kind: "exception",
+            phase,
+            value: error ?? "",
+            locals: value,
+            bindings,
+          });
+          return;
+        }
+        // Ignore the ephemeral ID of the outer locals dictionary only.
+        const fingerprint =
+          value.slice(value.indexOf(",")) + stringify(bindings);
+        if (!onlyChanges || fingerprint !== last)
+          record({
+            ...location(frame.span),
+            kind: phase === "enter" ? "call" : "line",
+            phase,
+            value,
+            bindings,
+          });
+        last = fingerprint;
+      }
+      return {
+        id: frame.id,
+        iteration() {
+          return ++iteration;
+        },
+        cleanup() {
+          const saved = frame.span;
+          const readers = pending;
+          return () => {
+            frame.span = saved;
+            pending = readers;
+          };
+        },
+        call(readers: Readers) {
+          capture(readers, "enter");
+        },
+        at(span: Span, readers: Readers) {
+          frame.span = span;
+          pending = readers;
+        },
+        after() {
+          capture(pending, "after");
+        },
+        test(value: unknown) {
+          capture(pending, "after", true);
+          return value;
+        },
+        returned(value: unknown) {
+          capture(pending, "after", true);
+          result = value;
+          returned = frame.span;
+          return value;
+        },
+        caught(error?: unknown) {
+          if (recording) capture(pending, "throw", false, describe(error));
+        },
+        failed(error: unknown) {
+          if (recording) failure = describe(error);
+        },
+        leave() {
+          stack.pop();
+          if (!recording) return;
+          // Finish after finally, which can replace either a return or throw.
+          if (failure !== undefined) capture(pending, "unwind", false, failure);
+          else
+            record({
+              ...location(returned ?? frame.span),
+              kind: "return",
+              phase: "return",
+              value: encode(result),
+            });
+        },
+      };
     }
     if (plan.helpers) {
       // These prototypes and globals belong only to this disposable QuickJS
@@ -157,7 +326,29 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
       Object.assign(globalThis, { PriorityQueue, Queue, ArrayProxy: Array });
     }
     const lines = plan.stdin.split("\n");
+    let stdout = "";
+    let truncated = false;
+    const parse = JSON.parse;
+    function write(text: string) {
+      if (truncated) return;
+      const available = 2000 - stdout.length;
+      stdout += text.slice(0, available);
+      if (text.length > available) {
+        stdout = stdout.slice(0, 1999).replace(/[\uD800-\uDBFF]$/, "") + "…";
+        truncated = true;
+      }
+    }
     const log = (...values: unknown[]) => {
+      if (!plan.trace) {
+        for (let i = 0; i < values.length && !truncated; i++) {
+          if (i) write(" ");
+          if (truncated) break;
+          const item = values[i];
+          write(typeof item === "string" ? item : preview(parse(encode(item))));
+        }
+        write("\n");
+        return;
+      }
       if (recording)
         record({
           kind: "output",
@@ -178,8 +369,12 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     const result =
       plan.invoke && typeof fn === "function" ? await fn(...args) : await fn;
     const value = encoder()(result);
-    record({ kind: "return", line: 0, scope: plan.entry || "script", value });
-    return stringify({ value, argumentsAfter: encoder()(args) });
+
+    return stringify({
+      value,
+      argumentsAfter: encoder()(args),
+      stdout: stdout || undefined,
+    });
   } catch (error) {
     return stringify({ error: String(error).slice(0, 900) });
   }

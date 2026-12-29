@@ -20,6 +20,7 @@ const eslintConfig = [
       "**/*.worker.js",
       "**/dist/**",
       "**/coverage/**",
+      "public/generated/monaco/**",
       "src/graphql/generated/**",
       "src/server/db/generated/**",
       ".next/**",
