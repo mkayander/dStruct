@@ -14,7 +14,7 @@ export function Surface({
   fail,
   interactive = false,
 }: {
-  interactive?: boolean;
+  interactive?: boolean | "inline";
   snapshot: Snapshot;
   nodeId?: string;
   fail: () => void;
@@ -41,6 +41,7 @@ export function Surface({
           element,
           fail,
           interactive ? setAdjusted : undefined,
+          interactive !== "inline",
         );
         runtime.current = stage;
         stage.update(latest.current.snapshot, latest.current.nodeId);

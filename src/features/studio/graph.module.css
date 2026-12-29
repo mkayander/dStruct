@@ -20,16 +20,14 @@
   margin: 0 auto 0 0;
   font: 600 1.65rem var(--display);
 }
-.dialog .body p,
-.dialog .body output {
+.dialog .body p {
   font: 500 0.9rem/1.5 var(--mono);
   overflow-wrap: anywhere;
   margin: 10px 0;
   padding: 0;
   text-align: start;
 }
-.dialog .body strong,
-.dialog .body output {
+.dialog .body strong {
   color: var(--active);
 }
 .dialog .body [role="alert"] {
@@ -47,16 +45,46 @@
   grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr);
   gap: 20px;
 }
-.stage {
-  position: relative;
-  min-height: clamp(230px, 36vh, 340px);
-  background: radial-gradient(ellipse, #192843, #080f20);
-  border-radius: 16px;
+.methods {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+.methods button:last-child[aria-haspopup] {
+  margin-inline-start: auto;
+  color: var(--active);
+}
+.dialog .stage {
+  aspect-ratio: 1.67;
   overflow: hidden;
-  margin-bottom: 14px;
+  background: radial-gradient(ellipse, #192843, #080f20);
 }
 .stage > div {
   inset: 0;
+}
+.stage > ul {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(124px, 1fr));
+  align-content: start;
+  list-style: none;
+  padding: 12px 18px;
+  margin: 0;
+  font: 500 0.92rem/1.8 var(--mono);
+}
+.route {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: 600 0.96rem/1.3 var(--display);
+  color: var(--active);
+  overflow-wrap: anywhere;
+}
+.toll {
+  margin-top: 10px;
 }
 .dialog form {
   border: 1px solid var(--border);
@@ -65,7 +93,7 @@
   border-radius: 16px;
   align-self: start;
 }
-.dialog input,
+.dialog form input,
 .dialog textarea {
   font: 1rem/1.4 var(--mono);
   color: var(--ink);
@@ -88,10 +116,6 @@
 .dialog input:not([type]) {
   max-width: 90px;
 }
-.dialog input[type="range"] {
-  width: 100%;
-  min-height: 44px;
-}
 @media (max-width: 750px) {
   .grid {
     grid-template-columns: 1fr;
@@ -99,9 +123,6 @@
 }
 
 @media (max-width: 500px) {
-  .stage {
-    min-height: 210px;
-  }
   .body > .row:first-child {
     position: sticky;
     top: 0;
@@ -113,7 +134,9 @@
 .inline {
   width: auto;
   max-height: none;
-  padding: 12px;
+  background: transparent;
+  border: none;
+  border-radius: 0;
 }
 .inline .grid {
   display: block;
@@ -121,30 +144,32 @@
 .inline .body {
   padding: 0;
 }
-.inline .body > .row:first-child {
-  position: static;
+.inline .stage > div {
+  touch-action: pan-y;
 }
-.inline .body output {
-  display: block;
+@container (max-width: 700px) {
+  .dialog .stage {
+    aspect-ratio: 1.4;
+  }
+  .methods button {
+    padding: 0 9px;
+  }
+  .route {
+    font-size: 0.84rem;
+  }
 }
-.inline .stage {
-  min-height: clamp(240px, 45vh, 420px);
-}
-.inline .row {
-  gap: 5px;
-  justify-content: center;
-}
-.inline .row button {
-  padding: 6px 10px;
-}
-.edit {
-  background: var(--active);
-  border: 0;
-  color: var(--night);
-  font: 600 0.9rem var(--mono);
-  border-radius: 12px;
-  cursor: pointer;
-  min-height: 44px;
+@container (max-width: 345px) {
+  .dialog .status,
+  .dialog .status span {
+    font-size: 0.76rem;
+  }
+  .methods {
+    gap: 4px;
+  }
+  .methods button {
+    font-size: 0.78rem;
+    padding: 0 6px;
+  }
 }
 .stage > button {
   position: absolute;

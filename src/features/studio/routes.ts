@@ -9,6 +9,12 @@ export function exampleRoads(method: Search, toll = 9) {
         ["S", "B", 2],
         ["B", "C", 2],
         ["C", "T", 2],
+        ["B", "E", 5],
+        ["E", "F", 5],
+        ["F", "T", 2],
+        ["C", "F", 3],
+        ["B", "G", 5],
+        ["G", "C", 1],
       ]
     : [
         ["S", "A", 1],
@@ -17,6 +23,20 @@ export function exampleRoads(method: Search, toll = 9) {
         ["C", "D", 1],
         ["D", "T", 1],
         ["B", "T", 1],
+        ["A", "E", 1],
+        ["C", "E", 1],
+        ["C", "V", 1],
+        ["D", "V", 1],
+        ["E", "V", 1],
+        ["E", "B", 1],
+        ["V", "B", 1],
+        ["S", "G", 1],
+        ["G", "B", 1],
+        ["G", "I", 1],
+        ["B", "I", 1],
+        ["I", "H", 1],
+        ["H", "B", 1],
+        ["H", "T", 1],
       ];
   return roads;
 }

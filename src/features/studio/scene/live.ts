@@ -1,17 +1,21 @@
 import type { Snapshot } from "../liveSnapshot";
+import { networkElevation } from "../networkSnapshot";
 import { ambientClock } from "./ambient";
 import { aqua, createArt, hot, pearl, spectrum, V as vector } from "./art";
 import { bindCamera } from "./camera";
 import { createCanvasArt } from "./canvas";
 import { liveBars } from "./draw";
+import { drawNetwork } from "./network";
 
 export function liveStage(
   host: HTMLElement,
   fail: () => void,
   onCamera?: (adjusted: boolean) => void,
+  dedicated = true,
 ) {
   let art = createArt(host);
   let current: Snapshot | undefined, focus: string | undefined;
+  let priorNetwork: Snapshot | undefined;
   let priorFocus: string | undefined;
   let previous = new Map<string, Snapshot["marks"][number]>();
   let frame = 0;
@@ -23,12 +27,12 @@ export function liveStage(
     if (progress === 1) draw();
   });
   const camera = onCamera
-    ? bindCamera(host, motion, () => draw(progress), onCamera, true)
+    ? bindCamera(host, motion, () => draw(progress), onCamera, dedicated)
     : undefined;
   function draw(fraction = 1) {
     progress = fraction;
     if (released || !current || !host.clientWidth || !host.clientHeight) return;
-    const { kind, marks, edges, width, height } = current;
+    const { kind, marks, edges, width, height, network } = current;
     const matrix = kind === "matrix",
       array = kind === "array";
     const aspect = host.clientWidth / host.clientHeight;
@@ -41,14 +45,22 @@ export function liveStage(
     art.begin(
       matrix ? 2 : array ? 0 : 1,
       0,
-      matrix ? 0.48 : array ? 1.99 + (stretch - 1) * 2.1 : (height - 1) / 2,
+      matrix
+        ? 0.48
+        : array
+          ? 1.99 + (stretch - 1) * 2.1
+          : network
+            ? 4
+            : (height - 1) / 2,
       array ? -0.53 : 0,
-      (matrix ? -0.69 : array ? -0.13 : 0.035) + (camera?.pose.turn ?? 0),
+      (matrix ? -0.69 : array ? -0.13 : network ? 0 : 0.035) +
+        (camera?.pose.turn ?? 0),
       Math.max(
         0.04,
         Math.min(
           1.43,
-          (matrix ? 0.82 : array ? 0.43 : 0.15) + (camera?.pose.lift ?? 0),
+          (matrix ? 0.82 : array ? 0.43 : network ? networkElevation : 0.15) +
+            (camera?.pose.lift ?? 0),
         ),
       ),
       span / (camera?.pose.zoom ?? 1),
@@ -77,6 +89,20 @@ export function liveStage(
       kind === "graph"
         ? Math.min(2.4, Math.max(1.38, (span * 44) / host.clientWidth))
         : 0;
+    if (network) {
+      drawNetwork(
+        art,
+        current,
+        priorNetwork,
+        focus,
+        priorFocus,
+        fraction,
+        ambient.seconds,
+        graphLabel,
+      );
+      art.render();
+      return;
+    }
     const positions = new Map<string, ReturnType<typeof vector>>();
     for (const mark of marks) {
       const from = previous.get(mark.id) ?? mark;
@@ -140,36 +166,17 @@ export function liveStage(
         );
       }
     }
-    for (const { from, to, label, highlighted, directed } of edges) {
+    for (const { from, to, label } of edges) {
       const start = positions.get(from),
         end = positions.get(to);
       if (!start || !end) continue;
-      const color =
-        highlighted === true
-          ? pearl
-          : highlighted === false
-            ? [0.26, 0.42, 0.64]
-            : focus === from || focus === to
-              ? pearl
-              : aqua;
-      art.line(start, end, color, highlighted === false ? 0.46 : 0.85);
-      if (directed) {
-        const direction = end.clone().sub(start).normalize();
-        const tip = end.clone().addScaledVector(direction, -0.72);
-        const normal = vector(-direction.y, direction.x, 0).normalize();
-        for (const side of [-1, 1]) {
-          const wing = tip
-            .clone()
-            .addScaledVector(direction, -0.35)
-            .addScaledVector(normal, 0.19 * side);
-          art.line(wing, tip, color, 1);
-        }
-      }
-      for (let i = 1; highlighted !== false && i < 20; i++) {
+      const color = focus === from || focus === to ? pearl : aqua;
+      art.line(start, end, color, 0.85);
+      for (let i = 1; i < 20; i++) {
         const point = start.clone().lerp(end, i / 20);
         art.light(point.x, point.y, point.z, 0.22, color, 0.2);
       }
-      if (!motion.matches && highlighted !== false) {
+      if (!motion.matches) {
         const spark = start
           .clone()
           .lerp(end, (ambient.seconds * 0.54 + start.x * 0.1 + 10) % 1);
@@ -227,7 +234,8 @@ export function liveStage(
           ? current.marks.map((mark) => [mark.id, mark])
           : [],
       );
-      if (focus !== nodeId) priorFocus = focus;
+      priorNetwork = current?.network ? current : undefined;
+      if (snapshot.network || focus !== nodeId) priorFocus = focus;
       current = snapshot;
       focus = nodeId;
       if (!animate) {
@@ -236,8 +244,9 @@ export function liveStage(
       }
       progress = 0;
       const start = performance.now();
+      const duration = snapshot.network ? 340 : 85;
       const tick = (stamp: number) => {
-        const fraction = Math.min(1, Math.max(0, (stamp - start) / 85));
+        const fraction = Math.min(1, Math.max(0, (stamp - start) / duration));
         draw(fraction * fraction * (3 - 2 * fraction));
         if (fraction < 1) frame = requestAnimationFrame(tick);
       };
