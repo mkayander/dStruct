@@ -1,9 +1,43 @@
+import { z } from "zod";
+
 import type { Job } from "./protocol";
 
 export type Language = Job["language"];
-export type Draft = Pick<Job, "code" | "entry" | "input" | "stdin"> & {
-  manual?: boolean;
-};
+export const caseLimit = 6;
+const caseSchema = z.object({
+  input: z.string().max(8192),
+  stdin: z.string().max(4096),
+  expected: z.string().max(4096).default(""),
+});
+const source = z.object({
+  code: z.string().max(32768),
+  entry: z.string().max(80),
+  manual: z.boolean().optional(),
+});
+const draftSchema = source
+  .extend({
+    cases: z.array(caseSchema).min(1).max(caseLimit),
+    selected: z.number().int().min(0),
+  })
+  .refine((value) => value.selected < value.cases.length);
+const single = source
+  .extend(caseSchema.shape)
+  .transform(({ code, entry, manual, input, stdin, expected }) => ({
+    code,
+    entry,
+    manual,
+    cases: [{ input, stdin, expected }],
+    selected: 0,
+  }));
+export type Draft = z.infer<typeof draftSchema>;
+export type InputCase = z.infer<typeof caseSchema>;
+export function changeCase(draft: Draft, patch: Partial<InputCase>) {
+  return {
+    cases: draft.cases.map((item, index) =>
+      index === draft.selected ? { ...item, ...patch } : item,
+    ),
+  };
+}
 export type Drafts = Record<Language, Draft>;
 
 export const initial: Drafts = {
@@ -21,8 +55,8 @@ export const initial: Drafts = {
   return values;
 }`,
     entry: "sort",
-    input: "[[5, 2, 8, 1, 4]]",
-    stdin: "",
+    cases: [{ input: "[[5, 2, 8, 1, 4]]", stdin: "", expected: "" }],
+    selected: 0,
   },
   python: {
     code: `def sort(values):
@@ -34,12 +68,17 @@ export const initial: Drafts = {
                 values[i] = left
     return values`,
     entry: "sort",
-    input: "[[5, 2, 8, 1, 4]]",
-    stdin: "",
+    cases: [{ input: "[[5, 2, 8, 1, 4]]", stdin: "", expected: "" }],
+    selected: 0,
   },
 };
 
-export const blank: Draft = { entry: "", code: "", input: "[]", stdin: "" };
+export const blank: Draft = {
+  entry: "",
+  code: "",
+  cases: [{ input: "[]", stdin: "", expected: "" }],
+  selected: 0,
+};
 const buffers = new Map<string, Draft>();
 function key(viewer: string | null, language: Language) {
   return "dstruct:draft:v1:" + JSON.stringify([viewer, "sandbox", language]);
@@ -77,31 +116,10 @@ export function restore(viewer: string | null, language: Language): Draft {
   if (buffer) return buffer;
   try {
     const raw = localStorage.getItem(id);
-    if (raw && raw.length <= 300000) {
-      const saved: unknown = JSON.parse(raw);
-      if (
-        saved &&
-        typeof saved === "object" &&
-        "code" in saved &&
-        typeof saved.code === "string" &&
-        saved.code.length <= 32768 &&
-        "input" in saved &&
-        typeof saved.input === "string" &&
-        saved.input.length <= 8192 &&
-        "entry" in saved &&
-        typeof saved.entry === "string" &&
-        saved.entry.length <= 80 &&
-        "stdin" in saved &&
-        typeof saved.stdin === "string" &&
-        saved.stdin.length <= 4096
-      )
-        return {
-          code: saved.code,
-          input: saved.input,
-          entry: saved.entry,
-          stdin: saved.stdin,
-          manual: "manual" in saved && saved.manual === true,
-        };
+    if (raw && raw.length <= 800000) {
+      // Older saved drafts have one inline case and no selection.
+      const parsed = draftSchema.or(single).safeParse(JSON.parse(raw));
+      if (parsed.success) return parsed.data;
     }
   } catch {
     /* Blocked storage and malformed records do not prevent editing. */

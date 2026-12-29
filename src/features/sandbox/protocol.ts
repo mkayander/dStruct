@@ -61,6 +61,7 @@ export const responseSchema = z.discriminatedUnion("type", [
     value: z.string().max(4096),
     limited: z.boolean(),
     argumentsAfter: z.string().max(4096),
+    stdout: z.string().max(2000).optional(),
   }),
   z.strictObject({
     ...common,

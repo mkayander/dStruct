@@ -382,7 +382,7 @@ type RootTranslation = {
 	 */
 	SANDBOX_NO_TRACE: string
 	/**
-	 * S​a​v​i​n​g​ ​i​n​c​l​u​d​e​s​ ​i​n​p​u​t​s​ ​a​n​d​ ​c​o​d​e​.​ ​A​n​y​o​n​e​ ​u​s​i​n​g​ ​t​h​i​s​ ​b​r​o​w​s​e​r​ ​p​r​o​f​i​l​e​ ​c​a​n​ ​s​e​e​ ​t​h​e​m​.
+	 * S​a​v​i​n​g​ ​i​n​c​l​u​d​e​s​ ​c​o​d​e​,​ ​i​n​p​u​t​s​ ​a​n​d​ ​e​x​p​e​c​t​a​t​i​o​n​s​.​ ​A​n​y​o​n​e​ ​u​s​i​n​g​ ​t​h​i​s​ ​b​r​o​w​s​e​r​ ​p​r​o​f​i​l​e​ ​c​a​n​ ​s​e​e​ ​t​h​e​m​.
 	 */
 	SANDBOX_LOCAL_SAVE: string
 	/**
@@ -457,6 +457,54 @@ type RootTranslation = {
 	 * F​u​l​l​ ​v​a​l​u​e
 	 */
 	SANDBOX_SHOW_VALUE: string
+	/**
+	 * I​n​p​u​t​ ​c​a​s​e
+	 */
+	SANDBOX_CASE: string
+	/**
+	 * D​u​p​l​i​c​a​t​e​ ​c​a​s​e
+	 */
+	SANDBOX_DUPLICATE: string
+	/**
+	 * R​e​m​o​v​e​ ​c​a​s​e
+	 */
+	SANDBOX_REMOVE_CASE: string
+	/**
+	 * R​e​m​o​v​e​ ​t​h​i​s​ ​c​a​s​e​ ​a​n​d​ ​i​t​s​ ​e​x​p​e​c​t​a​t​i​o​n​?
+	 */
+	SANDBOX_REMOVE_CONFIRM: string
+	/**
+	 * Y​o​u​r​ ​e​x​p​e​c​t​a​t​i​o​n
+	 */
+	SANDBOX_EXPECTED: string
+	/**
+	 * O​p​t​i​o​n​a​l​ ​J​S​O​N​ ​r​e​t​u​r​n​ ​v​a​l​u​e​.​ ​C​o​m​p​a​r​e​ ​a​ ​s​t​r​i​n​g​,​ ​t​r​u​e​,​ ​f​a​l​s​e​,​ ​n​u​l​l​ ​o​r​ ​a​ ​s​a​f​e​ ​i​n​t​e​g​e​r​.​ ​L​e​a​v​e​ ​b​l​a​n​k​ ​f​o​r​ ​a​n​ ​u​n​c​h​e​c​k​e​d​ ​r​u​n​.
+	 */
+	SANDBOX_EXPECTED_HINT: string
+	/**
+	 * E​n​t​e​r​ ​a​ ​J​S​O​N​ ​v​a​l​u​e​,​ ​s​u​c​h​ ​a​s​ ​0​,​ ​f​a​l​s​e​ ​o​r​ ​a​ ​q​u​o​t​e​d​ ​s​t​r​i​n​g​.
+	 */
+	SANDBOX_BAD_EXPECTATION: string
+	/**
+	 * U​n​c​h​e​c​k​e​d
+	 */
+	SANDBOX_UNCHECKED: string
+	/**
+	 * S​c​r​i​p​t​ ​f​i​n​i​s​h​e​d​ ​w​i​t​h​o​u​t​ ​a​ ​r​e​t​u​r​n​ ​v​a​l​u​e
+	 */
+	SANDBOX_SCRIPT_DONE: string
+	/**
+	 * M​a​t​c​h​e​s​ ​y​o​u​r​ ​e​x​p​e​c​t​a​t​i​o​n
+	 */
+	SANDBOX_MATCH: string
+	/**
+	 * D​i​f​f​e​r​s​ ​f​r​o​m​ ​y​o​u​r​ ​e​x​p​e​c​t​a​t​i​o​n
+	 */
+	SANDBOX_DIFFER: string
+	/**
+	 * U​n​c​h​e​c​k​e​d​.​ ​O​n​l​y​ ​c​o​m​p​l​e​t​e​ ​J​S​O​N​ ​s​c​a​l​a​r​ ​v​a​l​u​e​s​ ​c​a​n​ ​b​e​ ​c​o​m​p​a​r​e​d​.
+	 */
+	SANDBOX_UNVERIFIED: string
 	/**
 	 * A​c​t​i​o​n
 	 */
@@ -2385,7 +2433,7 @@ export type TranslationFunctions = {
 	 */
 	SANDBOX_NO_TRACE: () => LocalizedString
 	/**
-	 * Saving includes inputs and code. Anyone using this browser profile can see them.
+	 * Saving includes code, inputs and expectations. Anyone using this browser profile can see them.
 	 */
 	SANDBOX_LOCAL_SAVE: () => LocalizedString
 	/**
@@ -2460,6 +2508,54 @@ export type TranslationFunctions = {
 	 * Full value
 	 */
 	SANDBOX_SHOW_VALUE: () => LocalizedString
+	/**
+	 * Input case
+	 */
+	SANDBOX_CASE: () => LocalizedString
+	/**
+	 * Duplicate case
+	 */
+	SANDBOX_DUPLICATE: () => LocalizedString
+	/**
+	 * Remove case
+	 */
+	SANDBOX_REMOVE_CASE: () => LocalizedString
+	/**
+	 * Remove this case and its expectation?
+	 */
+	SANDBOX_REMOVE_CONFIRM: () => LocalizedString
+	/**
+	 * Your expectation
+	 */
+	SANDBOX_EXPECTED: () => LocalizedString
+	/**
+	 * Optional JSON return value. Compare a string, true, false, null or a safe integer. Leave blank for an unchecked run.
+	 */
+	SANDBOX_EXPECTED_HINT: () => LocalizedString
+	/**
+	 * Enter a JSON value, such as 0, false or a quoted string.
+	 */
+	SANDBOX_BAD_EXPECTATION: () => LocalizedString
+	/**
+	 * Unchecked
+	 */
+	SANDBOX_UNCHECKED: () => LocalizedString
+	/**
+	 * Script finished without a return value
+	 */
+	SANDBOX_SCRIPT_DONE: () => LocalizedString
+	/**
+	 * Matches your expectation
+	 */
+	SANDBOX_MATCH: () => LocalizedString
+	/**
+	 * Differs from your expectation
+	 */
+	SANDBOX_DIFFER: () => LocalizedString
+	/**
+	 * Unchecked. Only complete JSON scalar values can be compared.
+	 */
+	SANDBOX_UNVERIFIED: () => LocalizedString
 	/**
 	 * Action
 	 */

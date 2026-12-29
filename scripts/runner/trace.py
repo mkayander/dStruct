@@ -20,7 +20,9 @@ def execute(job, observe):
     namespace = {"__name__": "__main__"}
     ids = {}
     keep = []
-    remaining = 257 if job.get("trace", True) else 0
+    tracing = job.get("trace", True)
+    remaining = 257 if tracing else 0
+    stdout = bytearray()
     frames = {}
     sequence = 0
 
@@ -200,7 +202,13 @@ def execute(job, observe):
 
     class Writer:
         def write(self, text):
-            if remaining > 0 and text.strip():
+            # Retain one overflow unit to distinguish exactly-full output.
+            # Slice the input before encoding, even for one very large write.
+            if not tracing and len(stdout) < 4002:
+                room = 4002 - len(stdout)
+                prefix = str.__getitem__(text, slice(room // 2))
+                stdout.extend(prefix.encode("utf-16-le", "surrogatepass")[:room])
+            elif remaining > 0 and text.strip():
                 emit(kind="output", line=0, scope="print", value=json.dumps(text[:300]))
             return len(text)
 
@@ -230,7 +238,13 @@ def execute(job, observe):
             ids.clear()
             value = snapshot(result)
             ids.clear()
-            return json.dumps({"value": value, "argumentsAfter": snapshot(args)})
+            response = {"value": value, "argumentsAfter": snapshot(args)}
+            if stdout:
+                response["stdout"] = (
+                    stdout[:3998].decode("utf-16-le", "ignore") + "…"
+                    if len(stdout) > 4000 else stdout.decode("utf-16-le", "replace")
+                )
+            return json.dumps(response)
     finally:
         sys.settrace(None)
         frames.clear()

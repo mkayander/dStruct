@@ -212,10 +212,10 @@ export const ReplayPanel: React.FC<Props> = ({
             )}
           </details>
         )}
-        {!!output.length && (
+        {(!!output.length || !!state.stdout) && (
           <details open>
             <summary>{LL.SANDBOX_CONSOLE()}</summary>
-            <pre>{output.join("\n")}</pre>
+            <pre>{state.stdout || output.join("\n")}</pre>
           </details>
         )}
       </div>

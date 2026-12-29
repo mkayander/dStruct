@@ -95,7 +95,7 @@ export function channel(job: Job) {
       if (count >= 256) limited = true;
       return limited;
     },
-    done(value: string, argumentsAfter: string) {
+    done(value: string, argumentsAfter: string, stdout?: string) {
       flush();
       send({
         ...common,
@@ -103,6 +103,12 @@ export function channel(job: Job) {
         value,
         argumentsAfter,
         limited,
+        ...(job.trace === false &&
+        typeof stdout === "string" &&
+        stdout.length > 0 &&
+        stdout.length <= 2000
+          ? { stdout }
+          : {}),
       } satisfies Reply);
     },
     fail(error: unknown) {

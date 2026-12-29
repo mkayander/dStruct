@@ -14,6 +14,7 @@ const outcome = z.union([
   z.strictObject({
     value: z.string().max(4096),
     argumentsAfter: z.string().max(4096),
+    stdout: z.string().max(2000).optional(),
   }),
   z.strictObject({ error: z.string().max(1000) }),
 ]);
@@ -89,7 +90,7 @@ function execute(engine: QuickJSWASMModule, job: Job) {
         if (vm.typeof(state.value) !== "string") throw Error("Missing result");
         const parsed = outcome.parse(JSON.parse(vm.getString(state.value)));
         if ("error" in parsed) output.fail(parsed.error);
-        else output.done(parsed.value, parsed.argumentsAfter);
+        else output.done(parsed.value, parsed.argumentsAfter, parsed.stdout);
       } finally {
         state.value.dispose();
       }

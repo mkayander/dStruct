@@ -277,9 +277,13 @@ for (const language of ["JavaScript", "Python"]) {
         .getByLabel("Choose entry point", { exact: true })
         .selectOption({ label: "Script" });
       await button(page, "Run").click();
-      await expect(page.locator("output")).toContainText("Result ·", {
-        timeout: 30000,
-      });
+      await expect(page.locator("output")).toContainText(
+        language === "Python"
+          ? "Script finished without a return value"
+          : "Result ·",
+        { timeout: 30000 },
+      );
+      await expect(page.getByText("Unchecked", { exact: true })).toBeVisible();
       const stdout = page
         .getByText("Console", { exact: true })
         .locator("..")

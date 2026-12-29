@@ -109,6 +109,7 @@ it("hands source to the expected window and origin once, then forwards ordered b
 it.each([
   ["a reply for a different run", { ...done, id: crypto.randomUUID() }],
   ["an unknown version", { ...done, version: 2 }],
+  ["oversized console text", { ...done, stdout: "a".repeat(2001) }],
   ["unexpected fields", { ...batch, source: "untrusted" }],
   ["an empty batch", { ...batch, events: [] }],
   ["an oversized batch", { ...batch, events: Array(5).fill(observation) }],

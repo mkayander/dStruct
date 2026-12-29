@@ -111,6 +111,23 @@ function encoder() {
   };
 }
 
+// Only format the encoder's bounded data, never the guest's object. In
+// particular, logging a record must not call its getters or toString.
+function preview(value: unknown): string {
+  if (value === null || typeof value !== "object") return String(value);
+  if ("$type" in value && "value" in value) return String(value.value);
+  if ("$accessor" in value) return "[Getter]";
+  if ("$ref" in value) return "↩ #" + value.$ref;
+  if (!("fields" in value) || !value.fields || typeof value.fields !== "object")
+    return "…";
+  const list = "kind" in value && value.kind === "array";
+  const parts = Object.entries(value.fields).map(
+    ([key, item]) => (list ? "" : key + " = ") + preview(item),
+  );
+  if ("more" in value && value.more) parts.push("…");
+  return (list ? "[" : "{") + parts.join(", ") + (list ? "]" : "}");
+}
+
 type Plan = {
   source: string;
   hook: string;
@@ -309,7 +326,29 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
       Object.assign(globalThis, { PriorityQueue, Queue, ArrayProxy: Array });
     }
     const lines = plan.stdin.split("\n");
+    let stdout = "";
+    let truncated = false;
+    const parse = JSON.parse;
+    function write(text: string) {
+      if (truncated) return;
+      const available = 2000 - stdout.length;
+      stdout += text.slice(0, available);
+      if (text.length > available) {
+        stdout = stdout.slice(0, 1999).replace(/[\uD800-\uDBFF]$/, "") + "…";
+        truncated = true;
+      }
+    }
     const log = (...values: unknown[]) => {
+      if (!plan.trace) {
+        for (let i = 0; i < values.length && !truncated; i++) {
+          if (i) write(" ");
+          if (truncated) break;
+          const item = values[i];
+          write(typeof item === "string" ? item : preview(parse(encode(item))));
+        }
+        write("\n");
+        return;
+      }
       if (recording)
         record({
           kind: "output",
@@ -331,7 +370,11 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
       plan.invoke && typeof fn === "function" ? await fn(...args) : await fn;
     const value = encoder()(result);
 
-    return stringify({ value, argumentsAfter: encoder()(args) });
+    return stringify({
+      value,
+      argumentsAfter: encoder()(args),
+      stdout: stdout || undefined,
+    });
   } catch (error) {
     return stringify({ error: String(error).slice(0, 900) });
   }
