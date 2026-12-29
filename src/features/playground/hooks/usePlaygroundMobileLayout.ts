@@ -10,8 +10,10 @@ import { useRuntimeDeviceHint } from "#/app/locale-app/RuntimeDeviceHintContext"
 export const usePlaygroundMobileLayout = (): boolean => {
   const { ssrDeviceType } = useRuntimeDeviceHint();
   const hasMounted = useHasMounted();
-  const matchesMobile = useMediaQuery((theme: Theme) =>
-    theme.breakpoints.down("sm"),
+  const matchesMobile = useMediaQuery(
+    (theme: Theme) =>
+      theme.breakpoints.down("sm") +
+      ", (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)",
   );
 
   if (!hasMounted) {

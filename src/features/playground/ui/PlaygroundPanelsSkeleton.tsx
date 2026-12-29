@@ -11,7 +11,7 @@ const MobilePlaygroundPanelsSkeleton: React.FC = () => (
   <Box
     component="main"
     sx={{
-      height: `calc(100vh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`,
+      height: `calc(100dvh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`,
       px: 1,
       pb: 1,
       overflow: "hidden",

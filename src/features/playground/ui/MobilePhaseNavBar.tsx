@@ -14,7 +14,7 @@ import { useI18nContext } from "#/shared/hooks";
 import { glassOverlaySx } from "#/shared/ui/styles/glassOverlayStyles";
 import { useAppSelector } from "#/store/hooks";
 
-const NAV_BAR_HEIGHT = 38;
+const NAV_BAR_HEIGHT = 44;
 /** Matches the nav shell’s top corners (`borderRadius` on the outer `Box`). */
 const NAV_BAR_TOP_CORNER_RADIUS_PX = 12;
 
@@ -38,7 +38,7 @@ export const MobilePhaseNavBar: React.FC = () => {
     <Box
       component="nav"
       sx={{
-        position: "fixed",
+        position: "absolute",
         bottom: 0,
         left: 0,
         right: 0,

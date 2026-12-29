@@ -18,6 +18,7 @@ import React, { useRef, useState } from "react";
 import { hasGraphArgumentsSelector } from "#/entities/dataStructures/node/model/nodeSlice";
 import { BenchmarkView } from "#/features/benchmark/ui/BenchmarkView";
 import { selectCallstackIsReady } from "#/features/callstack/model/callstackSlice";
+import liveStyles from "#/features/studio/live.module.css";
 import {
   editorSlice,
   selectIsEditingNodes,
@@ -363,6 +364,7 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
         >
           <div
             ref={viewerRef}
+            className={liveStyles.flatViewer}
             style={{
               height: "100%",
               width: "100%",
