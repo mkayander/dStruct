@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { LiveSound } from "#/features/studio/LiveSound";
 import { Surface } from "#/features/studio/LiveStructure";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
@@ -102,6 +103,10 @@ export function Sandbox({ release = lab }: { release?: Release }) {
     () => mapping && mapGraph(selected?.value, mapping),
     [selected, mapping],
   );
+  const activeMark =
+    selected?.name === "items" && typeof highlightedIndex === "number"
+      ? String(highlightedIndex)
+      : undefined;
   const snapshot = useMemo(
     () => (mapped ? mapped.snapshot : visual(selected?.value)),
     [mapped, selected],
@@ -400,6 +405,13 @@ export function Sandbox({ release = lab }: { release?: Release }) {
             <span className={ui.label}>
               {frame ? frame.scope + " · " + frame.kind : "Ready to run"}
             </span>
+            {snapshot && !flat && (
+              <LiveSound
+                snapshot={snapshot}
+                active={activeMark}
+                operation={index}
+              />
+            )}
             {snapshot && release.graphics && (
               <Control aria-pressed={!flat} onClick={() => setFlat(!flat)}>
                 3D
@@ -410,12 +422,7 @@ export function Sandbox({ release = lab }: { release?: Release }) {
             {snapshot && !flat ? (
               <Surface
                 snapshot={snapshot}
-                nodeId={
-                  selected?.name === "items" &&
-                  typeof highlightedIndex === "number"
-                    ? String(highlightedIndex)
-                    : undefined
-                }
+                nodeId={activeMark}
                 fail={fallback}
               />
             ) : (

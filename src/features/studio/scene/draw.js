@@ -24,7 +24,7 @@ let art,
 function dot(point, ...rest) {
   light(point.x, point.y, point.z, ...rest);
 }
-function sparks(point, value, seed, color, amt = 25, spread = 1) {
+function sparks(point, value, seed, color, amt = 25, spread = 1, opacity = 1) {
   if (reduced) return;
   const rnd = randgen(seed);
   for (let i = 0; i < amt; i++) {
@@ -38,7 +38,7 @@ function sparks(point, value, seed, color, amt = 25, spread = 1) {
       point.z + radius * Math.sin(phi),
       0.03 + 0.09 * k,
       blend(color, white, k * k),
-      1.85 * (1 - value),
+      1.85 * (1 - value) * opacity,
       1,
       0.22,
     );
@@ -124,7 +124,194 @@ function band(point, x, z, color, k = 1) {
     );
   }
 }
-function bars(tr, op, fraction) {
+function illuminateBar(
+  point,
+  height,
+  width,
+  depth,
+  angle,
+  col,
+  shine,
+  hotspot,
+  fraction,
+  i,
+  opacity = 1,
+) {
+  art.blocks.put(
+    point.x,
+    point.y + height / 2,
+    point.z,
+    width,
+    height,
+    depth,
+    angle,
+    col,
+    0,
+    shine,
+  );
+  art.water.put(
+    point.x,
+    point.y + height / 2,
+    point.z,
+    width,
+    height,
+    depth,
+    angle,
+    col,
+    0,
+    shine,
+  );
+  light(
+    point.x,
+    point.y + 0.04,
+    point.z,
+    0.86,
+    col,
+    0.44 + shine * 0.45,
+    0,
+    0.32,
+  );
+  light(
+    point.x,
+    point.y + height + 0.01,
+    point.z,
+    0.83,
+    col,
+    0.23 + shine * 0.33,
+    0,
+    0.27,
+  );
+  light(
+    point.x,
+    point.y + height + 0.02,
+    point.z,
+    1.9,
+    col,
+    0.057 + shine * 0.1,
+  );
+  if (hotspot) {
+    light(
+      point.x,
+      point.y + height,
+      point.z,
+      1.1,
+      pearl,
+      0.76 * opacity,
+      2,
+      0.51,
+    );
+    light(
+      point.x,
+      point.y + height * 0.48,
+      point.z,
+      2.44,
+      orange,
+      0.54 * opacity,
+      0,
+      0.32,
+    );
+    light(point.x, 0.01, point.z, 2.05, hot, 0.72 * opacity, 0, 0.42);
+    band(vector(point.x, 0.03, point.z), 0.43, 0.43, amber, 0.67 * opacity);
+    sparks(
+      vector(point.x, point.y + height, point.z),
+      fraction,
+      i + 70,
+      amber,
+      24,
+      0.98,
+      opacity,
+    );
+  } else if ((i * 3) % 13 === 1) {
+    light(
+      point.x,
+      point.y + height,
+      point.z,
+      0.78,
+      col,
+      0.46 + 0.32 * Math.sin(now * 1.47 + i * 3),
+      2,
+      0.35,
+    );
+  }
+}
+
+// Live access trails connect consecutive indices. Only actual writes change heights.
+export function liveBars(
+  renderer,
+  marks,
+  previous,
+  focus,
+  priorFocus,
+  fraction,
+  time,
+  still,
+  scale,
+) {
+  art = renderer;
+  light = art.light;
+  now = time;
+  reduced = still;
+  const count = marks.length;
+  let start, end;
+  for (const [i, mark] of marks.entries()) {
+    const from = previous.get(mark.id) ?? mark;
+    const theta = count === 1 ? 0 : (i / (count - 1) - 0.5) * 4.5;
+    const point = vector(
+      mix(from.x, mark.x, fraction),
+      0,
+      mix(from.z, mark.z, fraction),
+    );
+    const height = mix(from.y, mark.y, fraction) * scale;
+    const active = mark.id === focus;
+    const angle = Math.atan2(4.35 * Math.sin(theta), -6.7 * Math.cos(theta));
+    const width = Math.min(
+      1.16,
+      (Math.hypot(6.7 * Math.cos(theta), 4.35 * Math.sin(theta)) * 3.5) /
+        Math.max(1, count - 1),
+    );
+    const color = active
+      ? blend(hot, amber, 0.65)
+      : spectrum(mix(from.level, mark.level, fraction));
+    illuminateBar(
+      point,
+      height,
+      width,
+      Math.min(0.65, mark.size),
+      angle,
+      color,
+      active ? 1 : 0,
+      active,
+      fraction,
+      i,
+    );
+    if (active) end = vector(point.x, height + 0.09, point.z);
+    if (mark.id === priorFocus) start = vector(point.x, height + 0.09, point.z);
+  }
+  if (start && end && priorFocus !== focus) {
+    const lift = Math.min(1.65, 0.26 + start.distanceTo(end) * 0.13);
+    arc(start, end, lift, 0.23, hot, 0.05 + 0.95 * fraction, 0.9, true, 1.26);
+    arc(start, end, lift * 0.89, 0.41, amber, 1, 0.43, false, 0.93);
+  }
+  art = light = undefined;
+}
+// Hide the outgoing pair after it lands. Reveal the next pair on the
+// identical sorted geometry, so stepping backwards retraces the handoff.
+export function pairHandoff(fraction) {
+  const incoming = fraction >= 0.8;
+  return {
+    incoming,
+    opacity: ease(clamp(Math.abs(fraction - 0.8) / 0.2)),
+    progress: incoming ? 0 : clamp(fraction / 0.8),
+  };
+}
+function bars(tr, op, fraction, next) {
+  let opacity = 1;
+  if (!reduced && !op.done && next) {
+    const handoff = pairHandoff(fraction);
+    if (handoff.incoming) op = next;
+    opacity = handoff.opacity;
+    fraction = handoff.progress;
+  }
   let values = op.a,
     size = values.length,
     k = op.i,
@@ -160,7 +347,7 @@ function bars(tr, op, fraction) {
       target = raised(intensity);
     origin.y += heights(values[k]) + 0.09;
     target.y += heights(values[intensity]) + 0.09;
-    let alpha = 0.76 + 0.24 * jump,
+    let alpha = (0.76 + 0.24 * jump) * opacity,
       lift = 0.25 + Math.min(1.48, (intensity - k) * 0.063);
     lift *= 1 - 0.76 * jump;
     arc(
@@ -174,11 +361,29 @@ function bars(tr, op, fraction) {
       true,
       1.26,
     );
-    arc(origin, target, lift * 0.89, 0.41, amber, 1, 0.43, false, 0.93);
+    arc(
+      origin,
+      target,
+      lift * 0.89,
+      0.41,
+      amber,
+      1,
+      0.43 * opacity,
+      false,
+      0.93,
+    );
     for (let point of [origin, target]) {
-      dot(point, 1.65, hot, 0.45);
-      dot(point, 1.14, white, 0.84, 2);
-      sparks(point, (fraction + 0.06) % 1, k + point.x * 8394, hot, 31, 0.96);
+      dot(point, 1.65, hot, 0.45 * opacity);
+      dot(point, 1.14, white, 0.84 * opacity, 2);
+      sparks(
+        point,
+        (fraction + 0.06) % 1,
+        k + point.x * 8394,
+        hot,
+        31,
+        0.96,
+        opacity,
+      );
     }
   }
   for (let i = 0; i < size; i++) {
@@ -208,98 +413,25 @@ function bars(tr, op, fraction) {
         );
     }
     if (hotspot) {
-      col = blend(hot, amber, value);
-      shine = 0.7 + 0.5 * value;
+      col = blend(col, blend(hot, amber, value), opacity);
+      shine = (0.7 + 0.5 * value) * opacity;
     }
     const angle = Math.atan2(4.35 * Math.sin(theta), -6.7 * Math.cos(theta));
     const width =
       Math.hypot(6.7 * Math.cos(theta), 4.35 * Math.sin(theta)) * 0.065;
-    art.blocks.put(
-      point.x,
-      point.y + height / 2,
-      point.z,
-      width,
+    illuminateBar(
+      point,
       height,
+      width,
       0.53,
       angle,
       col,
-      0,
       shine,
+      hotspot,
+      fraction,
+      i,
+      opacity,
     );
-    art.water.put(
-      point.x,
-      point.y + height / 2,
-      point.z,
-      width,
-      height,
-      0.53,
-      angle,
-      col,
-      0,
-      shine,
-    );
-    light(
-      point.x,
-      point.y + 0.04,
-      point.z,
-      0.86,
-      col,
-      0.44 + shine * 0.45,
-      0,
-      0.32,
-    );
-    light(
-      point.x,
-      point.y + height + 0.01,
-      point.z,
-      0.83,
-      col,
-      0.23 + shine * 0.33,
-      0,
-      0.27,
-    );
-    light(
-      point.x,
-      point.y + height + 0.02,
-      point.z,
-      1.9,
-      col,
-      0.057 + shine * 0.1,
-    );
-    if (hotspot) {
-      light(point.x, point.y + height, point.z, 1.1, pearl, 0.76, 2, 0.51);
-      light(
-        point.x,
-        point.y + height * 0.48,
-        point.z,
-        2.44,
-        orange,
-        0.54,
-        0,
-        0.32,
-      );
-      light(point.x, 0.01, point.z, 2.05, hot, 0.72, 0, 0.42);
-      band(vector(point.x, 0.03, point.z), 0.43, 0.43, amber, 0.67);
-      sparks(
-        vector(point.x, point.y + height, point.z),
-        fraction,
-        i + 70,
-        amber,
-        24,
-        0.98,
-      );
-    } else if ((i * 3) % 13 === 1) {
-      light(
-        point.x,
-        point.y + height,
-        point.z,
-        0.78,
-        col,
-        0.46 + 0.32 * Math.sin(now * 1.47 + i * 3),
-        2,
-        0.35,
-      );
-    }
   }
 }
 function tree(tr, op, fraction, next) {

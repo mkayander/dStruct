@@ -5,6 +5,8 @@ export type CookieInventoryRowId =
   | "consentRecord"
   | "locale"
   | "playgroundPath"
+  | "draft"
+  | "sound"
   | "analytics"
   | "materialIcons";
 
@@ -15,6 +17,8 @@ export const COOKIE_INVENTORY_ROW_IDS: CookieInventoryRowId[] = [
   "consentRecord",
   "locale",
   "playgroundPath",
+  "draft",
+  "sound",
   "analytics",
   "materialIcons",
 ];
