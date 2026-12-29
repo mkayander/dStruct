@@ -568,6 +568,18 @@ type RootTranslation = {
 	 */
 	DRAFT_MEMORY_ONLY: string
 	/**
+	 * d​s​t​r​u​c​t​:​s​t​u​d​i​o​-​l​a​n​g​u​a​g​e​ ​(​l​o​c​a​l​ ​s​t​o​r​a​g​e​)
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_NAME: string
+	/**
+	 * R​e​m​e​m​b​e​r​ ​t​h​e​ ​p​r​o​g​r​a​m​m​i​n​g​ ​l​a​n​g​u​a​g​e​ ​f​o​r​ ​e​x​a​m​p​l​e​ ​c​o​d​e
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_PURPOSE: string
+	/**
+	 * U​n​t​i​l​ ​y​o​u​ ​c​l​e​a​r​ ​s​i​t​e​ ​d​a​t​a
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_DURATION: string
+	/**
 	 * d​s​t​r​u​c​t​:​s​o​u​n​d​ ​(​s​e​s​s​i​o​n​ ​s​t​o​r​a​g​e​)
 	 */
 	PRIVACY_COOKIE_SOUND_NAME: string
@@ -2043,6 +2055,18 @@ export type TranslationFunctions = {
 	 * Browser storage unavailable. Copy your code before reloading.
 	 */
 	DRAFT_MEMORY_ONLY: () => LocalizedString
+	/**
+	 * dstruct:studio-language (local storage)
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_NAME: () => LocalizedString
+	/**
+	 * Remember the programming language for example code
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_PURPOSE: () => LocalizedString
+	/**
+	 * Until you clear site data
+	 */
+	PRIVACY_COOKIE_STUDIO_LANGUAGE_DURATION: () => LocalizedString
 	/**
 	 * dstruct:sound (session storage)
 	 */

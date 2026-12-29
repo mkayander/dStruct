@@ -6,6 +6,7 @@ export type CookieInventoryRowId =
   | "locale"
   | "playgroundPath"
   | "draft"
+  | "language"
   | "sound"
   | "analytics"
   | "materialIcons";
@@ -18,6 +19,7 @@ export const COOKIE_INVENTORY_ROW_IDS: CookieInventoryRowId[] = [
   "locale",
   "playgroundPath",
   "draft",
+  "language",
   "sound",
   "analytics",
   "materialIcons",
