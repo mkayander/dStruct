@@ -12,7 +12,7 @@ export function graphCode(method: Search, moment: Moment, python: boolean) {
     for other in neighbors(node):
         if other in seen:
             continue
-        parent[other] = node
+        parent[stations.index(other)] = node
         if visit(other):
             return True
     return False`
@@ -21,7 +21,7 @@ export function graphCode(method: Search, moment: Moment, python: boolean) {
   if (node === goal) return true
   for (const other of neighbors(node)) {
     if (seen.has(other)) continue
-    parent.set(other, node)
+    parent[stations.indexOf(other)] = node
     if (visit(other)) return true
   }
   return false
@@ -42,7 +42,7 @@ while frontier:
         if step >= dist.get(other, float("inf")):
             continue
         dist[other] = step
-        parent[other] = node
+        parent[stations.index(other)] = node
         if other not in frontier:
             frontier.append(other)${weighted ? "\n        frontier.sort(key=dist.get)" : ""}`
     : `const frontier = [start]
@@ -54,7 +54,7 @@ while (frontier.length) {
     const step = dist.get(node) + ${weighted ? "cost" : "1"}
     if (step >= (dist.get(other) ?? Infinity)) continue
     dist.set(other, step)
-    parent.set(other, node)
+    parent[stations.indexOf(other)] = node
     if (!frontier.includes(other)) frontier.push(other)${weighted ? "\n    frontier.sort((a, b) => dist.get(a) - dist.get(b))" : ""}
   }
 }`;

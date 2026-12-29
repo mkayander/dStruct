@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
+import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor";
 
 test("one stage plays a weighted route, reverses a proposal and recovers after editing", async ({
   page,
@@ -90,4 +91,53 @@ test("phone graph preview opens a single interactive stage and preserves the ste
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+});
+
+test("graph focus and frontier follow the selected route into the live editor", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Graph").click();
+  const link = page.getByTestId("cta-to-playground");
+  const viewer = page.getByRole("region", { name: "Graph lab" });
+  await button("Dijkstra").click();
+  await button("Next graph step").click();
+  await button("Next graph step").click();
+  await button("Priority queue").click();
+  await expect(viewer.getByRole("list", { name: "Priority queue" })).toHaveText(
+    "A · 1",
+  );
+  await button("Focus mode").click();
+  await expect(page.locator("canvas")).toHaveCount(1);
+  await button("Exit focus mode").click();
+  await expect(viewer.locator("canvas[data-renderer]")).toBeVisible();
+  await expect(link).toHaveAttribute("href", /graph-cost-v1&step=2$/);
+  await page.getByRole("button", { name: /Change A/ }).click();
+  await button("View code").click();
+  await expect(viewer.locator("canvas[data-renderer]")).toBeVisible();
+  await button("Python").click();
+  await expect(link).toHaveAttribute(
+    "href",
+    /language=python&demo=graph-toll-v1&step=0$/,
+  );
+  await button("JavaScript").click();
+  await button("Next graph step").click();
+  await expect(link).toHaveAttribute("href", /graph-toll-v1&step=1$/);
+  await link.click();
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(viewer.getByRole("slider")).toHaveValue("1");
+  await expect(viewer).toContainText("Settle S");
+  await button("Run").click();
+  await expect(
+    page.getByText("Matches this case", { exact: true }),
+  ).toBeVisible({ timeout: 20000 });
+  await expect(viewer).toHaveCount(0);
+  await expect(page.getByText(/Live · parent/)).toBeVisible();
+  await expect(page.locator("canvas[data-renderer]:visible")).toHaveCount(1);
+  await button("2D").click();
+  await expect(page.locator("canvas[data-renderer]:visible")).toHaveCount(0);
 });

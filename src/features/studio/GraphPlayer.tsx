@@ -6,7 +6,10 @@ import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
 import styles from "./graph.module.css";
 import { graphCode } from "./graphCode";
+import { type GraphExample, graphExamples } from "./graphExamples";
 import { LiveSound } from "./LiveSound";
+import { readStep } from "./manifest";
+import { Frontier } from "./MazeFrontier";
 import { networkSnapshot } from "./networkSnapshot";
 import {
   exampleRoads,
@@ -17,6 +20,7 @@ import {
 import { SourcePanel, usePython } from "./SourcePanel";
 import player from "./studio.module.css";
 import { Surface } from "./Surface";
+import { useStageFocus } from "./useStageFocus";
 import { watchGraph } from "./watch";
 
 type Draft = { text: string; directed: boolean; start: string; goal: string };
@@ -34,13 +38,24 @@ function run(draft: Draft, method: Search) {
   const map = parseNetwork(draft.text, draft.start, draft.goal, draft.directed);
   return { map, trace: searchNetwork(method, map), method, draft };
 }
-export default function GraphPlayer() {
-  const initial = "BFS";
+export default function GraphPlayer({
+  example,
+  initialStep,
+  onStep,
+  onExample,
+}: {
+  example?: GraphExample;
+  initialStep?: string | null;
+  onStep?: (index: number) => void;
+  onExample?: (example: GraphExample | undefined) => void;
+}) {
+  const initial = example?.method ?? "BFS";
+  const { focus, frame, toggleFocus } = useStageFocus();
   const { LL } = useI18nContext();
   const python = usePython();
   const [code, setCode] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [toll, setToll] = useState(9);
+  const [toll, setToll] = useState<number>(example?.toll ?? 9);
   const restoreFocus = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const ref = useRef<HTMLDialogElement>(null);
@@ -48,7 +63,9 @@ export default function GraphPlayer() {
   const [draft, setDraft] = useState(view.draft);
   const [previous, setPrevious] = useState<typeof view>();
   const [error, setError] = useState("");
-  const [index, setIndex] = useState(0);
+  const [index, setIndex] = useState(() =>
+    readStep(initialStep ?? null, view.trace.moments.length),
+  );
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(false);
   const [flat, setFlat] = useState(
@@ -64,6 +81,26 @@ export default function GraphPlayer() {
     [map, method, trace, index],
   );
   const dirty = draft !== view.draft;
+  // Only link exact published cases. Private map edits never enter the URL.
+  const published = useMemo(
+    () =>
+      graphExamples.find((item) => {
+        if (item.method !== method) return false;
+        const preset = sample(method, item.toll);
+        return (
+          view.draft.text === preset.text &&
+          map.start === preset.start &&
+          map.goal === preset.goal &&
+          map.directed === preset.directed
+        );
+      }),
+    [method, view.draft, map],
+  );
+  // The hero link follows the same operation as the visible player.
+  useEffect(() => {
+    onExample?.(published);
+    onStep?.(index);
+  }, [published, index, onExample, onStep]);
   // Keep the editor modal and restore the invoking button on dismissal.
   useEffect(() => {
     if (!expanded) {
@@ -134,29 +171,31 @@ export default function GraphPlayer() {
           </Control>
         </div>
       )}
-      <div className={styles.methods}>
-        {(["BFS", "DFS", "Dijkstra"] as const).map((item) => (
-          <Control
-            key={item}
-            aria-pressed={item === method}
-            onClick={() => apply(expanded ? draft : sample(item, toll), item)}
-          >
-            {item}
-          </Control>
-        ))}
-        {!expanded && (
-          <Control
-            ref={trigger}
-            aria-haspopup="dialog"
-            onClick={() => {
-              setPlaying(false);
-              setExpanded(true);
-            }}
-          >
-            Edit graph
-          </Control>
-        )}
-      </div>
+      {!example && (
+        <div className={styles.methods}>
+          {(["BFS", "DFS", "Dijkstra"] as const).map((item) => (
+            <Control
+              key={item}
+              aria-pressed={item === method}
+              onClick={() => apply(expanded ? draft : sample(item, toll), item)}
+            >
+              {item}
+            </Control>
+          ))}
+          {!expanded && (
+            <Control
+              ref={trigger}
+              aria-haspopup="dialog"
+              onClick={() => {
+                setPlaying(false);
+                setExpanded(true);
+              }}
+            >
+              Edit graph
+            </Control>
+          )}
+        </div>
+      )}
       <div className={styles.grid}>
         <div>
           {dirty ? (
@@ -164,7 +203,14 @@ export default function GraphPlayer() {
           ) : (
             <>
               <div className={player.player}>
-                <div className={player.frame}>
+                <div
+                  ref={frame}
+                  className={player.frame}
+                  data-focus={focus}
+                  onKeyDown={(event) => {
+                    if (event.key === "Escape" && focus) toggleFocus();
+                  }}
+                >
                   <div className={player.top}>
                     <div>
                       {expanded ? (
@@ -174,7 +220,10 @@ export default function GraphPlayer() {
                       ) : (
                         <output className={styles.route}>
                           {trace.path.join(" → ")}
-                          <span>{result}</span>
+                          <span>
+                            {example && LL.STUDIO_RECORDING() + " · "}
+                            {result}
+                          </span>
                         </output>
                       )}
                     </div>
@@ -192,15 +241,27 @@ export default function GraphPlayer() {
                       active={moment.node}
                       operation={index}
                     />
-                    <Control
-                      aria-label={flat ? "Show 3D" : "Text view"}
-                      onClick={() => setFlat(!flat)}
-                    >
-                      {flat ? "3D" : LL.STUDIO_TEXT()}
-                    </Control>
+                    {!expanded && (
+                      <Control
+                        aria-label={
+                          focus ? LL.STUDIO_EXIT() : LL.STUDIO_FOCUS()
+                        }
+                        onClick={toggleFocus}
+                      >
+                        <Glyph name={focus ? "close" : "expand"} />
+                      </Control>
+                    )}
                   </div>
                   <div className={player.view}>
                     <div className={player.world + " " + styles.stage}>
+                      <Control
+                        className={styles.text}
+                        aria-label={flat ? "Show 3D" : "Text view"}
+                        onClick={() => setFlat(!flat)}
+                      >
+                        {flat ? "3D" : LL.STUDIO_TEXT()}
+                      </Control>
+
                       {!flat ? (
                         <Surface
                           interactive={expanded || "inline"}
@@ -232,6 +293,35 @@ export default function GraphPlayer() {
                       />
                     )}
                   </div>
+                  {!expanded && (
+                    <Frontier
+                      key={method}
+                      label={frontierName}
+                      cells={
+                        method === "DFS"
+                          ? [...moment.frontier].reverse()
+                          : moment.frontier.map((name) =>
+                              method === "Dijkstra"
+                                ? name + " · " + moment.distances.get(name)
+                                : name,
+                            )
+                      }
+                      rule={
+                        method === "DFS"
+                          ? LL.STUDIO_DFS_RULE()
+                          : method === "Dijkstra"
+                            ? LL.STUDIO_PRIORITY_RULE()
+                            : LL.STUDIO_QUEUE_RULE()
+                      }
+                      reached={final && trace.path.length > 0}
+                      head={
+                        method === "DFS"
+                          ? LL.STUDIO_ACTIVE_CALL()
+                          : LL.STUDIO_PENDING_NEXT()
+                      }
+                      onPause={() => setPlaying(false)}
+                    />
+                  )}
                   <div className={player.readout + " " + styles.status}>
                     <output>{moment.note}</output>
                     <span>
@@ -418,16 +508,16 @@ export default function GraphPlayer() {
         className={styles.dialog + " " + styles.inline}
       >
         {content}
-        {method === "Dijkstra" && draft.text === sample(method, toll).text && (
+        {!example && method === "Dijkstra" && published && (
           <Control
             className={styles.toll}
             onClick={() => {
-              const next = toll === 9 ? 3 : 9;
+              const next = published.toll === 9 ? 3 : 9;
               setToll(next);
               apply(sample(method, next), method);
             }}
           >
-            Change A → T from {toll} to {toll === 9 ? 3 : 9}
+            Change A → T from {published.toll} to {published.toll === 9 ? 3 : 9}
           </Control>
         )}
       </section>

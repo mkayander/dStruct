@@ -48,7 +48,7 @@ export type Scene = (typeof scenes)[number];
 
 export function studioHref(
   locale: Locales,
-  scene: Scene,
+  scene: { slug: string; id: string },
   step: number,
   python = false,
 ) {
