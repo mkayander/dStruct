@@ -4,6 +4,10 @@ All execution, recording and playback happen inside the user's browser. Vercel s
 
 **Public execution is off by default.** Use non-sensitive fixtures in a clean browser profile until the independent review and release checks below are complete.
 
+## Editor assets
+
+The shared Monaco loader reads the installed editor and language workers from the app's own static files. Install and CI setup copy the locked AMD distribution, license and notices to the ignored `public/generated/monaco` directory. Run `pnpm run ensure-generated-from-install` after switching to this worktree with cached dependencies. No editor CDN is required. The existing app shell still requests a Material Icons stylesheet. The privacy test blocks third-party requests, including that stylesheet, and checks guest data markers, analytics refusal and runner credentials. A local plain-text editor is also available.
+
 ## Local execution lab
 
 1. With the locked dependencies installed, start `node scripts/runner/serve.mjs`.
@@ -54,7 +58,7 @@ def compact(word):
 
 Select a list of records such as `[{"key":"A","links":[{"to":"B","cost":0}]},{"key":"B","links":[]}]` and open **Map records to a graph** to select fields. IDs and costs are limited to four display characters, with at most 16 nodes and 32 edges. Loops, overlapping edges, duplicate IDs and incomplete mappings fall back to text. The text summary preserves direction. Undo removes the mapping without executing source again.
 
-The corpus covers ten reviewed fixtures per language in real browser workers, including intentionally incorrect functions. It checks editor contents, the reported output, cursor round-trip and frame teardown. These cases are available to developers and do not count as independently held-out examples for #260.
+The [verification record](../../docs/guest-execution-verification.md) separates local results from unresolved release checks. The corpus covers ten reviewed fixtures per language in real browser workers, including intentionally incorrect functions. It checks editor contents, the reported output, cursor round-trip and frame teardown. These cases are available to developers and do not count as independently held-out examples for #260.
 
 ## Public release gate
 

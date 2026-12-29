@@ -65,3 +65,17 @@ Local production-mode Next server with `DSTRUCT_LOCAL_RUNNER=1`, Chromium 156.0.
 | Python | 20 | 25,712,044 | 26,778,252 | +1,066,208 | 660 | 658 |
 
 Every ten-run checkpoint had one scene canvas and zero attached runner frames or Playwright-reported runner workers. At Stop feedback, each profile still reported one frame and one worker. Waiting for both to disappear took another 2017 ms for JS and 2008 ms for Python. The stopped checkpoint had zero canvases. Both retries produced the expected result and one canvas. DOM counts after retry were 700 and 683 respectively, each 23 above the baseline. The bounded samples do not establish that memory use plateaus. Repeat on the release build and investigate any sustained growth before opening public access.
+
+## Production-mode local rerun
+
+The candidate with the locally served editor used Next's production server, Chromium 156.0.8078.4 on Windows, WebGL2 and loopback assets. Other functional tests ran concurrently. Each row used a fresh browser, a plain editor and 31 correct stack runs with a new VM every time. Times are milliseconds. Repeat percentiles exclude the first run. A prepared run measures from pressing Run after explicit preparation. That preparation itself costs time.
+
+| Workload | First inspector / scene | Repeat p95 inspector / scene | Repeat p95 ready or preparation | Seek p95 |
+| --- | ---: | ---: | ---: | ---: |
+| JS, 1400×940 | 148 / 234 | 223 / 225 | 141 | 35 |
+| Python, 390×844 emulation | 1197 / 1270 | 1679 / 1679 | 1583 | 35 |
+| Python, 390×844 emulation, prepared | 57 / 135 | 72 / 76 | 1369 before Run | 35 |
+
+The inspector and submitted scene matched on all 93 runs. All three samples recorded 60 animation callbacks per second with no callback interval above 34 ms during the playback window. Unprepared Python still misses the one-second target. These measurements do not establish frame presentation on a physical display.
+
+Both 50-repeat memory checks used the desktop viewport after three warm-ups. The app heap grew from 25,575,088 to 26,528,336 bytes in JavaScript and from 26,109,168 to 27,218,772 bytes in Python. At each ten-run checkpoint JS had 708 DOM nodes and 663 listeners. Python had 692 and 662. Both had zero runner frames and workers and one scene canvas. After Stop feedback the worker close event took another 2024 ms for JS and 2014 ms for Python. Both retried successfully. A positive heap delta in both samples warrants further investigation on longer workloads.
