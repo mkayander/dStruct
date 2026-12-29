@@ -1,3 +1,21 @@
+# [1.408.0](https://github.com/mkayander/dStruct/compare/v1.407.0...v1.408.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* **editor:** serve installed Monaco assets locally and verify guest request privacy ([181ed85](https://github.com/mkayander/dStruct/commit/181ed8520f203029f6c6249f5c2dc5c6edb81800))
+* keep runner assets and Playground imports portable on Windows ([fc9feb3](https://github.com/mkayander/dStruct/commit/fc9feb31bb3b268f0c161620b904fd4a95ff5159))
+* **playground:** show the Home entry only on the allowed runner parent ([80d750a](https://github.com/mkayander/dStruct/commit/80d750a2a0d445ec1546c566385a4d49b9e08563))
+* **runner:** reject out-of-source observations and unsolicited trace batches ([0cf147a](https://github.com/mkayander/dStruct/commit/0cf147a19792f782c18dc18fec76ae305cf56425))
+* **studio:** preserve button taps after dragging the dedicated mobile camera ([04b1272](https://github.com/mkayander/dStruct/commit/04b1272495e3e2041dcc5829db2e6dd45f63ae96))
+
+
+### Features
+
+* **playground:** plan guest entries and arguments without running user code ([3cfe5e2](https://github.com/mkayander/dStruct/commit/3cfe5e227c2b1711fa80a028e63a69795fbfffcc))
+* **playground:** save input cases, check explicit expectations and retain script output ([edbf4db](https://github.com/mkayander/dStruct/commit/edbf4dbf8a51c2134dd29b3e977eb8dcf09dd0be))
+* **playground:** trace completed guest writes and replay one reversible v3 timeline ([fb5cc97](https://github.com/mkayander/dStruct/commit/fb5cc9753b1b41428594466a403e87b817d853f2))
+
 # [1.407.0](https://github.com/mkayander/dStruct/compare/v1.406.0...v1.407.0) (2026-12-29)
 
 
