@@ -1,3 +1,17 @@
+# [1.404.0](https://github.com/mkayander/dStruct/compare/v1.403.0...v1.404.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* bring the active statement into view when opening code on mobile ([fbfa8c9](https://github.com/mkayander/dStruct/commit/fbfa8c93718bbed2d8332c2f2d9376ea360ff5a0))
+* retain reachable code controls in compact landscape focus mode ([e5821f6](https://github.com/mkayander/dStruct/commit/e5821f632c32065d3e73634abe541c724fb41b2d))
+
+
+### Features
+
+* follow live examples in Python or JavaScript and remember the choice ([cbb6d5b](https://github.com/mkayander/dStruct/commit/cbb6d5ba5cfe5b1e24c6f2f3136417d152470e9f))
+* inspect active variables and recursive quicksort writes between swaps ([0d33796](https://github.com/mkayander/dStruct/commit/0d337962f3874ebd18b70f127167b790a6d691f3))
+
 # [1.403.0](https://github.com/mkayander/dStruct/compare/v1.402.2...v1.403.0) (2026-12-29)
 
 
