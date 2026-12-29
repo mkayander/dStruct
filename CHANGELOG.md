@@ -1,3 +1,15 @@
+# [1.407.0](https://github.com/mkayander/dStruct/compare/v1.406.0...v1.407.0) (2026-12-29)
+
+
+### Bug Fixes
+
+* preserve the scene and code panel when leaving focus in WebKit ([60a5f8d](https://github.com/mkayander/dStruct/commit/60a5f8dfe2a503e67f4bd65e74929601dacc1aaa))
+
+
+### Features
+
+* follow graph searches into Playground and align tree pulses ([fa79ee1](https://github.com/mkayander/dStruct/commit/fa79ee14e35e77c63bd0f220237dfcf65e9992b4))
+
 # [1.406.0](https://github.com/mkayander/dStruct/compare/v1.405.0...v1.406.0) (2026-12-29)
 
 
