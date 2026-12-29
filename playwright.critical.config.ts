@@ -30,6 +30,8 @@ export default defineConfig({
         "consent.critical.ts",
         "sandbox-local.spec.ts",
         "sandbox-corpus.spec.ts",
+        "sandbox-playground.spec.ts",
+        "sandbox-visuals.spec.ts",
         "runner.critical.ts",
       ],
   forbidOnly: true,

@@ -38,7 +38,7 @@ it("an edit mid-run discards the old trace and late result without interrupting 
       <Sandbox />
     </I18nProvider>,
   );
-  await user.click(button("Run"));
+  await user.click(await screen.findByRole("button", { name: "Run" }));
   const [, signal, emit] = runner.mock.calls[0]!;
   act(() => emit([event, event]));
   const slider = screen.getByRole("slider", { name: "Step" });
@@ -47,7 +47,7 @@ it("an edit mid-run discards the old trace and late result without interrupting 
   expect(signal.aborted).toBe(true);
   expect(slider).toBeDisabled();
   await user.paste("[[3,1]]");
-  await user.click(button("Run"));
+  await user.click(await screen.findByRole("button", { name: "Run" }));
   expect(runner).toHaveBeenCalledTimes(2);
   await act(async () => {
     emit([event, event]);
@@ -82,7 +82,7 @@ it("leaving the page aborts an active worker even without pressing Stop", async 
       <Sandbox />
     </I18nProvider>,
   );
-  await user.click(button("Run"));
+  await user.click(await screen.findByRole("button", { name: "Run" }));
   const [, signal] = runner.mock.calls[0]!;
   expect(signal.aborted).toBe(false);
   unmount();
@@ -121,7 +121,7 @@ it("pins a write, seeks both directions, inspects a waiting caller and clears th
       <Sandbox />
     </I18nProvider>,
   );
-  await user.click(button("Run"));
+  await user.click(await screen.findByRole("button", { name: "Run" }));
   await user.click(button("Next"));
   expect(button("Pin num")).toHaveTextContent("2 → 4");
   await user.click(button("Pin num"));

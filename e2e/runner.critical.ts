@@ -30,3 +30,39 @@ test("the execution host is static, credential-free and separates bootstrap and 
   ])
     expect(response.status()).toBe(403);
 });
+
+test("rejects a stale worker before transferring source and recovers without reload", async ({
+  page,
+}) => {
+  const reports: string[] = [];
+  page.on("console", (message) => {
+    if (message.text() === "unexpected-second-message")
+      reports.push(message.text());
+  });
+  await page.route(
+    runner + "/javascript.js",
+    (route) =>
+      route.fulfill({
+        contentType: "application/javascript",
+        body: 'onmessage=()=>{postMessage({type:"initialized",version:2,language:"javascript"});onmessage=()=>console.error("unexpected-second-message")}',
+      }),
+    { times: 1 },
+  );
+  await page.goto("http://localhost:3113/sandbox-local", {
+    waitUntil: "domcontentloaded",
+  });
+  const reject = page.getByRole("button", { name: /reject non-essential/i });
+  await page.addLocatorHandler(reject, () => reject.click());
+  const run = page.getByRole("button", { name: "Run", exact: true });
+  await page.getByLabel("Source code").fill("function sort(){return 31415}");
+  await run.click();
+  await expect(page.locator("output")).toContainText("Runtime unavailable");
+  await expect(page.locator('iframe[title="Isolated execution"]')).toHaveCount(
+    0,
+  );
+  expect(reports).toEqual([]);
+  await run.click();
+  await expect(page.locator("output")).toHaveText("Result · 31415", {
+    timeout: 15000,
+  });
+});

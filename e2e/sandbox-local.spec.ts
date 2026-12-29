@@ -26,7 +26,7 @@ for (const name of ["JavaScript", "Python"]) {
         { timeout: 30000 },
       );
       await expect(page.locator("section canvas")).toBeVisible();
-      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(
         page.getByRole("region", { name: "Replay" }).locator("pre").first(),
       ).toContainText("Line");
