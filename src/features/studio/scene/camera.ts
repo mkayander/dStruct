@@ -1,5 +1,5 @@
 const home = { turn: 0, lift: 0, zoom: 1, panX: 0, panY: 0 };
-type Pose = typeof home;
+export type Pose = typeof home;
 type Point = { clientX: number; clientY: number };
 const limit = (value: number, bound: number) =>
   Math.max(-bound, Math.min(bound, value));
@@ -216,6 +216,12 @@ export function bindCamera(
   host.addEventListener("keydown", keyboard, options);
   return {
     pose,
+    restore(saved: Pose) {
+      Object.assign(target, saved);
+      Object.assign(pose, saved);
+      adjusted = axes.some((axis) => saved[axis] !== home[axis]);
+      changed(adjusted);
+    },
     reset,
     stop,
     dispose() {

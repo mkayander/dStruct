@@ -103,3 +103,26 @@ it("keeps scripts, ambiguous input and incomplete drafts out of automatic invoca
     expect(planInput(raw).error).toBe("JSON");
   expect(planInput("[]")).toEqual({ json: "[]" });
 });
+
+it("requires a choice when a driver may already call the only helper", () => {
+  for (const source of [
+    "function once(){}; once()",
+    "function once(){}; const value=once()",
+  ])
+    expect(candidates(source, "javascript")[0]?.script).toBe(true);
+  expect(
+    candidates(
+      "def once(): pass\nif __name__ == '__main__': once()",
+      "python",
+    )[0]?.script,
+  ).toBe(true);
+  expect(
+    candidates(
+      "from math import sqrt\ndef root(value): return sqrt(value)",
+      "python",
+    )[0]?.script,
+  ).toBeFalsy();
+  expect(
+    candidates("const twice = value=>value*2", "javascript")[0]?.script,
+  ).toBeFalsy();
+});

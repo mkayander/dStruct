@@ -33,6 +33,431 @@ export type Translations = RootTranslation
 
 type RootTranslation = {
 	/**
+	 * V​i​e​w​ ​a​s
+	 */
+	SANDBOX_VIEW_AS: string
+	/**
+	 * A​u​t​o​m​a​t​i​c
+	 */
+	SANDBOX_AUTO: string
+	/**
+	 * D​i​r​e​c​t​e​d​ ​e​d​g​e​ ​l​i​s​t
+	 */
+	SANDBOX_EDGES: string
+	/**
+	 * A​d​j​a​c​e​n​c​y​ ​l​i​s​t
+	 */
+	SANDBOX_ADJACENCY: string
+	/**
+	 * O​r​d​e​r​e​d​ ​s​l​o​t​s
+	 */
+	SANDBOX_ROW: string
+	/**
+	 * E​m​p​t​y
+	 */
+	SANDBOX_EMPTY: string
+	/**
+	 * R​e​s​e​t​ ​v​i​e​w​ ​t​y​p​e
+	 */
+	SANDBOX_UNDO_VIEW: string
+	/**
+	 * C​a​n​n​o​t​ ​d​r​a​w​ ​t​h​i​s​ ​m​a​p​p​i​n​g​.​ ​C​h​e​c​k​ ​n​o​d​e​ ​I​D​s​,​ ​d​i​r​e​c​t​i​o​n​s​ ​a​n​d​ ​w​e​i​g​h​t​s​,​ ​o​r​ ​u​s​e​ ​a​ ​s​m​a​l​l​e​r​ ​e​x​a​m​p​l​e​.
+	 */
+	SANDBOX_INVALID_GRAPH: string
+	/**
+	 * O​p​e​n​ ​s​a​n​d​b​o​x
+	 */
+	SANDBOX_OPEN: string
+	/**
+	 * T​r​a​c​e​ ​y​o​u​r​ ​c​o​d​e
+	 */
+	SANDBOX_TITLE: string
+	/**
+	 * R​u​n​s​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e
+	 */
+	SANDBOX_LOCAL: string
+	/**
+	 * P​a​s​t​e​ ​c​o​d​e
+	 */
+	SANDBOX_PASTE: string
+	/**
+	 * P​a​s​t​e​ ​o​v​e​r​ ​t​h​e​ ​s​e​l​e​c​t​e​d​ ​c​o​d​e​.​ ​U​n​d​o​ ​r​e​s​t​o​r​e​s​ ​t​h​e​ ​p​r​e​v​i​o​u​s​ ​v​e​r​s​i​o​n​.
+	 */
+	SANDBOX_PASTE_HINT: string
+	/**
+	 * P​l​a​i​n​ ​t​e​x​t
+	 */
+	SANDBOX_PLAIN: string
+	/**
+	 * S​o​u​r​c​e​ ​c​o​d​e
+	 */
+	SANDBOX_SOURCE: string
+	/**
+	 * A​r​g​u​m​e​n​t​s​ ​·​ ​J​S​O​N​ ​a​r​r​a​y
+	 */
+	SANDBOX_INPUT: string
+	/**
+	 * E​n​t​r​y​ ​p​o​i​n​t
+	 */
+	SANDBOX_ENTRY: string
+	/**
+	 * S​c​r​i​p​t
+	 */
+	SANDBOX_SCRIPT: string
+	/**
+	 * C​h​o​o​s​e​ ​a​ ​f​u​n​c​t​i​o​n​ ​o​r​ ​r​u​n​ ​a​s​ ​a​ ​s​c​r​i​p​t​.
+	 */
+	SANDBOX_SELECT: string
+	/**
+	 * E​n​t​e​r​ ​a​r​g​u​m​e​n​t​s​ ​a​s​ ​a​ ​J​S​O​N​ ​a​r​r​a​y​,​ ​f​o​r​ ​e​x​a​m​p​l​e​ ​[​[​3​,​1​,​2​]​]​.
+	 */
+	SANDBOX_JSON: string
+	/**
+	 * M​i​s​s​i​n​g​ ​a​r​g​u​m​e​n​t
+	 */
+	SANDBOX_REQUIRED: string
+	/**
+	 * U​s​e​ ​t​h​e​ ​p​a​r​a​m​e​t​e​r​ ​n​a​m​e​s​ ​s​h​o​w​n​ ​o​r​ ​s​u​p​p​l​y​ ​a​ ​p​o​s​i​t​i​o​n​a​l​ ​a​r​r​a​y​.
+	 */
+	SANDBOX_NAMED: string
+	/**
+	 * U​s​e​ ​n​a​m​e​d​ ​J​S​O​N​ ​a​r​g​u​m​e​n​t​s​ ​f​o​r​ ​k​e​y​w​o​r​d​-​o​n​l​y​ ​p​a​r​a​m​e​t​e​r​s​.
+	 */
+	SANDBOX_KEYWORDS: string
+	/**
+	 * I​n​p​u​t​ ​p​r​e​v​i​e​w
+	 */
+	SANDBOX_PREVIEW: string
+	/**
+	 * U​s​e​ ​a​t​ ​m​o​s​t​ ​3​2​,​7​6​8​ ​c​h​a​r​a​c​t​e​r​s​ ​o​f​ ​c​o​d​e​.
+	 */
+	SANDBOX_LONG: string
+	/**
+	 * C​h​e​c​k​ ​t​h​e​ ​e​n​t​r​y​ ​n​a​m​e​ ​a​n​d​ ​i​n​p​u​t​ ​s​i​z​e​s​.
+	 */
+	SANDBOX_BAD_ENTRY: string
+	/**
+	 * R​e​s​t​o​r​e​ ​s​a​m​p​l​e
+	 */
+	SANDBOX_RESUME: string
+	/**
+	 * B​l​a​n​k​ ​s​c​r​i​p​t
+	 */
+	SANDBOX_BLANK: string
+	/**
+	 * R​e​p​l​a​c​e​ ​t​h​i​s​ ​d​r​a​f​t​?
+	 */
+	SANDBOX_REPLACE: string
+	/**
+	 * S​a​v​e​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e
+	 */
+	SANDBOX_SAVE: string
+	/**
+	 * D​r​a​f​t​ ​s​a​v​e​d​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.
+	 */
+	SANDBOX_SAVED: string
+	/**
+	 * D​e​l​e​t​e​ ​s​a​v​e​d​ ​d​r​a​f​t
+	 */
+	SANDBOX_REMOVE: string
+	/**
+	 * S​a​v​e​d​ ​d​r​a​f​t​ ​d​e​l​e​t​e​d​.
+	 */
+	SANDBOX_REMOVED: string
+	/**
+	 * E​x​p​o​r​t​ ​c​o​d​e
+	 */
+	SANDBOX_EXPORT: string
+	/**
+	 * I​n​p​u​t​s​,​ ​l​i​m​i​t​s​ ​a​n​d​ ​r​u​n​t​i​m​e
+	 */
+	SANDBOX_ADVANCED: string
+	/**
+	 * R​e​c​o​r​d​ ​s​t​e​p​s
+	 */
+	SANDBOX_RECORD: string
+	/**
+	 * E​a​c​h​ ​r​u​n​ ​u​s​e​s​ ​a​ ​f​r​e​s​h​ ​i​n​t​e​r​p​r​e​t​e​r​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.​ ​E​x​e​c​u​t​i​o​n​ ​h​a​s​ ​a​ ​f​i​v​e​-​s​e​c​o​n​d​ ​l​i​m​i​t​.​ ​R​e​c​o​r​d​i​n​g​ ​k​e​e​p​s​ ​u​p​ ​t​o​ ​2​5​6​ ​s​t​e​p​s​ ​a​n​d​ ​b​o​u​n​d​e​d​ ​p​r​e​v​i​e​w​s​.​ ​A​v​o​i​d​ ​s​e​c​r​e​t​s​.
+	 */
+	SANDBOX_LIMITS: string
+	/**
+	 * P​r​e​p​a​r​e​ ​n​e​x​t​ ​r​u​n
+	 */
+	SANDBOX_PREPARE: string
+	/**
+	 * P​r​e​p​a​r​i​n​g​…
+	 */
+	SANDBOX_PREPARING: string
+	/**
+	 * D​o​w​n​l​o​a​d​ ​t​h​e​ ​i​n​t​e​r​p​r​e​t​e​r​ ​w​i​t​h​o​u​t​ ​s​e​n​d​i​n​g​ ​o​r​ ​r​u​n​n​i​n​g​ ​y​o​u​r​ ​c​o​d​e​.
+	 */
+	SANDBOX_PREPARE_HINT: string
+	/**
+	 * S​t​a​n​d​a​r​d​ ​i​n​p​u​t
+	 */
+	SANDBOX_STDIN: string
+	/**
+	 * L​e​a​v​e​ ​t​h​e​ ​e​n​t​r​y​ ​b​l​a​n​k​ ​f​o​r​ ​a​ ​s​c​r​i​p​t​ ​o​r​ ​r​e​t​u​r​n​e​d​ ​f​u​n​c​t​i​o​n​.​ ​U​s​e​ ​r​e​a​d​L​i​n​e​(​)​ ​f​o​r​ ​t​e​x​t​ ​i​n​p​u​t​.
+	 */
+	SANDBOX_JS: string
+	/**
+	 * L​e​a​v​e​ ​t​h​e​ ​e​n​t​r​y​ ​b​l​a​n​k​ ​f​o​r​ ​a​ ​s​c​r​i​p​t​.​ ​U​s​e​ ​i​n​p​u​t​(​)​ ​f​o​r​ ​t​e​x​t​ ​i​n​p​u​t​.​ ​S​o​l​u​t​i​o​n​.​m​e​t​h​o​d​ ​e​n​t​r​i​e​s​ ​a​r​e​ ​s​u​p​p​o​r​t​e​d​.
+	 */
+	SANDBOX_PY: string
+	/**
+	 * d​S​t​r​u​c​t​ ​h​e​l​p​e​r​s
+	 */
+	SANDBOX_HELPERS: string
+	/**
+	 * F​o​r​ ​o​l​d​e​r​ ​e​x​a​m​p​l​e​s​,​ ​e​n​a​b​l​e​ ​Q​u​e​u​e​,​ ​P​r​i​o​r​i​t​y​Q​u​e​u​e​,​ ​A​r​r​a​y​P​r​o​x​y​ ​a​n​d​ ​h​i​g​h​l​i​g​h​t​ ​s​t​e​p​s​ ​f​o​r​ ​s​e​t​C​o​l​o​r​ ​a​n​d​ ​s​e​t​C​o​l​o​r​M​a​p​.
+	 */
+	SANDBOX_OLD: string
+	/**
+	 * E​d​i​t​e​d​ ​s​i​n​c​e​ ​l​a​s​t​ ​r​u​n​.​ ​R​u​n​ ​a​g​a​i​n​ ​t​o​ ​r​e​f​r​e​s​h​ ​t​h​e​ ​r​e​p​l​a​y​.
+	 */
+	SANDBOX_STALE: string
+	/**
+	 * S​t​o​p
+	 */
+	SANDBOX_STOP: string
+	/**
+	 * S​t​o​p​p​e​d
+	 */
+	SANDBOX_STOPPED: string
+	/**
+	 * R​u​n​n​i​n​g​…
+	 */
+	SANDBOX_RUNNING: string
+	/**
+	 * S​t​a​r​t​i​n​g​ ​i​n​t​e​r​p​r​e​t​e​r​…
+	 */
+	SANDBOX_BOOT: string
+	/**
+	 * R​e​s​u​l​t
+	 */
+	SANDBOX_RESULT: string
+	/**
+	 * A​r​g​u​m​e​n​t​s​ ​a​f​t​e​r​ ​e​x​e​c​u​t​i​o​n
+	 */
+	SANDBOX_AFTER: string
+	/**
+	 * F​i​r​s​t​ ​{​c​o​u​n​t​}​ ​o​b​s​e​r​v​a​t​i​o​n​s​ ​o​n​l​y​.
+	 * @param {number} count
+	 */
+	SANDBOX_LIMITED: RequiredParams<'count'>
+	/**
+	 * C​o​n​s​o​l​e
+	 */
+	SANDBOX_CONSOLE: string
+	/**
+	 * R​e​a​d​y​ ​t​o​ ​r​u​n
+	 */
+	SANDBOX_READY: string
+	/**
+	 * Y​o​u​r​ ​r​e​p​l​a​y​ ​w​i​l​l​ ​a​p​p​e​a​r​ ​h​e​r​e
+	 */
+	SANDBOX_WAIT: string
+	/**
+	 * R​e​c​o​r​d​i​n​g​ ​i​s​ ​o​f​f
+	 */
+	SANDBOX_OFF: string
+	/**
+	 * N​o​ ​v​i​s​i​b​l​e​ ​l​o​c​a​l​s​ ​a​t​ ​t​h​i​s​ ​s​t​e​p
+	 */
+	SANDBOX_NO_DATA: string
+	/**
+	 * U​n​a​v​a​i​l​a​b​l​e​ ​a​t​ ​t​h​i​s​ ​s​t​e​p
+	 */
+	SANDBOX_UNAVAILABLE: string
+	/**
+	 * I​n​c​o​m​p​l​e​t​e​ ​r​e​c​o​r​d​i​n​g​.​ ​S​o​m​e​ ​c​h​a​n​g​e​s​ ​o​r​ ​c​a​l​l​e​r​s​ ​m​a​y​ ​b​e​ ​m​i​s​s​i​n​g​.
+	 */
+	SANDBOX_PARTIAL: string
+	/**
+	 * S​t​e​p
+	 */
+	SANDBOX_STEP: string
+	/**
+	 * P​r​e​v​i​o​u​s
+	 */
+	SANDBOX_PREV: string
+	/**
+	 * L​i​n​e
+	 */
+	SANDBOX_LINE: string
+	/**
+	 * R​e​p​l​a​y
+	 */
+	SANDBOX_REPLAY: string
+	/**
+	 * P​i​n
+	 */
+	SANDBOX_PIN: string
+	/**
+	 * U​n​p​i​n
+	 */
+	SANDBOX_UNPIN: string
+	/**
+	 * P​i​n​n​e​d
+	 */
+	SANDBOX_PINNED: string
+	/**
+	 * U​n​c​h​a​n​g​e​d
+	 */
+	SANDBOX_NO_CHANGE: string
+	/**
+	 * T​r​u​n​c​a​t​e​d​ ​v​a​l​u​e
+	 */
+	SANDBOX_TRUNCATED: string
+	/**
+	 * A​l​l​ ​v​a​r​i​a​b​l​e​s
+	 */
+	SANDBOX_MORE: string
+	/**
+	 * P​r​e​v​i​o​u​s​ ​c​h​a​n​g​e
+	 */
+	SANDBOX_PREV_WRITE: string
+	/**
+	 * N​e​x​t​ ​c​h​a​n​g​e
+	 */
+	SANDBOX_NEXT_WRITE: string
+	/**
+	 * S​t​e​p​ ​i​n​t​o
+	 */
+	SANDBOX_INTO: string
+	/**
+	 * S​t​e​p​ ​o​v​e​r
+	 */
+	SANDBOX_OVER: string
+	/**
+	 * S​t​e​p​ ​o​u​t
+	 */
+	SANDBOX_OUT: string
+	/**
+	 * O​t​h​e​r​ ​c​a​l​l​e​r​s
+	 */
+	SANDBOX_MORE_CALLS: string
+	/**
+	 * N​o​ ​f​u​r​t​h​e​r​ ​c​a​l​l​ ​b​o​u​n​d​a​r​y​ ​w​a​s​ ​r​e​c​o​r​d​e​d​.
+	 */
+	SANDBOX_NO_TARGET: string
+	/**
+	 * C​u​r​r​e​n​t​ ​c​a​l​l
+	 */
+	SANDBOX_CURRENT: string
+	/**
+	 * R​e​t​u​r​n​e​d
+	 */
+	SANDBOX_RETURN: string
+	/**
+	 * S​t​e​p​p​i​n​g​ ​o​p​t​i​o​n​s
+	 */
+	SANDBOX_CONTROLS: string
+	/**
+	 * P​i​n​ ​r​e​c​o​r​d​e​d​ ​v​a​r​i​a​b​l​e
+	 */
+	SANDBOX_EDITOR_PIN: string
+	/**
+	 * P​r​e​v​i​o​u​s​ ​u​p​d​a​t​e
+	 */
+	SANDBOX_PREV_MICRO: string
+	/**
+	 * N​e​x​t​ ​u​p​d​a​t​e
+	 */
+	SANDBOX_NEXT_MICRO: string
+	/**
+	 * C​h​o​o​s​e​ ​e​n​t​r​y​ ​p​o​i​n​t
+	 */
+	SANDBOX_CHOOSE: string
+	/**
+	 * O​u​t​ ​o​f​ ​s​c​o​p​e
+	 */
+	SANDBOX_MISSING: string
+	/**
+	 * D​i​s​c​a​r​d​ ​t​h​i​s​ ​s​a​v​e​d​ ​c​o​p​y​?
+	 */
+	SANDBOX_DISCARD: string
+	/**
+	 * N​o​ ​s​t​e​p​s​ ​r​e​c​o​r​d​e​d​.​ ​S​e​e​ ​t​h​e​ ​r​e​s​u​l​t​ ​a​b​o​v​e​.
+	 */
+	SANDBOX_NO_TRACE: string
+	/**
+	 * S​a​v​i​n​g​ ​i​n​c​l​u​d​e​s​ ​i​n​p​u​t​s​ ​a​n​d​ ​c​o​d​e​.​ ​A​n​y​o​n​e​ ​u​s​i​n​g​ ​t​h​i​s​ ​b​r​o​w​s​e​r​ ​p​r​o​f​i​l​e​ ​c​a​n​ ​s​e​e​ ​t​h​e​m​.
+	 */
+	SANDBOX_LOCAL_SAVE: string
+	/**
+	 * E​x​c​e​p​t​i​o​n
+	 */
+	SANDBOX_EXCEPTION: string
+	/**
+	 * C​o​d​e​ ​e​d​i​t​o​r
+	 */
+	SANDBOX_EDITOR: string
+	/**
+	 * B​r​o​w​s​e​r​ ​s​t​o​r​a​g​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​E​x​p​o​r​t​ ​y​o​u​r​ ​c​o​d​e​ ​b​e​f​o​r​e​ ​r​e​l​o​a​d​i​n​g​.
+	 */
+	SANDBOX_STORE_ERROR: string
+	/**
+	 * M​a​p​ ​r​e​c​o​r​d​s​ ​t​o​ ​a​ ​g​r​a​p​h
+	 */
+	SANDBOX_MAP: string
+	/**
+	 * N​o​d​e​ ​I​D
+	 */
+	SANDBOX_ID: string
+	/**
+	 * O​u​t​g​o​i​n​g​ ​l​i​n​k​s
+	 */
+	SANDBOX_LINKS: string
+	/**
+	 * D​e​s​t​i​n​a​t​i​o​n
+	 */
+	SANDBOX_TO: string
+	/**
+	 * W​e​i​g​h​t
+	 */
+	SANDBOX_WEIGHT: string
+	/**
+	 * N​o​n​e
+	 */
+	SANDBOX_NONE: string
+	/**
+	 * M​i​s​s​i​n​g​ ​f​i​e​l​d
+	 */
+	SANDBOX_ABSENT: string
+	/**
+	 * P​r​e​v​i​e​w​ ​g​r​a​p​h
+	 */
+	SANDBOX_PREVIEW_GRAPH: string
+	/**
+	 * N​o​ ​o​u​t​g​o​i​n​g​ ​e​d​g​e​s
+	 */
+	SANDBOX_NO_EDGES: string
+	/**
+	 * U​n​d​o​ ​m​a​p​p​i​n​g
+	 */
+	SANDBOX_UNDO_MAP: string
+	/**
+	 * S​t​a​c​k​ ​·​ ​t​o​p​ ​l​a​s​t
+	 */
+	SANDBOX_STACK: string
+	/**
+	 * Q​u​e​u​e​ ​·​ ​f​r​o​n​t​ ​f​i​r​s​t
+	 */
+	SANDBOX_QUEUE: string
+	/**
+	 * A​r​g​u​m​e​n​t​s​ ​·​ ​J​S​O​N​ ​a​r​r​a​y​ ​o​r​ ​o​b​j​e​c​t
+	 */
+	SANDBOX_NAMED_INPUT: string
+	/**
+	 * P​a​s​s​ ​a​ ​p​o​s​i​t​i​o​n​a​l​ ​a​r​r​a​y​ ​o​r​ ​a​ ​J​S​O​N​ ​o​b​j​e​c​t​ ​w​i​t​h​ ​p​a​r​a​m​e​t​e​r​ ​n​a​m​e​s​.​ ​L​e​a​v​e​ ​t​h​e​ ​e​n​t​r​y​ ​b​l​a​n​k​ ​f​o​r​ ​a​ ​s​c​r​i​p​t​.
+	 */
+	SANDBOX_NAMED_HINT: string
+	/**
+	 * F​u​l​l​ ​v​a​l​u​e
+	 */
+	SANDBOX_SHOW_VALUE: string
+	/**
 	 * A​c​t​i​o​n
 	 */
 	ACTION: string
@@ -1611,6 +2036,430 @@ type RootTranslation = {
 }
 
 export type TranslationFunctions = {
+	/**
+	 * View as
+	 */
+	SANDBOX_VIEW_AS: () => LocalizedString
+	/**
+	 * Automatic
+	 */
+	SANDBOX_AUTO: () => LocalizedString
+	/**
+	 * Directed edge list
+	 */
+	SANDBOX_EDGES: () => LocalizedString
+	/**
+	 * Adjacency list
+	 */
+	SANDBOX_ADJACENCY: () => LocalizedString
+	/**
+	 * Ordered slots
+	 */
+	SANDBOX_ROW: () => LocalizedString
+	/**
+	 * Empty
+	 */
+	SANDBOX_EMPTY: () => LocalizedString
+	/**
+	 * Reset view type
+	 */
+	SANDBOX_UNDO_VIEW: () => LocalizedString
+	/**
+	 * Cannot draw this mapping. Check node IDs, directions and weights, or use a smaller example.
+	 */
+	SANDBOX_INVALID_GRAPH: () => LocalizedString
+	/**
+	 * Open sandbox
+	 */
+	SANDBOX_OPEN: () => LocalizedString
+	/**
+	 * Trace your code
+	 */
+	SANDBOX_TITLE: () => LocalizedString
+	/**
+	 * Runs on this device
+	 */
+	SANDBOX_LOCAL: () => LocalizedString
+	/**
+	 * Paste code
+	 */
+	SANDBOX_PASTE: () => LocalizedString
+	/**
+	 * Paste over the selected code. Undo restores the previous version.
+	 */
+	SANDBOX_PASTE_HINT: () => LocalizedString
+	/**
+	 * Plain text
+	 */
+	SANDBOX_PLAIN: () => LocalizedString
+	/**
+	 * Source code
+	 */
+	SANDBOX_SOURCE: () => LocalizedString
+	/**
+	 * Arguments · JSON array
+	 */
+	SANDBOX_INPUT: () => LocalizedString
+	/**
+	 * Entry point
+	 */
+	SANDBOX_ENTRY: () => LocalizedString
+	/**
+	 * Script
+	 */
+	SANDBOX_SCRIPT: () => LocalizedString
+	/**
+	 * Choose a function or run as a script.
+	 */
+	SANDBOX_SELECT: () => LocalizedString
+	/**
+	 * Enter arguments as a JSON array, for example [[3,1,2]].
+	 */
+	SANDBOX_JSON: () => LocalizedString
+	/**
+	 * Missing argument
+	 */
+	SANDBOX_REQUIRED: () => LocalizedString
+	/**
+	 * Use the parameter names shown or supply a positional array.
+	 */
+	SANDBOX_NAMED: () => LocalizedString
+	/**
+	 * Use named JSON arguments for keyword-only parameters.
+	 */
+	SANDBOX_KEYWORDS: () => LocalizedString
+	/**
+	 * Input preview
+	 */
+	SANDBOX_PREVIEW: () => LocalizedString
+	/**
+	 * Use at most 32,768 characters of code.
+	 */
+	SANDBOX_LONG: () => LocalizedString
+	/**
+	 * Check the entry name and input sizes.
+	 */
+	SANDBOX_BAD_ENTRY: () => LocalizedString
+	/**
+	 * Restore sample
+	 */
+	SANDBOX_RESUME: () => LocalizedString
+	/**
+	 * Blank script
+	 */
+	SANDBOX_BLANK: () => LocalizedString
+	/**
+	 * Replace this draft?
+	 */
+	SANDBOX_REPLACE: () => LocalizedString
+	/**
+	 * Save on this device
+	 */
+	SANDBOX_SAVE: () => LocalizedString
+	/**
+	 * Draft saved on this device.
+	 */
+	SANDBOX_SAVED: () => LocalizedString
+	/**
+	 * Delete saved draft
+	 */
+	SANDBOX_REMOVE: () => LocalizedString
+	/**
+	 * Saved draft deleted.
+	 */
+	SANDBOX_REMOVED: () => LocalizedString
+	/**
+	 * Export code
+	 */
+	SANDBOX_EXPORT: () => LocalizedString
+	/**
+	 * Inputs, limits and runtime
+	 */
+	SANDBOX_ADVANCED: () => LocalizedString
+	/**
+	 * Record steps
+	 */
+	SANDBOX_RECORD: () => LocalizedString
+	/**
+	 * Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Avoid secrets.
+	 */
+	SANDBOX_LIMITS: () => LocalizedString
+	/**
+	 * Prepare next run
+	 */
+	SANDBOX_PREPARE: () => LocalizedString
+	/**
+	 * Preparing…
+	 */
+	SANDBOX_PREPARING: () => LocalizedString
+	/**
+	 * Download the interpreter without sending or running your code.
+	 */
+	SANDBOX_PREPARE_HINT: () => LocalizedString
+	/**
+	 * Standard input
+	 */
+	SANDBOX_STDIN: () => LocalizedString
+	/**
+	 * Leave the entry blank for a script or returned function. Use readLine() for text input.
+	 */
+	SANDBOX_JS: () => LocalizedString
+	/**
+	 * Leave the entry blank for a script. Use input() for text input. Solution.method entries are supported.
+	 */
+	SANDBOX_PY: () => LocalizedString
+	/**
+	 * dStruct helpers
+	 */
+	SANDBOX_HELPERS: () => LocalizedString
+	/**
+	 * For older examples, enable Queue, PriorityQueue, ArrayProxy and highlight steps for setColor and setColorMap.
+	 */
+	SANDBOX_OLD: () => LocalizedString
+	/**
+	 * Edited since last run. Run again to refresh the replay.
+	 */
+	SANDBOX_STALE: () => LocalizedString
+	/**
+	 * Stop
+	 */
+	SANDBOX_STOP: () => LocalizedString
+	/**
+	 * Stopped
+	 */
+	SANDBOX_STOPPED: () => LocalizedString
+	/**
+	 * Running…
+	 */
+	SANDBOX_RUNNING: () => LocalizedString
+	/**
+	 * Starting interpreter…
+	 */
+	SANDBOX_BOOT: () => LocalizedString
+	/**
+	 * Result
+	 */
+	SANDBOX_RESULT: () => LocalizedString
+	/**
+	 * Arguments after execution
+	 */
+	SANDBOX_AFTER: () => LocalizedString
+	/**
+	 * First {count} observations only.
+	 */
+	SANDBOX_LIMITED: (arg: { count: number }) => LocalizedString
+	/**
+	 * Console
+	 */
+	SANDBOX_CONSOLE: () => LocalizedString
+	/**
+	 * Ready to run
+	 */
+	SANDBOX_READY: () => LocalizedString
+	/**
+	 * Your replay will appear here
+	 */
+	SANDBOX_WAIT: () => LocalizedString
+	/**
+	 * Recording is off
+	 */
+	SANDBOX_OFF: () => LocalizedString
+	/**
+	 * No visible locals at this step
+	 */
+	SANDBOX_NO_DATA: () => LocalizedString
+	/**
+	 * Unavailable at this step
+	 */
+	SANDBOX_UNAVAILABLE: () => LocalizedString
+	/**
+	 * Incomplete recording. Some changes or callers may be missing.
+	 */
+	SANDBOX_PARTIAL: () => LocalizedString
+	/**
+	 * Step
+	 */
+	SANDBOX_STEP: () => LocalizedString
+	/**
+	 * Previous
+	 */
+	SANDBOX_PREV: () => LocalizedString
+	/**
+	 * Line
+	 */
+	SANDBOX_LINE: () => LocalizedString
+	/**
+	 * Replay
+	 */
+	SANDBOX_REPLAY: () => LocalizedString
+	/**
+	 * Pin
+	 */
+	SANDBOX_PIN: () => LocalizedString
+	/**
+	 * Unpin
+	 */
+	SANDBOX_UNPIN: () => LocalizedString
+	/**
+	 * Pinned
+	 */
+	SANDBOX_PINNED: () => LocalizedString
+	/**
+	 * Unchanged
+	 */
+	SANDBOX_NO_CHANGE: () => LocalizedString
+	/**
+	 * Truncated value
+	 */
+	SANDBOX_TRUNCATED: () => LocalizedString
+	/**
+	 * All variables
+	 */
+	SANDBOX_MORE: () => LocalizedString
+	/**
+	 * Previous change
+	 */
+	SANDBOX_PREV_WRITE: () => LocalizedString
+	/**
+	 * Next change
+	 */
+	SANDBOX_NEXT_WRITE: () => LocalizedString
+	/**
+	 * Step into
+	 */
+	SANDBOX_INTO: () => LocalizedString
+	/**
+	 * Step over
+	 */
+	SANDBOX_OVER: () => LocalizedString
+	/**
+	 * Step out
+	 */
+	SANDBOX_OUT: () => LocalizedString
+	/**
+	 * Other callers
+	 */
+	SANDBOX_MORE_CALLS: () => LocalizedString
+	/**
+	 * No further call boundary was recorded.
+	 */
+	SANDBOX_NO_TARGET: () => LocalizedString
+	/**
+	 * Current call
+	 */
+	SANDBOX_CURRENT: () => LocalizedString
+	/**
+	 * Returned
+	 */
+	SANDBOX_RETURN: () => LocalizedString
+	/**
+	 * Stepping options
+	 */
+	SANDBOX_CONTROLS: () => LocalizedString
+	/**
+	 * Pin recorded variable
+	 */
+	SANDBOX_EDITOR_PIN: () => LocalizedString
+	/**
+	 * Previous update
+	 */
+	SANDBOX_PREV_MICRO: () => LocalizedString
+	/**
+	 * Next update
+	 */
+	SANDBOX_NEXT_MICRO: () => LocalizedString
+	/**
+	 * Choose entry point
+	 */
+	SANDBOX_CHOOSE: () => LocalizedString
+	/**
+	 * Out of scope
+	 */
+	SANDBOX_MISSING: () => LocalizedString
+	/**
+	 * Discard this saved copy?
+	 */
+	SANDBOX_DISCARD: () => LocalizedString
+	/**
+	 * No steps recorded. See the result above.
+	 */
+	SANDBOX_NO_TRACE: () => LocalizedString
+	/**
+	 * Saving includes inputs and code. Anyone using this browser profile can see them.
+	 */
+	SANDBOX_LOCAL_SAVE: () => LocalizedString
+	/**
+	 * Exception
+	 */
+	SANDBOX_EXCEPTION: () => LocalizedString
+	/**
+	 * Code editor
+	 */
+	SANDBOX_EDITOR: () => LocalizedString
+	/**
+	 * Browser storage unavailable. Export your code before reloading.
+	 */
+	SANDBOX_STORE_ERROR: () => LocalizedString
+	/**
+	 * Map records to a graph
+	 */
+	SANDBOX_MAP: () => LocalizedString
+	/**
+	 * Node ID
+	 */
+	SANDBOX_ID: () => LocalizedString
+	/**
+	 * Outgoing links
+	 */
+	SANDBOX_LINKS: () => LocalizedString
+	/**
+	 * Destination
+	 */
+	SANDBOX_TO: () => LocalizedString
+	/**
+	 * Weight
+	 */
+	SANDBOX_WEIGHT: () => LocalizedString
+	/**
+	 * None
+	 */
+	SANDBOX_NONE: () => LocalizedString
+	/**
+	 * Missing field
+	 */
+	SANDBOX_ABSENT: () => LocalizedString
+	/**
+	 * Preview graph
+	 */
+	SANDBOX_PREVIEW_GRAPH: () => LocalizedString
+	/**
+	 * No outgoing edges
+	 */
+	SANDBOX_NO_EDGES: () => LocalizedString
+	/**
+	 * Undo mapping
+	 */
+	SANDBOX_UNDO_MAP: () => LocalizedString
+	/**
+	 * Stack · top last
+	 */
+	SANDBOX_STACK: () => LocalizedString
+	/**
+	 * Queue · front first
+	 */
+	SANDBOX_QUEUE: () => LocalizedString
+	/**
+	 * Arguments · JSON array or object
+	 */
+	SANDBOX_NAMED_INPUT: () => LocalizedString
+	/**
+	 * Pass a positional array or a JSON object with parameter names. Leave the entry blank for a script.
+	 */
+	SANDBOX_NAMED_HINT: () => LocalizedString
+	/**
+	 * Full value
+	 */
+	SANDBOX_SHOW_VALUE: () => LocalizedString
 	/**
 	 * Action
 	 */

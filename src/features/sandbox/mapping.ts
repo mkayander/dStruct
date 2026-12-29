@@ -1,6 +1,7 @@
 import type { Snapshot } from "#/features/studio/liveSnapshot";
+import { sequence } from "#/features/visualization/project";
 
-import { container, type RecordValue } from "./watch";
+import { container, type RecordValue } from "./values";
 
 export type Mapping = {
   version: 1;
@@ -110,6 +111,7 @@ export function mapGraph(value: unknown, mapping: Mapping): Result {
       )
         return { error: "Choose a short numeric weight or omit weights." };
       edges.push({
+        directed: true,
         from: ids.get(id)!,
         to: ids.get(to)!,
         label: weight === undefined ? undefined : String(weight),
@@ -122,10 +124,19 @@ export function mapGraph(value: unknown, mapping: Mapping): Result {
       );
     }
   }
+  return layout(ids, edges, summary, container(value) ? value.$id : undefined);
+}
+
+function layout(
+  ids: Map<string | number, string>,
+  edges: Snapshot["edges"],
+  summary: string[],
+  objectId?: number,
+): Result {
   // Sort by identity so changes in input order don't rotate the entire graph.
-  const radius = Math.max(2.4, nodes.length / 3);
+  const radius = Math.max(2.4, ids.size / 3);
   const marks = [...ids.keys()].sort().map((id, i) => {
-    const angle = (2 * Math.PI * i) / nodes.length;
+    const angle = (2 * Math.PI * i) / ids.size;
     return {
       id: ids.get(id)!,
       value: String(id),
@@ -133,12 +144,13 @@ export function mapGraph(value: unknown, mapping: Mapping): Result {
       y: radius + 1 + radius * Math.cos(angle),
       z: 0.6 * Math.sin(2 * angle),
       size: 1.04,
-      level: i / nodes.length,
+      level: i / ids.size,
     };
   });
   return {
     snapshot: {
       kind: "graph",
+      objectId,
       marks,
       edges,
       width: radius * 2 + 4,
@@ -146,4 +158,62 @@ export function mapGraph(value: unknown, mapping: Mapping): Result {
     },
     summary,
   };
+}
+
+export type GraphView = "edges" | "adjacency";
+
+// A matrix is not evidence of a graph. This conversion runs only after
+// explicit selection. Adjacency rows are indexed from zero, including isolates.
+export function graphView(value: unknown, view: GraphView): Snapshot | null {
+  const rows = sequence(value);
+  if (!container(value) || !rows?.length || rows.length > 16) return null;
+  const ids = new Map<string | number, string>();
+  const edges: Snapshot["edges"] = [];
+  const pairs = new Set<string>();
+  const labels = new Set<string>();
+  function add(id: string | number) {
+    if (ids.has(id)) return true;
+    if (labels.has(String(id)) || ids.size === 16) return false;
+    labels.add(String(id));
+    ids.set(id, typeof id + ":" + id);
+    return true;
+  }
+  const adjacent = view === "adjacency";
+  if (adjacent) rows.forEach((_, index) => add(index));
+  for (const [index, row] of rows.entries()) {
+    const data = sequence(row);
+    if (!data || (!adjacent && (data.length < 2 || data.length > 3)))
+      return null;
+    const source = adjacent ? index : data[0];
+    if (!validKey(source) || !add(source)) return null;
+    for (const entry of adjacent ? data : [data.slice(1)]) {
+      const pair = adjacent ? (sequence(entry) ?? [entry]) : data.slice(1);
+      const [to, weight] = pair;
+      if (
+        !validKey(to) ||
+        to === source ||
+        pair.length > 2 ||
+        edges.length === 32
+      )
+        return null;
+      if (adjacent ? !ids.has(to) : !add(to)) return null;
+      if (
+        pair.length === 2 &&
+        (typeof weight !== "number" || !validKey(weight))
+      )
+        return null;
+      const from = ids.get(source)!;
+      const target = ids.get(to)!;
+      const key = JSON.stringify([from, target]);
+      if (pairs.has(key)) return null;
+      pairs.add(key);
+      edges.push({
+        from,
+        to: target,
+        directed: true,
+        label: weight === undefined ? undefined : String(weight),
+      });
+    }
+  }
+  return layout(ids, edges, [], value.$id).snapshot ?? null;
 }

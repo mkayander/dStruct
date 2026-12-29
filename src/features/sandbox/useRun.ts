@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from "react";
+
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+
+import { execute, prepare } from "./client";
+import type { Language } from "./drafts";
+import { type Job, type Observation, PROTOCOL_VERSION } from "./protocol";
+import { type Cursor, timeline } from "./timeline";
+import { display, unpack } from "./watch";
+
+const empty = timeline([]);
+const start: Cursor = { index: 0, direction: "seek" };
+
+export function useRun(graphics: boolean, playground: boolean) {
+  const { LL } = useI18nContext();
+  const prepared = useRef<ReturnType<typeof prepare> | null>(null);
+  const controller = useRef<AbortController | null>(null);
+  const [preparation, setPreparation] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [message, setMessage] = useState("");
+  const [after, setAfter] = useState("");
+  const [id, setId] = useState("");
+  const [trace, setTrace] = useState(empty);
+  const [cursor, setCursor] = useState(start);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [stale, setStale] = useState(false);
+  const [caller, setCaller] = useState<number>();
+  const positioned = useRef(false);
+  const last = trace.steps.length - 1;
+  const index = cursor.index;
+
+  function discard() {
+    prepared.current?.close();
+    prepared.current = null;
+    setPreparation("");
+  }
+  function warm(language: Language) {
+    discard();
+    setPreparation(LL.SANDBOX_PREPARING());
+    try {
+      prepared.current = prepare(language, setPreparation);
+    } catch (error) {
+      setPreparation(
+        error instanceof Error ? error.message : LL.SANDBOX_UNAVAILABLE(),
+      );
+    }
+  }
+  function clear(status = "", edited = false) {
+    controller.current?.abort();
+    controller.current = null;
+    setBusy(false);
+    setStarted(false);
+    setPlaying(false);
+    setTrace(empty);
+    setCursor(start);
+    setCaller(undefined);
+    setMessage(status);
+    setAfter("");
+    positioned.current = false;
+    setStale(edited && (stale || !!id));
+    setId("");
+  }
+  // Navigation must release both an unused interpreter and an executing one.
+  useEffect(
+    () => () => {
+      prepared.current?.close();
+      controller.current?.abort();
+      setPreparation("");
+      setBusy(false);
+      setPlaying(false);
+    },
+    [],
+  );
+  // Playback only commits actual events. Camera motion never advances the cursor.
+  useEffect(() => {
+    if (!playing) return;
+    const timer = setTimeout(() => {
+      if (index >= last) setPlaying(false);
+      else {
+        setCursor({ index: index + 1, from: index, direction: "forward" });
+        if (index + 1 === last) setPlaying(false);
+      }
+    }, 520 / speed);
+    return () => clearTimeout(timer);
+  }, [playing, index, last, speed]);
+  function seek(target: number, direction: Cursor["direction"] = "seek") {
+    setPlaying(false);
+    setCaller(undefined);
+    positioned.current = true;
+    setCursor({
+      index: target,
+      from: direction === "seek" ? undefined : index,
+      direction,
+    });
+  }
+  function toggle() {
+    if (index === last) seek(0);
+    setCaller(undefined);
+    setPlaying(!playing);
+  }
+
+  async function run(request: Omit<Job, "version" | "id">) {
+    clear();
+    const token = new AbortController();
+    controller.current = token;
+    const runId = crypto.randomUUID();
+    setId(runId);
+    setBusy(true);
+    const steps: Observation[] = [];
+    const runtime = prepared.current;
+    setPreparation("");
+    let paint = 0;
+    function publish() {
+      paint = 0;
+      if (token.signal.aborted) return;
+      const data = timeline(steps);
+      setTrace(data);
+      // Commit the first completed write as soon as its batch arrives.
+      // Later batches cannot override a manual seek.
+      // The plain lab opens on the first inspectable bindings, skipping a
+      // Python module prelude while retaining JavaScript's first call.
+      if (!positioned.current && !playground && data.firstBinding > 0) {
+        positioned.current = true;
+        setCursor({ index: data.firstBinding, direction: "seek" });
+      }
+      if (!positioned.current && playground && data.start > 0) {
+        positioned.current =
+          data.steps[data.start]?.changes.some(
+            (change) => !!change.before && !!change.after,
+          ) ?? false;
+        setCursor({ index: data.start, direction: "seek" });
+      }
+    }
+    try {
+      const result = await execute(
+        { ...request, id: runId, version: PROTOCOL_VERSION },
+        token.signal,
+        (batch) => {
+          if (token.signal.aborted) return;
+          const first = !steps.length;
+          steps.push(...batch);
+          if (first) publish();
+          else if (!paint) paint = requestAnimationFrame(publish);
+        },
+        {
+          prepared: runtime ?? undefined,
+          graphics,
+          onStart: () => {
+            if (!token.signal.aborted) setStarted(true);
+          },
+        },
+      );
+      if (token.signal.aborted) return;
+      setAfter(display(unpack(result.argumentsAfter)));
+      setMessage(
+        (result.limited
+          ? LL.SANDBOX_LIMITED({ count: steps.length }) + " "
+          : "") +
+          LL.SANDBOX_RESULT() +
+          " · " +
+          display(unpack(result.value)),
+      );
+    } catch (error) {
+      if (!token.signal.aborted)
+        setMessage(
+          error instanceof Error && error.name !== "ZodError"
+            ? error.message
+            : LL.SANDBOX_BAD_ENTRY(),
+        );
+    } finally {
+      if (paint) {
+        cancelAnimationFrame(paint);
+        publish();
+      }
+      runtime?.close();
+      if (prepared.current === runtime) prepared.current = null;
+      if (!token.signal.aborted) {
+        controller.current = null;
+        setBusy(false);
+      }
+    }
+  }
+  return {
+    id,
+    busy,
+    started,
+    trace,
+    cursor,
+    playing,
+    speed,
+    caller,
+    message,
+    after,
+    stale,
+    preparation,
+    warm,
+    discard,
+    clear,
+    run,
+    seek,
+    toggle,
+    setPlaying,
+    setSpeed,
+    setCaller,
+  };
+}
+
+export type RunState = ReturnType<typeof useRun>;

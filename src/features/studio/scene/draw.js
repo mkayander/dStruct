@@ -248,6 +248,8 @@ export function liveBars(
   time,
   still,
   scale,
+  linear = false,
+  highlights,
 ) {
   art = renderer;
   light = art.light;
@@ -264,13 +266,17 @@ export function liveBars(
       mix(from.z, mark.z, fraction),
     );
     const height = mix(from.y, mark.y, fraction) * scale;
-    const active = mark.id === focus;
-    const angle = Math.atan2(4.35 * Math.sin(theta), -6.7 * Math.cos(theta));
-    const width = Math.min(
-      1.16,
-      (Math.hypot(6.7 * Math.cos(theta), 4.35 * Math.sin(theta)) * 3.5) /
-        Math.max(1, count - 1),
-    );
+    const active = mark.id === focus || highlights?.includes(mark.id);
+    const angle = linear
+      ? 0
+      : Math.atan2(4.35 * Math.sin(theta), -6.7 * Math.cos(theta));
+    const width = linear
+      ? mark.size
+      : Math.min(
+          1.16,
+          (Math.hypot(6.7 * Math.cos(theta), 4.35 * Math.sin(theta)) * 3.5) /
+            Math.max(1, count - 1),
+        );
     const color = active
       ? blend(hot, amber, 0.65)
       : spectrum(mix(from.level, mark.level, fraction));
@@ -286,7 +292,16 @@ export function liveBars(
       fraction,
       i,
     );
-    if (active) end = vector(point.x, height + 0.09, point.z);
+    if (linear && count <= 10 && mark.value.length <= 4)
+      renderer.label(
+        point.x,
+        height + 0.46,
+        point.z,
+        mark.value,
+        1.08,
+        mark.id,
+      );
+    if (mark.id === focus) end = vector(point.x, height + 0.09, point.z);
     if (mark.id === priorFocus) start = vector(point.x, height + 0.09, point.z);
   }
   if (start && end && priorFocus !== focus) {

@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-const common = { id: z.string().uuid(), version: z.literal(2) };
+export const PROTOCOL_VERSION = 3 as const;
+const common = { id: z.string().uuid(), version: z.literal(PROTOCOL_VERSION) };
+const position = z.number().int().min(1).max(32769);
+const frameId = z.number().int().min(1).max(256);
 export const requestSchema = z.strictObject({
   ...common,
   language: z.enum(["javascript", "python"]),
@@ -27,6 +30,23 @@ export const eventSchema = z.strictObject({
     "highlight",
   ]),
   value: z.string().max(2000),
+  // Only runtime probes carry attribution. Console output and legacy
+  // annotations must not be interpreted as a completed instruction.
+  // At a throw, value describes the error and locals contains any visible
+  // earlier writes within the interrupted statement.
+  locals: z.string().max(2000).optional(),
+  frame: frameId.optional(),
+  parent: frameId.optional(),
+  callLine: position.optional(),
+  column: position.optional(),
+  endLine: position.optional(),
+  endColumn: position.optional(),
+  phase: z.enum(["enter", "after", "return", "throw", "unwind"]).optional(),
+  bindings: z
+    .record(z.string().max(80), z.string().max(100))
+    .refine((items) => Object.keys(items).length <= 16)
+    .optional(),
+  removed: z.array(z.string().max(80)).max(16).optional(),
 });
 export const responseSchema = z.discriminatedUnion("type", [
   z.strictObject({

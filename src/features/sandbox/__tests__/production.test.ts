@@ -9,9 +9,10 @@ afterEach(() => {
 
 it.each([
   {},
-  { version: 2, languages: ["python"] },
-  { version: 2, languages: ["javascript"], tracing: false },
-  { version: 2, languages: ["javascript"], tracing: true, graphics: false },
+  { version: 2, languages: ["javascript"], tracing: true, graphics: true },
+  { version: 3, languages: ["python"] },
+  { version: 3, languages: ["javascript"], tracing: false },
+  { version: 3, languages: ["javascript"], tracing: true, graphics: false },
 ])(
   "withholds source when production gates change after opening the editor",
   async (release) => {
@@ -22,7 +23,7 @@ it.each([
       {
         id: crypto.randomUUID(),
         language: "javascript",
-        version: 2,
+        version: 3,
         code: "return 31415",
         entry: "",
         input: "[]",
@@ -41,7 +42,7 @@ it.each([
       new MessageEvent("message", {
         source,
         origin,
-        data: { version: 2, type: "ready", language: "javascript" },
+        data: { version: 3, type: "ready", language: "javascript" },
       }),
     );
     await expect(result).rejects.toThrow("settings changed");
@@ -63,7 +64,7 @@ it("starts a prepared production VM without a Run request and expires the permis
   try {
     const { execute, prepare } = await import("../client");
     const release = {
-      version: 2,
+      version: 3,
       languages: ["javascript"],
       tracing: true,
       graphics: true,
@@ -81,7 +82,7 @@ it("starts a prepared production VM without a Run request and expires the permis
         new MessageEvent("message", {
           source,
           origin,
-          data: { version: 2, type: "ready", language: "javascript" },
+          data: { version: 3, type: "ready", language: "javascript" },
         }),
       );
       return send;
@@ -95,7 +96,7 @@ it("starts a prepared production VM without a Run request and expires the permis
     const job = {
       id: crypto.randomUUID(),
       language: "javascript",
-      version: 2,
+      version: 3,
       code: "return 31415",
       entry: "",
       input: "[]",
@@ -105,6 +106,7 @@ it("starts a prepared production VM without a Run request and expires the permis
     expect(check).toHaveBeenCalledOnce();
     expect(send).toHaveBeenCalledOnce();
     controller.abort();
+    vi.advanceTimersByTime(100);
     await expect(run).rejects.toThrow("Stopped");
     vi.advanceTimersByTime(61000);
     const denied = execute(job, new AbortController().signal, vi.fn());

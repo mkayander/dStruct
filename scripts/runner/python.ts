@@ -6,7 +6,7 @@ import harness from "./trace.py";
 
 declare const loadPyodide: typeof loadRuntime;
 
-listen(async (assets) => {
+listen("python", async (assets) => {
   // Pyodide consumes only buffers supplied by the trusted bootstrap.
   // Worker response headers independently prohibit network and child workers.
   const base = location.origin + "/0.29.4/";
@@ -33,12 +33,18 @@ listen(async (assets) => {
     const output = channel(request);
     py.globals.set("_job", JSON.stringify(request));
     py.globals.set("_observe", (step: string) => {
-      if (output.full || typeof step !== "string" || step.length > 14000)
+      if (output.full || typeof step !== "string" || step.length > 14000) {
+        output.cut();
         return false;
+      }
       output.record(eventSchema.parse(JSON.parse(step)));
       return true;
     });
-    const result = JSON.parse(String(py.runPython(harness)));
-    output.done(result.value, result.argumentsAfter);
+    try {
+      const result = JSON.parse(String(py.runPython(harness)));
+      output.done(result.value, result.argumentsAfter);
+    } catch (error) {
+      output.fail(error);
+    }
   };
 });

@@ -1,88 +1,438 @@
 import { parse } from "@babel/parser";
 import type { Node, Statement } from "@babel/types";
 
-// Insert observations only at statement-list boundaries. No rewriting expressions,
-// evaluating getters or wrapping original statements in a new lexical scope.
+type Locals = Map<string, string>;
+
+function bind(locals: Locals, node: Node | null | undefined, frame: string) {
+  if (!node) return;
+  if (node.type === "Identifier")
+    locals.set(node.name, frame + ".id+':" + node.start + "'");
+  else if (node.type === "RestElement") bind(locals, node.argument, frame);
+  else if (node.type === "AssignmentPattern") bind(locals, node.left, frame);
+  else if (node.type === "ArrayPattern") {
+    for (const element of node.elements) bind(locals, element, frame);
+  } else if (node.type === "ObjectPattern") {
+    for (const prop of node.properties)
+      bind(locals, prop.type === "RestElement" ? prop : prop.value, frame);
+  } else if (node.type === "VariableDeclaration") {
+    for (const item of node.declarations) bind(locals, item.id, frame);
+  }
+}
+
+function getters(locals: Locals) {
+  const values = Array.from(locals)
+    .filter(([name]) => name.length <= 80)
+    .slice(-16);
+  return (
+    "[" +
+    values
+      .map(
+        ([name, id]) =>
+          "[" + JSON.stringify(name) + "," + id + ",()=>" + name + "]",
+      )
+      .join(",") +
+    "]"
+  );
+}
+
+function span(node: Node) {
+  const { start, end } = node.loc!;
+  return JSON.stringify([
+    start.line,
+    start.column + 1,
+    end.line,
+    end.column + 1,
+  ]);
+}
+
+// Original source slices preserve ASI, directives, lexical this, receiver and
+// evaluation order. Only observe a statement after it completes successfully.
 export function instrument(
   code: string,
   entry: string,
   hook: string,
   trace: boolean,
 ) {
-  const ast = parse(code, {
+  const { program } = parse(code, {
     sourceType: "script",
     allowReturnOutsideFunction: true,
+    createParenthesizedExpressions: true,
   });
   const changes: { at: number; text: string }[] = [];
-  const names = new Set<string>();
-  const top = ast.program.body;
-  for (const node of top) {
-    if (node.type === "FunctionDeclaration" && node.id) names.add(node.id.name);
+  let length = code.length;
+  function insert(at: number, text: string) {
+    length += text.length;
+    if (length > 1024 * 1024)
+      throw Error(
+        "Source too complex to trace. Try running without recording.",
+      );
+    changes.push({ at, text });
+  }
+
+  function callable(node: Node | undefined | null): boolean {
+    if (node?.type === "ParenthesizedExpression")
+      return callable(node.expression);
+    return (
+      node?.type === "ArrowFunctionExpression" ||
+      node?.type === "FunctionExpression"
+    );
+  }
+  const entries = new Set<string>();
+  for (const node of program.body) {
+    if (node.type === "FunctionDeclaration" && node.id) {
+      if (node.generator && entry === node.id.name)
+        throw Error(
+          "Generator entries are not iterated. Choose a function that consumes the generator and run without recording.",
+        );
+      entries.add(node.id.name);
+    }
     if (node.type === "VariableDeclaration")
       for (const item of node.declarations) {
+        if (item.id.type === "Identifier" && callable(item.init))
+          entries.add(item.id.name);
+      }
+    if (node.type === "ClassDeclaration" && node.id)
+      for (const method of node.body.body)
         if (
-          item.id.type === "Identifier" &&
-          (item.init?.type === "ArrowFunctionExpression" ||
-            item.init?.type === "FunctionExpression")
+          method.type === "ClassMethod" &&
+          method.kind === "method" &&
+          !method.computed &&
+          !method.static &&
+          method.key.type === "Identifier"
         )
-          names.add(item.id.name);
-      }
+          entries.add(node.id.name + "." + method.key.name);
   }
-  const returned = top.some((node) => node.type === "ReturnStatement");
-  if (entry && !names.has(entry))
+  if (entry && !entries.has(entry))
     throw Error(
-      "Choose a top-level function or leave the entry blank for a script.",
+      "Choose a top-level function or class method, or leave the entry blank for a script.",
     );
-  function walk(node: Node, scope: string, params: string[]) {
-    if (
-      node.type === "FunctionDeclaration" ||
-      node.type === "FunctionExpression" ||
-      node.type === "ArrowFunctionExpression"
-    ) {
-      const title =
-        node.type === "ArrowFunctionExpression"
-          ? "arrow"
-          : (node.id?.name ?? "function");
-      walk(
-        node.body,
-        title,
-        node.params.flatMap((item) =>
-          item.type === "Identifier" ? [item.name] : [],
-        ),
-      );
-      return;
+  const [owner, method] = entry.split(".");
+  const invoke = method
+    ? "(...args)=>new " + owner + "()." + method + "(...args)"
+    : entry;
+  const suffix = entry ? "\nreturn " + invoke + ";" : "";
+  const script =
+    !entry ||
+    program.body.some(
+      (node) =>
+        node.type !== "FunctionDeclaration" && node.type !== "ClassDeclaration",
+    );
+
+  // A logical loop index remains watchable throughout the loop. A closure
+  // can outlive that iteration, so use the captured cell for nested readers.
+  const capturedIds = new Map<string, string>();
+  function iteration(
+    statement: Statement,
+    frame: string,
+    header?: Node | null,
+  ) {
+    const cells = new Map<string, string>();
+    if (header?.type === "VariableDeclaration" && header.kind !== "var")
+      bind(cells, header, frame);
+    if (statement.type === "BlockStatement")
+      for (const node of statement.body)
+        if (node.type === "VariableDeclaration" && node.kind !== "var")
+          bind(cells, node, frame);
+    if (!cells.size) return "";
+    const token = hook + "_cell" + statement.start;
+    for (const id of cells.values()) capturedIds.set(id, id + "+':'+ " + token);
+    return "const " + token + "=" + frame + ".iteration();";
+  }
+
+  function body(
+    statement: Statement,
+    locals: Locals,
+    frame: string,
+    prefix = "",
+  ) {
+    if (statement.type === "BlockStatement") {
+      insert(statement.start! + 1, prefix);
+      sequence(statement.body, new Map(locals), frame);
+    } else if (statement.type !== "FunctionDeclaration") {
+      insert(statement.start!, "{" + prefix);
+      sequence([statement], new Map(locals), frame);
+      insert(statement.end!, "}");
     }
-    if (node.type === "Program" || node.type === "BlockStatement") {
-      const locals = new Set(params);
-      for (const statement of node.body as Statement[]) {
-        if (statement.type === "FunctionDeclaration") {
-          walk(statement, scope, []);
-          continue;
-        }
-        const line = statement.loc?.start.line ?? 0;
-        const bindings = Array.from(locals)
-          .slice(0, 16)
-          .map((name) => "[" + JSON.stringify(name) + "]:()=>" + name)
-          .join(",");
-        changes.push({
-          at: statement.start!,
-          text:
-            ";" +
-            hook +
-            "(" +
-            line +
-            "," +
-            JSON.stringify(scope) +
-            ",{" +
-            bindings +
-            "});",
-        });
-        walk(statement, scope, Array.from(locals));
-        if (statement.type === "VariableDeclaration")
-          for (const item of statement.declarations)
-            if (item.id.type === "Identifier") locals.add(item.id.name);
+  }
+
+  function expression(node: Node, locals: Locals, frame: string) {
+    insert(
+      node.start!,
+      "(" +
+        frame +
+        ".at(" +
+        span(node) +
+        "," +
+        getters(locals) +
+        ")," +
+        frame +
+        ".test((",
+    );
+    walk(node, locals, frame);
+    insert(node.end!, ")))");
+  }
+
+  function sequence(statements: Statement[], locals: Locals, frame: string) {
+    // Closures can read a declaration that appears later in the block.
+    // Probe readers catch uninitialized lexical bindings without evaluating
+    // initializers or user expressions a second time.
+    for (const node of statements)
+      if (node.type === "VariableDeclaration") bind(locals, node, frame);
+    for (const node of statements) {
+      const mark =
+        ";" + frame + ".at(" + span(node) + "," + getters(locals) + ");";
+      if (node.type === "ReturnStatement") {
+        insert(node.start!, mark);
+        const argument = node.argument;
+        if (argument) {
+          // No whitespace is required in return(value), return!flag or return{}.
+          insert(argument.start!, " " + frame + ".returned((");
+          walk(argument, locals, frame);
+          insert(argument.end!, "))");
+        } else insert(node.start! + 6, " " + frame + ".returned(void 0)");
+      } else if (
+        node.type === "ExpressionStatement" ||
+        node.type === "VariableDeclaration"
+      ) {
+        insert(node.start!, mark);
+        walk(node, locals, frame);
+        insert(node.end!, ";" + frame + ".after();");
+      } else {
+        if (node.type === "ThrowStatement") insert(node.start!, mark);
+        walk(node, locals, frame);
       }
-      return;
+    }
+  }
+
+  function wrap(
+    node: Node,
+    content: Node,
+    title: string,
+    locals: Locals,
+    frame: string,
+  ) {
+    const block =
+      content.type === "BlockStatement" || content.type === "Program";
+    const start = block
+      ? (content.directives.at(-1)?.end ??
+        content.start! + Number(content.type === "BlockStatement"))
+      : content.start!;
+    const end = content.end! - Number(content.type === "BlockStatement");
+    insert(
+      start,
+      (block ? ";" : "{") +
+        "const " +
+        frame +
+        "=" +
+        hook +
+        "(" +
+        JSON.stringify(title) +
+        "," +
+        span(node) +
+        ");" +
+        frame +
+        ".call(" +
+        getters(locals) +
+        ");try{",
+    );
+    if (block) sequence(content.body, locals, frame);
+    else {
+      insert(
+        start,
+        frame +
+          ".at(" +
+          span(content) +
+          "," +
+          getters(locals) +
+          ");return " +
+          frame +
+          ".returned((",
+      );
+      walk(content, locals, frame);
+      insert(end, "));");
+    }
+    const error = frame + "Error";
+    insert(
+      end,
+      (node.type === "Program" ? suffix : "") +
+        "\n}catch(" +
+        error +
+        "){" +
+        frame +
+        ".failed(" +
+        error +
+        ");throw " +
+        error +
+        "}finally{" +
+        frame +
+        ".leave()}" +
+        (block ? "" : "}"),
+    );
+  }
+
+  function walk(node: Node, locals: Locals, frame: string, label?: string) {
+    switch (node.type) {
+      case "FunctionDeclaration":
+      case "FunctionExpression":
+      case "ArrowFunctionExpression":
+      case "ClassPrivateMethod":
+      case "ClassMethod":
+      case "ObjectMethod": {
+        if (node.async || node.generator)
+          throw Error(
+            "Async functions and generators require running without recording.",
+          );
+        const token = hook + "_" + node.start;
+        const inner = new Map(locals);
+        for (const [name, id] of inner)
+          inner.set(name, capturedIds.get(id) ?? id);
+        // A body declaration can hide an outer binding from the beginning
+        // of a function (including before that declaration is reached).
+        if (node.body.type === "BlockStatement") {
+          const shadowed = new Map<string, string>();
+          for (const statement of node.body.body) {
+            if (statement.type === "VariableDeclaration")
+              bind(shadowed, statement, token);
+            if (
+              statement.type === "FunctionDeclaration" ||
+              statement.type === "ClassDeclaration"
+            )
+              bind(shadowed, statement.id, token);
+          }
+          for (const name of shadowed.keys()) inner.delete(name);
+        }
+        let title = label ?? "function";
+        if ("key" in node) {
+          if (node.key.type === "Identifier") title = node.key.name;
+          inner.set("this", token + ".id+':this'");
+        } else if (node.type !== "ArrowFunctionExpression" && node.id)
+          title = node.id.name;
+        for (const param of node.params) bind(inner, param, token);
+        wrap(node, node.body, title, inner, token);
+        return;
+      }
+      case "VariableDeclarator":
+        if (node.init)
+          walk(
+            node.init,
+            locals,
+            frame,
+            node.id.type === "Identifier" ? node.id.name : undefined,
+          );
+        return;
+      case "BlockStatement":
+        sequence(node.body, new Map(locals), frame);
+        return;
+      case "TryStatement": {
+        walk(node.block, locals, frame);
+        if (node.handler) walk(node.handler, locals, frame);
+        if (node.finalizer) {
+          // A normal finally does not replace a pending throw. Restore its
+          // source only if cleanup reaches the end without a new exit.
+          const restore = hook + "_restore" + node.start;
+          body(
+            node.finalizer,
+            locals,
+            frame,
+            "const " + restore + "=" + frame + ".cleanup();",
+          );
+          insert(node.finalizer.end! - 1, ";" + restore + "();");
+        }
+        return;
+      }
+      case "CatchClause": {
+        const inner = new Map(locals);
+        bind(inner, node.param, frame);
+        body(
+          node.body,
+          inner,
+          frame,
+          frame +
+            ".caught(" +
+            (node.param?.type === "Identifier" ? node.param.name : "") +
+            ");",
+        );
+        return;
+      }
+      case "IfStatement":
+        expression(node.test, locals, frame);
+        body(node.consequent, locals, frame);
+        if (node.alternate) body(node.alternate, locals, frame);
+        return;
+      case "WhileStatement":
+      case "DoWhileStatement":
+        expression(node.test, locals, frame);
+        body(node.body, locals, frame, iteration(node.body, frame));
+        return;
+      case "ForInStatement":
+      case "ForOfStatement":
+      case "ForStatement": {
+        const inner = new Map(locals);
+        const init = node.type === "ForStatement" ? node.init : node.left;
+        if (init?.type === "VariableDeclaration") bind(inner, init, frame);
+        if (node.type === "ForStatement") {
+          if (node.init?.type === "VariableDeclaration") {
+            walk(node.init, inner, frame);
+            // The initializer completes before the first condition, even
+            // when the condition is false or the loop has no test.
+            insert(
+              node.init.end!,
+              ", " +
+                hook +
+                "_init" +
+                node.start +
+                "=(" +
+                frame +
+                ".at(" +
+                span(node.init) +
+                "," +
+                getters(inner) +
+                ")," +
+                frame +
+                ".after())",
+            );
+          } else if (node.init) expression(node.init, inner, frame);
+          if (node.test) expression(node.test, inner, frame);
+          if (node.update) expression(node.update, inner, frame);
+          body(node.body, inner, frame, iteration(node.body, frame, init));
+        } else {
+          walk(node.right, locals, frame);
+          body(
+            node.body,
+            inner,
+            frame,
+            iteration(node.body, frame, init) +
+              frame +
+              ".at(" +
+              span(node.left) +
+              "," +
+              getters(inner) +
+              ");" +
+              frame +
+              ".after();",
+          );
+        }
+        return;
+      }
+      case "LabeledStatement":
+        // Preserve the label directly on its loop for continue <label>.
+        if (
+          node.body.type === "ReturnStatement" ||
+          node.body.type === "ExpressionStatement" ||
+          node.body.type === "ThrowStatement"
+        )
+          body(node.body, locals, frame);
+        else walk(node.body, locals, frame);
+        return;
+      case "SwitchCase":
+        sequence(node.consequent, new Map(locals), frame);
+        return;
+      case "NewExpression":
+        if (node.callee.type === "Identifier" && node.callee.name === "Proxy")
+          throw Error("Proxies require running without recording.");
+        break;
+      case "WithStatement":
+        throw Error("Dynamic scope requires running without recording.");
     }
     for (const child of Object.values(node)) {
       for (const part of Array.isArray(child) ? child : [child]) {
@@ -92,24 +442,24 @@ export function instrument(
           typeof part.type === "string" &&
           typeof part.start === "number"
         )
-          walk(part as Node, scope, params);
+          walk(part as Node, locals, frame);
       }
     }
   }
-  if (trace) walk(ast.program, "script", []);
-  let cursor = 0;
-  let result = "";
-  for (const change of changes.sort((left, right) => left.at - right.at)) {
-    result += code.slice(cursor, change.at) + change.text;
-    cursor = change.at;
-    if (result.length > 1024 * 1024)
-      throw Error(
-        "Source too complex to trace. Try running without recording.",
-      );
+  if (trace) {
+    if (script) wrap(program, program, "script", new Map(), hook + "_script");
+    else walk(program, new Map(), hook + "_script");
   }
-  result += code.slice(cursor);
+  let cursor = 0;
+  let source = "";
+  for (const change of changes.sort((left, right) => left.at - right.at)) {
+    source += code.slice(cursor, change.at) + change.text;
+    cursor = change.at;
+  }
+  source += code.slice(cursor) + (trace && script ? "" : suffix);
   return {
-    source: result + (entry ? "\nreturn " + entry + ";" : ""),
-    invoke: !!entry || returned,
+    source,
+    invoke:
+      !!entry || program.body.some((node) => node.type === "ReturnStatement"),
   };
 }

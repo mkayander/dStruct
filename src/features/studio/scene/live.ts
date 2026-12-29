@@ -1,3 +1,8 @@
+import {
+  type ObservationView,
+  sampleScene,
+} from "#/features/visualization/transition";
+
 import type { Snapshot } from "../liveSnapshot";
 import { networkElevation } from "../networkSnapshot";
 import { ambientClock } from "./ambient";
@@ -15,6 +20,9 @@ export function liveStage(
 ) {
   let art = createArt(host);
   let current: Snapshot | undefined, focus: string | undefined;
+  let observation: ObservationView | undefined;
+  let widthPx = 0,
+    heightPx = 0;
   let priorNetwork: Snapshot | undefined;
   let priorFocus: string | undefined;
   let previous = new Map<string, Snapshot["marks"][number]>();
@@ -31,30 +39,40 @@ export function liveStage(
     : undefined;
   function draw(fraction = 1) {
     progress = fraction;
-    if (released || !current || !host.clientWidth || !host.clientHeight) return;
-    const { kind, marks, edges, width, height, network } = current;
+    if (released || !current || !widthPx || !heightPx) return;
+    const change = observation?.change;
+    const { kind, marks, edges, width, height, network, linear } = change
+      ? sampleScene(current, change, fraction)
+      : current;
     const matrix = kind === "matrix",
       array = kind === "array";
-    const aspect = host.clientWidth / host.clientHeight;
-    const stretch = array
-      ? 1 + Math.max(0, Math.min(1, (1.57 - aspect) / 0.54)) * 0.59
-      : 1;
-    const span = array
-      ? Math.max(16.8, 8.92 * stretch * aspect)
-      : Math.max(width, height * aspect);
+    const aspect = widthPx / heightPx;
+    const stretch =
+      array && !linear
+        ? 1 + Math.max(0, Math.min(1, (1.57 - aspect) / 0.54)) * 0.59
+        : 1;
+    const span =
+      array && !linear
+        ? Math.max(16.8, 8.92 * stretch * aspect)
+        : Math.max(width, height * aspect);
+    const azimuth =
+      (matrix ? -0.69 : array ? -0.13 : network ? 0 : 0.035) +
+      (camera?.pose.turn ?? 0);
+    if (observation) observation.azimuth.current = azimuth;
     art.begin(
       matrix ? 2 : array ? 0 : 1,
       0,
       matrix
         ? 0.48
         : array
-          ? 1.99 + (stretch - 1) * 2.1
+          ? linear
+            ? 2.54
+            : 1.99 + (stretch - 1) * 2.1
           : network
             ? 4
             : (height - 1) / 2,
       array ? -0.53 : 0,
-      (matrix ? -0.69 : array ? -0.13 : network ? 0 : 0.035) +
-        (camera?.pose.turn ?? 0),
+      azimuth,
       Math.max(
         0.04,
         Math.min(
@@ -75,19 +93,25 @@ export function liveStage(
         marks,
         previous,
         focus,
-        priorFocus,
+        observation
+          ? fraction < 1
+            ? change?.exchange?.[1]
+            : undefined
+          : priorFocus,
         fraction,
         ambient.seconds,
         motion.matches,
         stretch,
+        linear,
+        change?.writes,
       );
-      art.render();
+      render();
       return;
     }
     // Graph labels use a screen-space minimum so tolls remain legible on phones.
     const graphLabel =
       kind === "graph"
-        ? Math.min(2.4, Math.max(1.38, (span * 44) / host.clientWidth))
+        ? Math.min(2.4, Math.max(1.38, (span * 44) / widthPx))
         : 0;
     if (network) {
       drawNetwork(
@@ -100,7 +124,7 @@ export function liveStage(
         ambient.seconds,
         graphLabel,
       );
-      art.render();
+      render();
       return;
     }
     const positions = new Map<string, ReturnType<typeof vector>>();
@@ -113,7 +137,10 @@ export function liveStage(
       if (!matrix && !motion.matches)
         point.y += 0.04 * Math.sin(ambient.seconds * 1.42 + mark.level * 15);
       positions.set(mark.id, point);
-      const active = focus === mark.id;
+      const active =
+        focus === mark.id ||
+        change?.writes.includes(mark.id) ||
+        change?.added.includes(mark.id);
       const color = active ? hot : spectrum(mark.level);
       const { size } = mark;
       if (matrix) {
@@ -156,6 +183,15 @@ export function liveStage(
           active ? 0.34 : 0.14,
         );
         art.light(point.x, 0.035, point.z, 2.1, color, 0.2);
+        if (mark.label)
+          art.label(
+            point.x,
+            point.y - 0.94,
+            point.z,
+            mark.label,
+            1.38,
+            "key:" + mark.id,
+          );
         art.label(
           point.x,
           point.y,
@@ -166,25 +202,49 @@ export function liveStage(
         );
       }
     }
-    for (const { from, to, label } of edges) {
+    for (const { from, to, label, directed } of edges) {
       const start = positions.get(from),
         end = positions.get(to);
       if (!start || !end) continue;
       const color = focus === from || focus === to ? pearl : aqua;
-      art.line(start, end, color, 0.85);
+      // Opposite directed edges use separate lanes. The line and pulse
+      // share the same endpoints even while nodes move or the user orbits.
+      const direction = end.clone().sub(start).normalize();
+      const normal = vector(-direction.y, direction.x, 0).normalize();
+      const offset =
+        directed && edges.some((edge) => edge.from === to && edge.to === from)
+          ? 0.23
+          : 0;
+      const origin = start.clone().addScaledVector(normal, offset);
+      const target = end.clone().addScaledVector(normal, offset);
+      art.line(origin, target, color, 0.85);
+      if (directed) {
+        const tip = target.clone().addScaledVector(direction, -0.69);
+        for (const side of [-1, 1]) {
+          const wing = tip
+            .clone()
+            .addScaledVector(direction, -0.28)
+            .addScaledVector(normal, side * 0.18);
+          art.line(wing, tip, pearl, 1);
+        }
+      }
       for (let i = 1; i < 20; i++) {
-        const point = start.clone().lerp(end, i / 20);
+        const point = origin.clone().lerp(target, i / 20);
         art.light(point.x, point.y, point.z, 0.22, color, 0.2);
       }
       if (!motion.matches) {
-        const spark = start
-          .clone()
-          .lerp(end, (ambient.seconds * 0.54 + start.x * 0.1 + 10) % 1);
+        const phase =
+          change?.connected.some(
+            (edge) => edge.from === from && edge.to === to,
+          ) && fraction < 1
+            ? Math.max(0, 2 * fraction - 1)
+            : (ambient.seconds * 0.54 + origin.x * 0.1 + 10) % 1;
+        const spark = origin.clone().lerp(target, phase);
         art.light(spark.x, spark.y, spark.z, 0.22, pearl, 1.5, 1);
         art.light(spark.x, spark.y, spark.z, 0.86, color, 0.74);
       }
       if (label) {
-        const point = start.clone().lerp(end, 0.58);
+        const point = origin.clone().lerp(target, 0.58);
         art.label(
           point.x,
           point.y + (graphLabel ? graphLabel * 0.28 : 0.13),
@@ -195,16 +255,23 @@ export function liveStage(
         );
       }
     }
+    render();
+  }
+  function render() {
     art.render();
+    if (
+      observation &&
+      progress === 1 &&
+      canvas().dataset.renderedCursor !== String(observation.cursor)
+    )
+      canvas().dataset.renderedCursor = String(observation.cursor);
   }
   function resize() {
     cancelAnimationFrame(frame);
-    if (!host.clientWidth || !host.clientHeight) return;
-    art.resize(
-      host.clientWidth,
-      host.clientHeight,
-      Math.min(devicePixelRatio, 1.5),
-    );
+    widthPx = host.clientWidth;
+    heightPx = host.clientHeight;
+    if (!widthPx || !heightPx) return;
+    art.resize(widthPx, heightPx, Math.min(devicePixelRatio, 1.5));
     draw();
   }
   function lose(event: Event) {
@@ -225,12 +292,34 @@ export function liveStage(
   resize();
   return {
     resetView: camera?.reset,
-    update(snapshot: Snapshot, nodeId?: string) {
+    suspend() {
       cancelAnimationFrame(frame);
+      camera?.stop();
+      current = undefined;
+      previous.clear();
+      observation = undefined;
+      canvas().remove();
+    },
+    update(snapshot: Snapshot, nodeId?: string, next?: ObservationView) {
+      cancelAnimationFrame(frame);
+      if (canvas().parentElement !== host) {
+        host.append(canvas());
+        resize();
+      }
       const animate =
-        current?.kind === snapshot.kind && !motion.matches && !document.hidden;
+        (next
+          ? !!next.change &&
+            !next.scrub &&
+            observation !== undefined &&
+            next.cursor !== observation.cursor
+          : current?.kind === snapshot.kind) &&
+        !motion.matches &&
+        !document.hidden;
+      if (!observation && next?.azimuth.saved)
+        camera?.restore(next.azimuth.saved);
+      observation = next;
       previous = new Map(
-        current?.kind === snapshot.kind
+        !next && current?.kind === snapshot.kind
           ? current.marks.map((mark) => [mark.id, mark])
           : [],
       );
@@ -244,7 +333,7 @@ export function liveStage(
       }
       progress = 0;
       const start = performance.now();
-      const duration = snapshot.network ? 340 : 85;
+      const duration = snapshot.network ? 340 : next ? 210 : 85;
       const tick = (stamp: number) => {
         const fraction = Math.min(1, Math.max(0, (stamp - start) / duration));
         draw(fraction * fraction * (3 - 2 * fraction));
@@ -256,6 +345,7 @@ export function liveStage(
       released = true;
       ambient.dispose();
       camera?.dispose();
+      if (camera && observation) observation.azimuth.saved = { ...camera.pose };
       observer.disconnect();
       cancelAnimationFrame(frame);
       canvas().removeEventListener("webglcontextlost", lose);
