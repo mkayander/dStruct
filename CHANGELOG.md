@@ -1,3 +1,10 @@
+# [1.406.0](https://github.com/mkayander/dStruct/compare/v1.405.0...v1.406.0) (2026-12-29)
+
+
+### Features
+
+* animate graph searches on a luminous 3D network ([f46ba25](https://github.com/mkayander/dStruct/commit/f46ba25ea26e76613bd45221d62eac45ed079188))
+
 # [1.405.0](https://github.com/mkayander/dStruct/compare/v1.404.0...v1.405.0) (2026-12-29)
 
 
