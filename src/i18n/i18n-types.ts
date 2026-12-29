@@ -1150,6 +1150,34 @@ type RootTranslation = {
 	 */
 	STUDIO_SPEED: string
 	/**
+	 * V​a​r​i​a​b​l​e​s
+	 */
+	STUDIO_VARIABLES: string
+	/**
+	 * C​a​l​l​ ​s​t​a​c​k
+	 */
+	STUDIO_STACK: string
+	/**
+	 * D​e​p​t​h
+	 */
+	STUDIO_DEPTH: string
+	/**
+	 * U​p​d​a​t​e​s
+	 */
+	STUDIO_UPDATES: string
+	/**
+	 * P​r​e​v​i​o​u​s​ ​v​a​r​i​a​b​l​e​ ​u​p​d​a​t​e
+	 */
+	STUDIO_PREV_WRITE: string
+	/**
+	 * N​e​x​t​ ​v​a​r​i​a​b​l​e​ ​u​p​d​a​t​e
+	 */
+	STUDIO_NEXT_WRITE: string
+	/**
+	 * R​e​t​u​r​n​e​d​ ​t​o​ ​c​a​l​l​e​r
+	 */
+	STUDIO_RETURNED: string
+	/**
 	 * V​i​e​w​ ​c​o​d​e
 	 */
 	STUDIO_CODE: string
@@ -2635,6 +2663,34 @@ export type TranslationFunctions = {
 	 * Playback speed
 	 */
 	STUDIO_SPEED: () => LocalizedString
+	/**
+	 * Variables
+	 */
+	STUDIO_VARIABLES: () => LocalizedString
+	/**
+	 * Call stack
+	 */
+	STUDIO_STACK: () => LocalizedString
+	/**
+	 * Depth
+	 */
+	STUDIO_DEPTH: () => LocalizedString
+	/**
+	 * Updates
+	 */
+	STUDIO_UPDATES: () => LocalizedString
+	/**
+	 * Previous variable update
+	 */
+	STUDIO_PREV_WRITE: () => LocalizedString
+	/**
+	 * Next variable update
+	 */
+	STUDIO_NEXT_WRITE: () => LocalizedString
+	/**
+	 * Returned to caller
+	 */
+	STUDIO_RETURNED: () => LocalizedString
 	/**
 	 * View code
 	 */

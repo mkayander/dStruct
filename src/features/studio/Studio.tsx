@@ -23,6 +23,7 @@ import type { Stage, StageState } from "./scene/runtime";
 import { SourcePanel, usePython } from "./SourcePanel";
 import { pythonStep } from "./starters";
 import styles from "./studio.module.css";
+import { watchScene } from "./watch";
 
 const GraphPlayer = lazy(() => import("./GraphPlayer"));
 
@@ -404,6 +405,10 @@ export function Player({
         {code && (
           <SourcePanel
             label={trace.meta[3]}
+            watch={watchScene(scene, trace, step)}
+            onPause={() => stage.current?.pause()}
+            position={step}
+            playing={playing}
             {...(python
               ? pythonStep(scene, operation)
               : { source: trace.src, line: operation.line })}

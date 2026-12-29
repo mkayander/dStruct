@@ -114,20 +114,39 @@ export function makeTrace(mode, seed) {
       values = shuffle(nums(size));
     let comp = 0,
       swaps = 0;
-    function sort(lo, hi) {
+    // Buffer scalar writes between visible swaps. Do not copy the ring for
+    // individual pointer movements or change animation timings.
+    let updates = [];
+    function sort(lo, hi, callers = []) {
+      const frame = [...callers, [lo, hi]];
+      function write(line, python, locals) {
+        updates.push({ line, python, frame, values: { lo, hi, ...locals } });
+      }
+      write(1, 2, {});
       if (lo >= hi) return;
       let pivot = values[(lo + hi) >> 1],
         i = lo,
         j = hi;
+      write(3, 5, { pivot });
+      const pointers = () => ({ pivot, i, j });
+      write(4, 6, pointers());
       while (i <= j) {
-        while (++comp && values[i] < pivot) i++;
-        while (++comp && values[j] > pivot) j--;
+        while (++comp && values[i] < pivot) {
+          i++;
+          write(6, 9, pointers());
+        }
+        while (++comp && values[j] > pivot) {
+          j--;
+          write(7, 11, pointers());
+        }
         if (i <= j) {
           if (i !== j) {
             let first = values[i],
               second = values[j],
               duration = 0.206 + (0.112 * (j - i)) / size;
+            write(9, 14, pointers());
             let timeValue = step(duration, {
+              updates,
               a: values.slice(),
               i,
               j,
@@ -152,6 +171,7 @@ export function makeTrace(mode, seed) {
                 first +
                 " right, then advance both pointers.",
             });
+            updates = [];
             const progress =
               Math.abs(j - i - 22) +
               0.73 * Math.abs(i + j - 59) +
@@ -178,17 +198,22 @@ export function makeTrace(mode, seed) {
             swaps++;
           }
           i++;
+          write(10, 15, pointers());
           j--;
+          write(11, 16, pointers());
         }
       }
-      sort(lo, j);
-      sort(i, hi);
+      write(14, 17, pointers());
+      sort(lo, j, frame);
+      write(15, 18, pointers());
+      sort(i, hi, frame);
     }
     sort(0, size - 1);
     if (seed === 43)
       feature =
         steps.find((value) => value.i === 17 && value.j === 41).t + 0.055;
     let finish = step(2.42, {
+      updates: [...updates, { line: 16, python: 20, frame: [], values: {} }],
       a: values.slice(),
       event: "All <b>" + size + "</b> values in order",
       stats: [comp, swaps],
