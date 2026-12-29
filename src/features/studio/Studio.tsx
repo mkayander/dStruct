@@ -32,6 +32,17 @@ function Comparison({
   choose: (item: Scene) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const controls = useRef<HTMLDivElement>(null);
+  function select(item: Scene) {
+    choose(item);
+    const group = controls.current;
+    if (
+      group &&
+      group.getBoundingClientRect().bottom > window.innerHeight - 280
+    ) {
+      group.scrollIntoView({ block: "start" });
+    }
+  }
   const variants = scenes.filter((item) => item.mode === scene.mode);
   const totals = useMemo(() => {
     if (!open) return [];
@@ -46,7 +57,7 @@ function Comparison({
   if (variants.length === 1) return null;
   const maze = scene.mode === 2;
   return (
-    <div className={styles.compare}>
+    <div ref={controls} className={styles.compare}>
       <div>
         <select
           aria-label="Algorithm"
@@ -55,7 +66,7 @@ function Comparison({
             const next = variants.find(
               (item) => item.id === event.target.value,
             );
-            if (next) choose(next);
+            if (next) select(next);
           }}
         >
           {variants.map((item) => (
@@ -87,7 +98,7 @@ function Comparison({
               return (
                 <tr key={item.id} data-current={item.id === scene.id}>
                   <th>
-                    <button onClick={() => choose(item)}>{item.name}</button>
+                    <button onClick={() => select(item)}>{item.name}</button>
                   </th>
                   <td>{first}</td>
                   <td>{second}</td>
@@ -251,34 +262,37 @@ export function Player({
     )
       return;
     let cancelled = false;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      void import("./scene/runtime")
-        .then(({ mountStage }) => {
-          if (cancelled) return;
-          setAdjusted(undefined);
-          stage.current = mountStage(
-            host,
-            trace,
-            resume.current ?? initial,
-            intro && resume.current === null,
-            (state) => {
-              resume.current = state.step;
-              setStatus(state);
-              onStep?.(state.step);
-            },
-            setAdjusted,
-          );
-          setReady(true);
-        })
-        .catch(() => {
-          if (!cancelled) {
-            host.replaceChildren();
-            setFailed(true);
-          }
-        });
-    });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        observer.disconnect();
+        void import("./scene/runtime")
+          .then(({ mountStage }) => {
+            if (cancelled) return;
+            setAdjusted(undefined);
+            stage.current = mountStage(
+              host,
+              trace,
+              resume.current ?? initial,
+              intro && resume.current === null,
+              (state) => {
+                resume.current = state.step;
+                setStatus(state);
+                onStep?.(state.step);
+              },
+              setAdjusted,
+            );
+            setReady(true);
+          })
+          .catch(() => {
+            if (!cancelled) {
+              host.replaceChildren();
+              setFailed(true);
+            }
+          });
+      },
+      { rootMargin: "240px 0px" },
+    );
     observer.observe(host);
     return () => {
       cancelled = true;
