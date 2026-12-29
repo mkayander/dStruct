@@ -179,11 +179,62 @@ test("inspect pointer writes and nested calls without moving the swap", async ({
   await button("Step forward").click();
   await expect(locals).toContainText("lo 1");
   await button("Call stack").click();
-  await expect(locals).toContainText("(0, 59) → (1, 59)");
+  const frames = locals.getByRole("list", { name: "Call stack" });
+  await expect(frames.getByRole("listitem")).toHaveCount(2);
+  const running = frames.getByRole("button", { name: /sort\(1, 59\).*Active/ });
+  await expect(running).toHaveAttribute("aria-pressed", "true");
+  await frames.getByRole("button", { name: /sort\(0, 59\).*Waiting/ }).click();
+  await expect(active).toContainText("sort(i, hi)");
+  await expect(locals).toContainText("lo 0");
+  await expect(page.getByTestId("cta-to-playground")).toHaveAttribute(
+    "href",
+    /step=1$/,
+  );
+  await button("JavaScript").click();
+  await expect(active).toContainText("quickSort(a, i, hi)");
+  await button("Python").click();
+  await running.click();
+  await expect(locals).toContainText("lo 1");
+  await expect(active).toContainText("values[i], values[j]");
   await button("Step back").click();
   await expect(locals).toContainText("lo 0");
   await expect(locals).not.toContainText("(1, 59)");
   await expect(active).toContainText("values[i], values[j]");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(360);
+});
+
+test("maze queue and stack expose actual next cells through rewind", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Maze").click();
+  await button("Queue").click();
+  const queue = page.getByRole("list", { name: "Queue" }).getByRole("listitem");
+  await expect(queue).toHaveText(["1", "15"]);
+  await button("Step forward").click();
+  await expect(queue).toHaveText(["2", "16", "30"]);
+  await button("Compare 2").click();
+  await button("Maze DFS").click();
+  await button("Stack").click();
+  const stack = page.getByRole("list", { name: "Stack" }).getByRole("listitem");
+  await expect(stack).toHaveText(["15", "1"]);
+  await button("Step forward").click();
+  await expect(page.locator("strong:visible")).toContainText(
+    "Visiting cell 15",
+  );
+  await expect(stack.first()).toHaveText("30");
+  await button("Step back").click();
+  await expect(stack).toHaveText(["15", "1"]);
+  await page.getByRole("slider").first().press("End");
+  await expect(
+    page.getByRole("list", { name: "Path" }).getByRole("listitem"),
+  ).toHaveCount(65);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);

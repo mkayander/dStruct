@@ -72,3 +72,21 @@ it("records immutable quicksort call boundaries and every pointer write before t
     });
   }
 });
+
+it("keeps suspended caller arguments, locals and language-specific return sites", () => {
+  const trace = recording(scenes[0]);
+  for (const step of trace.steps) {
+    for (const update of step.updates!) {
+      const callers = update.callers ?? [];
+      expect(callers).toHaveLength(Math.max(0, update.frame.length - 1));
+      for (const [depth, call] of callers.entries()) {
+        const { lo, hi, i, j } = call.values;
+        expect(update.frame[depth]).toEqual([lo, hi]);
+        expect(update.frame[depth + 1]).toEqual(
+          call.line === 14 ? [lo, j] : [i, hi],
+        );
+        expect(call.python).toBe(call.line === 14 ? 17 : 18);
+      }
+    }
+  }
+});

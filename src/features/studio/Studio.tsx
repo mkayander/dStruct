@@ -18,6 +18,7 @@ import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
 import { families, type Scene, scenes, studioHref } from "./manifest";
+import { MazeFrontier } from "./MazeFrontier";
 import { recording } from "./recording";
 import type { Stage, StageState } from "./scene/runtime";
 import { SourcePanel, usePython } from "./SourcePanel";
@@ -415,6 +416,14 @@ export function Player({
           />
         )}
       </div>
+      {scene.mode === 2 && (
+        <MazeFrontier
+          operation={operation}
+          path={trace.aux.path!}
+          stack={scene.id === "maze-dfs-v1"}
+          onPause={() => stage.current?.pause()}
+        />
+      )}
       {failed && <p role="status">{LL.HOME_LANDING_PREVIEW_LOAD_FAILED()}</p>}
       {audioFailed && <p role="status">{LL.STUDIO_AUDIO_ERROR()}</p>}
       <div className={styles.readout}>

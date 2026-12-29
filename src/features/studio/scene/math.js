@@ -12,3 +12,8 @@ export function randgen(seed) {
     return ((time ^ (time >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// Both image and stereo cues use the same horizontal camera orientation.
+export function sceneAzimuth(mode, turn) {
+  return [-0.135, 0.082, -0.65][mode] + turn;
+}

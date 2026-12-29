@@ -41,3 +41,23 @@ it("compares valid DFS and BFS routes through identical walls", () => {
   const visits = dfs.steps.flatMap((step) => step.group ?? []);
   expect(new Set(visits).size).toBe(dfs.steps.at(-1)!.stats[0]);
 });
+
+it("shows the queue or stack in the order that subsequent maze visits will consume it", () => {
+  const bfs = recording(scenes[2]);
+  const dfs = recording(scenes.find((scene) => scene.id === "maze-dfs-v1")!);
+  for (const trace of [bfs, dfs]) {
+    const seen = new Set<number>();
+    const visits = trace.steps.filter((step) => step.group);
+    for (const [index, step] of visits.entries()) {
+      for (const cell of step.group!) seen.add(cell);
+      const pending = step.pending!;
+      expect(new Set(pending).size).toBe(pending.length);
+      expect(
+        pending.every((cell) => !seen.has(cell) && !trace.aux.walls![cell]),
+      ).toBe(true);
+      if (trace === dfs) expect(pending).toHaveLength(step.stats[1]);
+      const next = visits[index + 1]?.group;
+      if (next) expect(pending.slice(0, next.length)).toEqual(next);
+    }
+  }
+});
