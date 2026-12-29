@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { boards, check, decode } from "./route";
+import { boards, check, decode, moves } from "./route";
 
 const first = boards[0]!;
 const short = [0, 1, 2, 7, 12, 17, 22, 23, 24];
@@ -98,4 +98,19 @@ describe("Pip route contracts", () => {
     for (const patch of [{ more: true }, { kind: "set" }, { fields: { 1: 1 } }])
       expect(decode(JSON.stringify({ ...value, ...patch }))).toBeNull();
   });
+});
+
+it("maps bounded movement instructions to exact steps, including the first bad move", () => {
+  const { route, lines } = moves("right(2)\ndown(4)\nright(2)");
+  expect(route).toEqual(short);
+  expect(lines).toEqual([0, 1, 1, 2, 2, 2, 2, 3, 3]);
+  expect(check(first, moves("right()\ndown()").route).bad).toBe(6);
+  for (const text of [
+    "up(0)",
+    "left(60)",
+    "right(-2)",
+    "right();down()",
+    "other()",
+  ])
+    expect(() => moves(text)).toThrow();
 });

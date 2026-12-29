@@ -15,7 +15,7 @@ import {
   subscribeToSound,
 } from "../studio/scene/soundPreference";
 import styles from "./mission.module.css";
-import { boards, check, decode } from "./route";
+import { boards, check, decode, moves } from "./route";
 import type { Frame, mount } from "./world";
 
 const starter = {
@@ -155,6 +155,33 @@ export function Mission({
   const [code, setCode] = useState(() =>
     language ? (load(draft(language)) ?? starter[language]) : "",
   );
+  const [commands, setCommands] = useState(false);
+  const moveKey = "dstruct:pip:moves:v1:" + JSON.stringify(viewer);
+  const [program, setProgram] = useState(
+    () => load(moveKey) ?? "right(2)\ndown(1)",
+  );
+  const [lines, setLines] = useState<number[]>([]);
+  function editMoves(value: string) {
+    clear();
+    setProgram(value);
+    setSaved(save(moveKey, value));
+  }
+  function runMoves() {
+    clear();
+    unlock();
+    reveal();
+    try {
+      const answer = moves(program);
+      setLines(answer.lines);
+      show(answer.route);
+    } catch (reason) {
+      setError(
+        reason instanceof Error
+          ? reason.message
+          : "Check the movement commands.",
+      );
+    }
+  }
   const [saved, setSaved] = useState(true);
   const shell = useRef<HTMLElement>(null);
   const [board, setBoard] = useState(0);
@@ -214,6 +241,7 @@ export function Mission({
     setBusy(false);
     setPlay(false);
     setStep(0);
+    setLines([]);
     setResult(undefined);
     setError("");
   }
@@ -318,9 +346,17 @@ export function Mission({
               : "Reach the gold beacon at 24. Any safe route wins."}
         </p>
         <Stage
-          frame={{ grid, path, step, bad: result?.bad, plain, zoom: 1 }}
+          frame={{
+            grid,
+            path,
+            step,
+            bad: result?.bad,
+            plain,
+            zoom: 1,
+            success: !!result?.valid,
+          }}
           pick={(id) => {
-            if (language) {
+            if (language || commands) {
               setError("Select Draw to build a route by tapping tiles.");
               return;
             }
@@ -390,7 +426,19 @@ export function Mission({
               (finished ? result?.message : "Cell " + path[step]) ||
               (language
                 ? "Complete the function, then run it."
-                : "Tap tiles starting next to 0. Purple tiles are walls.")}
+                : commands
+                  ? "Write one move per line, then run your route."
+                  : "Tap tiles starting next to 0. Purple tiles are walls.")}
+          {commands && lines.length > 1 && (
+            <small>
+              Instructions · Line{" "}
+              {lines[
+                finished && !result?.valid && path.length < lines.length
+                  ? path.length
+                  : step
+              ] || 1}
+            </small>
+          )}
           {result && path.length > 0 && (
             <small>Your route · {path.join(" → ")}</small>
           )}
@@ -437,20 +485,38 @@ export function Mission({
             <option value="2">Blocked</option>
           </select>
         </div>
-        <h2>{language ? "Write your solution" : "Build a route"}</h2>
+        <h2>
+          {language
+            ? "Write your solution"
+            : commands
+              ? "Program Pip"
+              : "Build a route"}
+        </h2>
         <p>
-          Start at 0. Move up, down, left or right. Include both ends. Return an
-          empty list if blocked.
+          {commands
+            ? "Start at 0. Each command moves Pip the number of tiles in parentheses. Use [] if blocked."
+            : "Start at 0. Move up, down, left or right. Include both ends. Return an empty list if blocked."}
         </p>
         <div className={styles.row}>
           <button
-            aria-pressed={!language}
+            aria-pressed={!language && !commands}
             onClick={() => {
               clear();
+              setCommands(false);
               setLanguage(undefined);
             }}
           >
             Draw
+          </button>
+          <button
+            aria-pressed={commands}
+            onClick={() => {
+              clear();
+              setLanguage(undefined);
+              setCommands(true);
+            }}
+          >
+            Commands
           </button>
           {languages.map((lang) => (
             <button
@@ -459,6 +525,7 @@ export function Mission({
               onClick={() => {
                 if (lang === language) return;
                 clear();
+                setCommands(false);
                 setLanguage(lang);
                 setCode(load(draft(lang)) ?? starter[lang]);
                 save(preference, lang);
@@ -469,7 +536,37 @@ export function Mission({
             </button>
           ))}
         </div>
-        {language ? (
+        {commands ? (
+          <>
+            <textarea
+              aria-label="Movement commands"
+              spellCheck={false}
+              autoCorrect="off"
+              autoCapitalize="off"
+              maxLength={1024}
+              value={program}
+              onChange={(event) => editMoves(event.target.value)}
+            />
+            <div className={styles.row}>
+              {["up", "down", "left", "right"].map((name) => (
+                <button
+                  key={name}
+                  onClick={() =>
+                    editMoves((program.trimEnd() + "\n" + name + "(1)").trim())
+                  }
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+            <button className={styles.primary} onClick={runMoves}>
+              Run moves
+            </button>
+            {!saved && (
+              <p>Local storage unavailable. Copy your work before leaving.</p>
+            )}
+          </>
+        ) : language ? (
           <>
             <textarea
               aria-label="Solution"
@@ -524,7 +621,10 @@ export function Mission({
               </button>
             </div>
             {!languages.length && (
-              <p>Route practice · Code execution is unavailable here.</p>
+              <p>
+                Try Commands to program Pip with four moves. JavaScript and
+                Python are unavailable here.
+              </p>
             )}
           </>
         )}
