@@ -46,10 +46,15 @@ export const scenes = [
 ] as const;
 export type Scene = (typeof scenes)[number];
 
-export function studioHref(locale: Locales, scene: Scene, step: number) {
+export function studioHref(
+  locale: Locales,
+  scene: Scene,
+  step: number,
+  python = false,
+) {
   return (
     localePathForPage(locale, `/playground/${scene.slug}/case-1/solution-1`) +
-    `?view=code&demo=${scene.id}&step=${step}`
+    `?view=code${python ? "&language=python" : ""}&demo=${scene.id}&step=${step}`
   );
 }
 
