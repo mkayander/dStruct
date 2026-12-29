@@ -37,7 +37,7 @@ export function liveCue(snapshot: Snapshot, active: string): Cue | null {
   return {
     t: 0,
     kind: kind === "array" ? "tick" : "node",
-    v: level,
+    v: snapshot.network ? mark.level : level,
     x: Math.max(-1, Math.min(1, (mark.x * 2) / snapshot.width)),
   };
 }

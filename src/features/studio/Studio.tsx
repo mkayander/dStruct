@@ -160,29 +160,13 @@ export function StudioHero({
             </Control>
           ))}
           <Control aria-pressed={graph} onClick={() => setGraph(true)}>
-            <svg viewBox="0 0 68 42" width="68" height="42" aria-hidden="true">
-              <path
-                d="M7 23 24 7 44 31 61 19 24 7 21 34 44 31"
-                fill="none"
-                stroke="#52dcff"
-                strokeWidth="1.5"
-              />
-              {[
-                [7, 23],
-                [24, 7],
-                [44, 31],
-                [61, 19],
-                [21, 34],
-              ].map(([left, top], index) => (
-                <circle
-                  key={left}
-                  cx={left}
-                  cy={top}
-                  r="4"
-                  fill={index === 2 ? "#ffbb62" : "#65f6f7"}
-                />
-              ))}
-            </svg>
+            <Image
+              src="/studio/scene-3.webp"
+              width={68}
+              height={42}
+              unoptimized
+              alt=""
+            />
             Graph
           </Control>
         </div>

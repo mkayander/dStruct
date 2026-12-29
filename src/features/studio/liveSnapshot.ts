@@ -14,6 +14,15 @@ type Mark = {
 export type Snapshot = {
   kind: "tree" | "list" | "graph" | "array" | "matrix";
   marks: Mark[];
+  network?: {
+    step: number;
+    start: string;
+    goal: string;
+    visited: string[];
+    frontier: string[];
+    path: string[];
+    travel?: { from: string; to: string };
+  };
   edges: {
     from: string;
     to: string;

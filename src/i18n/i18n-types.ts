@@ -1146,6 +1146,18 @@ type RootTranslation = {
 	 */
 	STUDIO_SOUND: string
 	/**
+	 * N​o​ ​r​o​u​t​e
+	 */
+	STUDIO_NO_ROUTE: string
+	/**
+	 * V​i​s​i​t​e​d
+	 */
+	STUDIO_VISITED: string
+	/**
+	 * T​e​x​t
+	 */
+	STUDIO_TEXT: string
+	/**
 	 * P​l​a​y​b​a​c​k​ ​s​p​e​e​d
 	 */
 	STUDIO_SPEED: string
@@ -2699,6 +2711,18 @@ export type TranslationFunctions = {
 	 * Sound
 	 */
 	STUDIO_SOUND: () => LocalizedString
+	/**
+	 * No route
+	 */
+	STUDIO_NO_ROUTE: () => LocalizedString
+	/**
+	 * Visited
+	 */
+	STUDIO_VISITED: () => LocalizedString
+	/**
+	 * Text
+	 */
+	STUDIO_TEXT: () => LocalizedString
 	/**
 	 * Playback speed
 	 */
