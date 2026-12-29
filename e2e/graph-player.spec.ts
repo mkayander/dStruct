@@ -114,9 +114,11 @@ test("graph focus and frontier follow the selected route into the live editor", 
   await button("Focus mode").click();
   await expect(page.locator("canvas")).toHaveCount(1);
   await button("Exit focus mode").click();
+  await expect(viewer.locator("canvas[data-renderer]")).toBeVisible();
   await expect(link).toHaveAttribute("href", /graph-cost-v1&step=2$/);
   await page.getByRole("button", { name: /Change A/ }).click();
   await button("View code").click();
+  await expect(viewer.locator("canvas[data-renderer]")).toBeVisible();
   await button("Python").click();
   await expect(link).toHaveAttribute(
     "href",
