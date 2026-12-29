@@ -12,7 +12,9 @@ test("Pip accepts alternate rescues, explains a collision and reverses without r
   const action = (name: string) =>
     page.getByRole("button", { name, exact: true }).first();
   await action("Commands").click();
-  await page.getByLabel("Movement commands").fill("right(2)\ndown(4)\nright(2)");
+  await page
+    .getByLabel("Movement commands")
+    .fill("right(2)\ndown(4)\nright(2)");
   await action("Run moves").click();
   await expect(page.getByText(/Both goals complete/)).toBeVisible();
   await action("Draw").click();
