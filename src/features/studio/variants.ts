@@ -144,7 +144,7 @@ export function depthFirst(base: Recording): Recording {
     sounds.push({
       t: time,
       kind: "cells",
-      wave: { columns: width!, cells: [cell] },
+      wave: { columns: width!, rows: width!, cells: [cell] },
       v: 0,
       x: 0,
     });

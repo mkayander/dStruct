@@ -362,7 +362,7 @@ export function makeTrace(mode, seed) {
         kind: "cells",
         x: 0,
         v: 0,
-        wave: { columns: size, cells },
+        wave: { columns: size, rows: size, cells },
       });
     }
     let last = 0;
