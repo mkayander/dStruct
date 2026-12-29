@@ -40,8 +40,8 @@ type Props = {
 
 export const Sandbox: React.FC<Props> = (props) => {
   const mounted = useHasMounted();
-  // Browser drafts and language preferences must not appear in the server document.
-  return props.playground && !mounted ? null : <Workspace {...props} />;
+  // The editor must already own its inputs when the first paste arrives.
+  return !mounted ? null : <Workspace {...props} />;
 };
 
 const Workspace: React.FC<Props> = ({
