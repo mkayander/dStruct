@@ -85,17 +85,18 @@ function arc(
         (progress <= amount ? 0.11 : 0.03) * fade * boost,
       );
     if (particles && k % 3 === 0) {
-      sample.y += Math.sin(k * 17 + now * 0.9) * 0.18;
-      sample.z += Math.cos(k * 26) * 0.23;
+      const dust = sample.clone();
+      dust.y += Math.sin(k * 17 + now * 0.9) * 0.18;
+      dust.z += Math.cos(k * 26) * 0.23;
       dot(
-        sample,
+        dust,
         0.05 + (0.06 * (k % 5)) / 5,
         tone,
         (0.51 + 0.45 * Math.sin(k * 73 + now * 3)) * fade,
         1,
       );
     }
-    prev = point(progress);
+    prev = sample;
   }
   if (particles) {
     let sample = point(amount);
@@ -103,6 +104,7 @@ function arc(
     dot(sample, 1.04, tone, 1.32 * fade, 0, 0.03);
     dot(sample, 1.23, pearl, 0.86 * fade, 2, 0.03);
   }
+  return point;
 }
 function band(point, x, z, color, k = 1) {
   for (let progress = 0; progress < 32; progress++) {
@@ -472,7 +474,7 @@ function tree(tr, op, fraction, next) {
       aa = positions[parent],
       bb = positions[i];
     let color = op.done ? aqua : on ? amber : blend(tint[parent], tint[i], 0.6);
-    arc(
+    const branch = arc(
       aa,
       bb,
       0.105,
@@ -483,9 +485,9 @@ function tree(tr, op, fraction, next) {
       false,
       on ? 1.41 : 0.85,
     );
-    let sp = aa.clone().lerp(bb, (now * 0.54 + i * 0.713) % 1);
-    dot(sp, 0.22, blend(white, color, 0.5), 1.5, 1);
-    dot(sp, 0.86, color, 0.74);
+    const pulse = branch((now * 0.54 + i * 0.713) % 1);
+    dot(pulse, 0.22, blend(white, color, 0.5), 1.5, 1);
+    dot(pulse, 0.86, color, 0.74);
   }
   for (let i = 0; i < list.length; i++) {
     let point = positions[i],

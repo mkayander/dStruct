@@ -17,6 +17,7 @@ import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
+import type { GraphExample } from "./graphExamples";
 import { families, type Scene, scenes, studioHref } from "./manifest";
 import { MazeFrontier } from "./MazeFrontier";
 import { recording } from "./recording";
@@ -24,6 +25,7 @@ import type { Stage, StageState } from "./scene/runtime";
 import { SourcePanel, usePython } from "./SourcePanel";
 import { pythonStep } from "./starters";
 import styles from "./studio.module.css";
+import { useStageFocus } from "./useStageFocus";
 import { watchScene } from "./watch";
 
 const GraphPlayer = lazy(() => import("./GraphPlayer"));
@@ -126,6 +128,8 @@ export function StudioHero({
   const [step, setStep] = useState(0);
   const python = usePython();
   const [graph, setGraph] = useState(false);
+  const [graphExample, setGraphExample] = useState<GraphExample>();
+  const target = graph ? graphExample : scene;
   function choose(item: Scene) {
     if (item !== scene || graph) {
       setGraph(false);
@@ -159,7 +163,15 @@ export function StudioHero({
               {["Sorting", "Tree", "Maze"][item.mode]}
             </Control>
           ))}
-          <Control aria-pressed={graph} onClick={() => setGraph(true)}>
+          <Control
+            aria-pressed={graph}
+            onClick={() => {
+              if (!graph) {
+                setGraphExample(undefined);
+                setGraph(true);
+              }
+            }}
+          >
             <Image
               src="/studio/scene-3.webp"
               width={68}
@@ -172,7 +184,7 @@ export function StudioHero({
         </div>
         {graph ? (
           <Suspense fallback={<p>Loading graph…</p>}>
-            <GraphPlayer />
+            <GraphPlayer onExample={setGraphExample} onStep={setStep} />
           </Suspense>
         ) : (
           <>
@@ -186,20 +198,20 @@ export function StudioHero({
           </>
         )}
       </div>
-      {!graph && (
+      {target && (
         <div className={styles.actions}>
           <Link
             data-testid="cta-to-playground"
             onClick={() => recordJourney("open")}
             prefetch={false}
-            href={studioHref(locale, scene, step, python)}
+            href={studioHref(locale, target, step, python)}
             className={ui.primary}
           >
             {LL.STUDIO_EDIT()}
             <Glyph name="arrow" />
           </Link>
           <span>
-            {scene.title} · {python ? "Python" : "JavaScript"}
+            {target.title} · {python ? "Python" : "JavaScript"}
           </span>
         </div>
       )}
@@ -237,9 +249,8 @@ export function Player({
   const [failed, setFailed] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
   const [code, setCode] = useState(false);
-  const [focus, setFocus] = useState(false);
+  const { focus, frame, toggleFocus } = useStageFocus();
   const python = usePython();
-  const frame = useRef<HTMLDivElement>(null);
   const { playing, step, sound, fallback } = status;
   const operation = trace.steps[step]!;
   const last = trace.steps.length - 1;
@@ -292,29 +303,6 @@ export function Player({
       stage.current = null;
     };
   }, [trace, initial, intro, onStep]);
-  // Follow the browser when Escape or the system Back gesture exits fullscreen.
-  useEffect(() => {
-    function update() {
-      setFocus(!!frame.current && document.fullscreenElement === frame.current);
-    }
-    document.addEventListener("fullscreenchange", update);
-    return () => document.removeEventListener("fullscreenchange", update);
-  }, []);
-  function toggleFocus() {
-    if (focus && !document.fullscreenElement) {
-      setFocus(false);
-      return;
-    }
-    if (document.fullscreenElement === frame.current) {
-      void document.exitFullscreen();
-      return;
-    }
-    if (document.fullscreenEnabled) {
-      void frame.current?.requestFullscreen().catch(() => setFocus(true));
-      return;
-    }
-    setFocus(!focus);
-  }
   const content = (
     <>
       <div className={styles.top}>

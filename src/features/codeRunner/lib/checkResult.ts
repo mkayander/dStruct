@@ -5,6 +5,7 @@ import {
   serializeLinkedListWithIds,
 } from "#/entities/dataStructures/node/lib/serializeTreeForPython";
 import type { TreeDataState } from "#/entities/dataStructures/node/model/nodeSlice";
+import { graphExamples, graphInputs } from "#/features/studio/graphExamples";
 import { lessonSlug } from "#/features/studio/lesson";
 import { scenes } from "#/features/studio/manifest";
 import { practice, practiceSlug } from "#/features/studio/practice";
@@ -26,6 +27,25 @@ export function reviewedExpectation(
   args: ArgumentObject[],
   trees: TreeDataState,
 ) {
+  const graph = graphExamples.find((item) => item.slug === slug);
+  if (graph) {
+    const { roads, parent, expected } = graphInputs(graph);
+    try {
+      if (
+        args.length === 2 &&
+        args.every(
+          (arg, index) =>
+            arg.type === ArgumentType.ARRAY &&
+            JSON.stringify(JSON.parse(arg.input)) ===
+              JSON.stringify(index === 0 ? roads : parent),
+        )
+      )
+        return JSON.stringify(expected);
+    } catch {
+      return;
+    }
+    return;
+  }
   const review = practice.find((item) => practiceSlug(item.slug) === slug);
   if (review) {
     const types = Object.values(review.types);
@@ -90,6 +110,10 @@ export function matchesExpectedSequence(
   slug?: string,
 ) {
   try {
+    if (graphExamples.some((item) => item.slug === slug)) {
+      const route = JSON.parse(expected);
+      return output === route || output === "'" + route + "'";
+    }
     let normalized = output.trim().replace(/^Binary Tree /, "");
     if (
       slug === practiceSlug("reverse-linked-list") ||

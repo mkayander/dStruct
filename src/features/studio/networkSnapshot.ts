@@ -36,6 +36,32 @@ export function networkSnapshot(
 ): Snapshot {
   const moment = trace.moments[step]!;
   const path = step === trace.moments.length - 1 ? trace.path : [];
+  // A queue pop can jump between unrelated stations. Only trace a pulse along
+  // a road that the search actually followed, including a DFS return.
+  const source =
+    moment.action === "return"
+      ? trace.moments[step - 1]?.node
+      : moment.action === "discover" || method === "DFS"
+        ? moment.from
+        : undefined;
+  return networkView(map, method, moment.parents, {
+    step,
+    start: map.start,
+    goal: map.goal,
+    visited: moment.visited,
+    frontier: moment.frontier,
+    path,
+    travel: source ? { from: source, to: moment.node } : undefined,
+  });
+}
+
+export function networkView(
+  map: Network,
+  method: Search,
+  parents: Map<string, string>,
+  network: NonNullable<Snapshot["network"]>,
+): Snapshot {
+  const { path } = network;
   const layout = [unweighted, weighted].find(
     (candidate) =>
       Object.keys(candidate).length === map.vertices.length &&
@@ -63,7 +89,7 @@ export function networkSnapshot(
   const connects = (source: string, target: string) =>
     path.length
       ? path.indexOf(source) >= 0 && path[path.indexOf(source) + 1] === target
-      : moment.parents.get(target) === source;
+      : parents.get(target) === source;
   const edges = map.roads.map(([from, to, cost]) => ({
     from,
     to,
@@ -71,28 +97,5 @@ export function networkSnapshot(
     highlighted: connects(from, to) || (!map.directed && connects(to, from)),
     directed: map.directed,
   }));
-  // A queue pop can jump between unrelated stations. Only trace a pulse along
-  // a road that the search actually followed, including a DFS return.
-  const source =
-    moment.action === "return"
-      ? trace.moments[step - 1]?.node
-      : moment.action === "discover" || method === "DFS"
-        ? moment.from
-        : undefined;
-  return {
-    kind: "graph",
-    width: 15.6,
-    height: 9.65,
-    marks,
-    edges,
-    network: {
-      step,
-      start: map.start,
-      goal: map.goal,
-      visited: moment.visited,
-      frontier: moment.frontier,
-      path,
-      travel: source ? { from: source, to: moment.node } : undefined,
-    },
-  };
+  return { kind: "graph", width: 15.6, height: 9.65, marks, edges, network };
 }
