@@ -1,3 +1,10 @@
+## [1.413.1](https://github.com/mkayander/dStruct/compare/v1.413.0...v1.413.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **playground:** simplify panels and keep playback usable on small screens ([#343](https://github.com/mkayander/dStruct/issues/343)) ([5dc1cd1](https://github.com/mkayander/dStruct/commit/5dc1cd182e5f8c06f2df2707a0e9f3b2fb16dee7))
+
 # [1.413.0](https://github.com/mkayander/dStruct/compare/v1.412.0...v1.413.0) (2026-12-30)
 
 
