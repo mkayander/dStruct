@@ -1,5 +1,25 @@
 import { ESLint, Linter } from "eslint";
 import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
+import { sep } from "node:path";
+
+// Compare paths, so deleting one legacy dependency cannot hide a new consumer.
+const inventory = readFileSync("docs/mui-emotion-inventory.md", "utf8");
+const allowed = [...inventory.matchAll(/^- `(src\/[^`]+)`\r?$/gm)].map(
+  ([, file]) => file,
+);
+const consumers = globSync("src/**/*.{ts,tsx,js,jsx,mjs,cjs,css,scss}", {
+  exclude: ["**/generated/**", "**/*.worker.js"],
+})
+  .filter((file) =>
+    /@mui\/|@emotion\/|notistack/.test(readFileSync(file, "utf8")),
+  )
+  .map((file) => file.split(sep).join("/"));
+assert.deepEqual(
+  consumers.sort(),
+  allowed.sort(),
+  "Use native controls and CSS Modules for new UI. Remove migrated paths from docs/mui-emotion-inventory.md.",
+);
 
 const engine = new ESLint();
 const linter = new Linter();
