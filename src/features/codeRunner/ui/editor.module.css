@@ -1,0 +1,227 @@
+.panel {
+  container-type: inline-size;
+  min-height: 0;
+  background: var(--ds-surface);
+  isolation: isolate;
+}
+.toolbar,
+.modes,
+.actions,
+.language,
+.solutions,
+.toolbar button,
+.state {
+  display: flex;
+  align-items: center;
+}
+.toolbar {
+  flex: none;
+  min-height: 48px;
+  gap: 6px;
+  padding: 2px 8px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid #ffffff12;
+  background: var(--ds-panel);
+  border-radius: 8px 8px 0 0;
+  color: var(--ds-text);
+  font: 600 0.8125rem/1.2 var(--ds-font-body);
+}
+.toolbar button,
+.language {
+  position: relative;
+  cursor: pointer;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  color: var(--ds-secondary);
+  font: inherit;
+  background: none;
+  padding: 0;
+  justify-content: center;
+  gap: 6px;
+}
+.toolbar button:focus-visible,
+.language:focus-within {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -3px;
+  border-radius: 10px;
+}
+.toolbar button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.toolbar button:enabled:hover,
+.language:hover {
+  color: var(--ds-text);
+}
+.toolbar button::before,
+.language::before {
+  content: "";
+  position: absolute;
+  inset: 5px 1px;
+  border-radius: 8px;
+  background: transparent;
+  pointer-events: none;
+}
+.toolbar button:enabled:hover::before,
+.language:hover::before {
+  background: #ffffff0b;
+}
+.language {
+  padding-inline: 10px 6px;
+  color: var(--ds-text);
+}
+.language::before {
+  border: 1px solid #ffffff20;
+}
+.language span:first-child {
+  display: none;
+}
+.language svg {
+  width: 15px;
+}
+.language select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+  opacity: 0;
+  color-scheme: dark;
+  font-size: 16px;
+}
+.modes {
+  position: relative;
+  isolation: isolate;
+}
+.modes::before {
+  position: absolute;
+  content: "";
+  inset: 4px 0;
+  background: #0003;
+  border-radius: 9px;
+  z-index: -1;
+}
+.modes button[aria-pressed="true"] {
+  color: var(--ds-action);
+}
+.modes button[aria-pressed="true"]::before {
+  background: #5bf4d117;
+}
+.actions {
+  margin-inline-start: auto;
+}
+.toolbar .run,
+.toolbar .stop {
+  isolation: isolate;
+  color: #081913;
+  padding-inline: 14px;
+}
+.toolbar .run::before,
+.toolbar .stop::before {
+  background: var(--ds-action);
+  z-index: -1;
+}
+.toolbar .run:enabled:hover::before {
+  background: #91e8c2;
+}
+.toolbar .run:enabled:hover,
+.toolbar .stop:enabled:hover {
+  color: #081913;
+}
+.toolbar .run svg {
+  width: 15px;
+}
+.toolbar .stop::before,
+.toolbar .stop:enabled:hover::before {
+  background: var(--ds-warning);
+}
+.toolbar .run:focus-visible,
+.toolbar .stop:focus-visible {
+  outline-color: var(--ds-text);
+  outline-offset: -2px;
+}
+.state {
+  color: var(--ds-action);
+  padding-inline: 4px;
+}
+.state[data-warning="true"] {
+  color: var(--ds-warning);
+}
+.solutions {
+  flex: none;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px;
+  max-height: 30%;
+  overflow: auto;
+}
+.content {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.shell,
+.model {
+  position: relative;
+  height: 100%;
+}
+.model[aria-invalid="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--ds-negative);
+  pointer-events: none;
+  z-index: 5;
+}
+.loading {
+  height: 100%;
+  background: #ffffff0d;
+}
+@container (max-width:430px) {
+  .toolbar {
+    gap: 2px;
+    padding-inline: 4px;
+  }
+  .language span:first-child {
+    display: block;
+  }
+  .language span:nth-child(2) {
+    display: none;
+  }
+  .toolbar .run,
+  .toolbar .stop {
+    padding-inline: 10px;
+  }
+}
+@container (max-width:350px) {
+  .toolbar .run svg {
+    display: none;
+  }
+  .toolbar .run,
+  .toolbar .stop {
+    padding-inline: 8px;
+  }
+  .language {
+    padding-inline: 5px;
+  }
+}
+@media (forced-colors: active) {
+  .toolbar button[aria-pressed="true"] {
+    border-bottom: 2px solid Highlight;
+  }
+  .language,
+  .toolbar button {
+    outline: 1px solid ButtonText;
+    outline-offset: -4px;
+    border-radius: 8px;
+  }
+  .toolbar button:focus-visible,
+  .language:focus-within {
+    outline: 2px solid Highlight;
+  }
+  .toolbar button:disabled {
+    opacity: 1;
+    color: GrayText;
+  }
+}

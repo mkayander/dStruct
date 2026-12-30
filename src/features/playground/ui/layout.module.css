@@ -4,7 +4,7 @@
 }
 .mobile {
   overflow: hidden;
-  background: #101417;
+  background: var(--ds-surface);
 }
 .phase {
   position: absolute;
@@ -67,7 +67,12 @@
   box-shadow: inset 0 -1px #ffffff12;
 }
 .toggle {
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding-inline: 8px;
+  font: 600 0.8125rem var(--ds-font-body);
   place-items: center;
   min-height: var(--ds-touch);
   min-width: var(--ds-touch);
@@ -78,7 +83,7 @@
   cursor: pointer;
 }
 .toggle:focus-visible {
-  outline: 2px solid var(--ds-positive);
+  outline: 2px solid var(--ds-action);
   outline-offset: -4px;
 }
 .toggle:hover {

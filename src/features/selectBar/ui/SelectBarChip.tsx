@@ -1,146 +1,86 @@
 import { Draggable, type DroppableStateSnapshot } from "@hello-pangea/dnd";
-import Edit from "@mui/icons-material/Edit";
-import {
-  Box,
-  Chip,
-  type ChipProps,
-  IconButton,
-  Skeleton,
-  type SkeletonProps,
-  useTheme,
-} from "@mui/material";
-import React from "react";
+import type { MouseEventHandler } from "react";
 
-type SelectBarChipProps = ChipProps & {
-  isCurrent: boolean;
-  isEditable: boolean;
-  isDragging?: boolean;
-  onEditClick?: React.MouseEventHandler<HTMLButtonElement>;
-  editLabel?: string;
-};
+import styles from "./choices.module.css";
 
-export const SelectBarChip = React.forwardRef<
-  HTMLDivElement,
-  SelectBarChipProps
->(function SelectBarChip(
-  {
-    isCurrent,
-    isEditable,
-    isDragging,
-    onEditClick,
-    editLabel,
-    sx,
-    ...restProps
-  },
-  ref,
-) {
-  const theme = useTheme();
-
-  return (
-    <Box
-      ref={ref}
-      sx={{
-        position: "relative",
-
-        "&:hover": {
-          ".EditIcon": {
-            opacity: 1,
-            pointerEvents: "all",
-          },
-        },
-      }}
-    >
-      <Chip
-        {...restProps}
-        variant="filled"
-        size="small"
-        sx={{
-          border: `1px solid ${
-            isCurrent ? "transparent" : theme.palette.divider
-          }`,
-          background: isCurrent ? "primary.main" : "transparent",
-          "&:hover": {
-            background: isCurrent ? "primary.main" : "rgba(245,245,245,0.1)",
-          },
-          cursor: "pointer !important",
-          boxShadow: isDragging ? 4 : 0,
-          backdropFilter: isDragging ? "blur(6px)" : "",
-          ...sx,
-        }}
-      />
-      {isEditable && onEditClick && (
-        <IconButton
-          size="small"
-          title={editLabel ?? "Edit"}
-          className="EditIcon"
-          sx={{
-            transition: "opacity 0.3s",
-            position: "absolute",
-            top: "-10px",
-            right: "-2px",
-            opacity: 0,
-            pointerEvents: "none",
-            "&:hover": {
-              "& svg": {
-                opacity: 1,
-              },
-            },
-          }}
-          onClick={onEditClick}
-        >
-          <Edit
-            sx={{
-              transition: "opacity 0.3s",
-              opacity: 0.3,
-              fontSize: "1rem",
-            }}
-          />
-        </IconButton>
-      )}
-    </Box>
-  );
-});
-
-type DraggableSelectBarChipProps = SelectBarChipProps & {
+type Props = {
   id: string;
   index: number;
   droppableSnapshot: DroppableStateSnapshot;
+  label: string;
+  disabled?: boolean;
+  isCurrent: boolean;
+  isEditable: boolean;
+  onClick: () => void;
+  onEditClick?: MouseEventHandler<HTMLButtonElement>;
+  editLabel?: string;
 };
-
-export const DraggableSelectBarChip: React.FC<DraggableSelectBarChipProps> = ({
+export function DraggableSelectBarChip({
   id,
   index,
   droppableSnapshot,
+  label,
+  disabled,
+  isCurrent,
   isEditable,
-  ...restProps
-}) => {
+  onClick,
+  onEditClick,
+  editLabel,
+}: Props) {
   return (
-    <Draggable draggableId={id} index={index} isDragDisabled={!isEditable}>
+    <Draggable
+      draggableId={id}
+      index={index}
+      isDragDisabled={!isEditable || disabled}
+    >
       {(provided, snapshot) => (
-        <SelectBarChip
+        <div
           ref={provided.innerRef}
-          isEditable={droppableSnapshot.isDraggingOver ? false : isEditable}
-          isDragging={snapshot.isDragging}
           {...provided.draggableProps}
-          {...provided.dragHandleProps}
-          {...restProps}
-        />
+          className={styles.choice}
+          data-dragging={snapshot.isDragging}
+        >
+          {provided.dragHandleProps && (
+            <span
+              {...provided.dragHandleProps}
+              className={styles.drag}
+              aria-label={label}
+            >
+              ⠿
+            </span>
+          )}
+          <button
+            type="button"
+            aria-pressed={isCurrent}
+            disabled={disabled}
+            onClick={onClick}
+          >
+            {label}
+          </button>
+          {isEditable && onEditClick && !droppableSnapshot.isDraggingOver && (
+            <button
+              type="button"
+              aria-label={editLabel}
+              title={editLabel}
+              disabled={disabled}
+              onClick={onEditClick}
+            >
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M4 16 16 4l4 4L8 20H4z M13 7l4 4" />
+              </svg>
+            </button>
+          )}
+        </div>
       )}
     </Draggable>
   );
-};
-
-export const SelectBarChipSkeleton: React.FC<SkeletonProps> = (props) => {
-  return (
-    <Skeleton
-      width={64}
-      height={24}
-      variant="rectangular"
-      sx={{
-        borderRadius: 4,
-        mt: "2px",
-      }}
-      {...props}
-    />
-  );
-};
+}

@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useState } from "react";
 
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { Control } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
 import { useAppSelector } from "#/store/hooks";
 
 import { graphExamples } from "./graphExamples";
@@ -44,7 +45,7 @@ export function ExamplePreview({ children }: { children: ReactNode }) {
     return children;
   const initial = readStep(query.get("step"), length);
   return (
-    <div className={styles.preview}>
+    <div className={ui.theme + " " + styles.preview}>
       <Control onClick={() => setDismissed(true)}>Show live input</Control>
       {graph ? (
         <GraphPlayer

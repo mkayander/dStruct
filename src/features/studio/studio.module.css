@@ -463,6 +463,25 @@
 .preview .player {
   flex-shrink: 0;
 }
+/* Fit the replay and its transport in a resized Playground pane. Let source
+   inspection and short panes scroll instead of clipping the controls. */
+.preview .player:has(.frame[data-focus="false"]):not(:has(.source)) {
+  flex: 1 0 auto;
+  min-height: 390px;
+  height: 0;
+}
+.preview .frame[data-focus="false"]:not(:has(.source)) {
+  height: 100%;
+  overflow: auto;
+}
+.preview .frame[data-focus="false"] .view:not(:has(.source)) {
+  flex: 1 0 165px;
+  display: flex;
+}
+.preview .frame[data-focus="false"] .world:only-child {
+  aspect-ratio: auto;
+  min-height: 165px;
+}
 .compare {
   scroll-margin-top: 68px;
   margin-bottom: 10px;

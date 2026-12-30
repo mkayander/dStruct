@@ -1,5 +1,4 @@
 import type { EditorProps, Monaco } from "@monaco-editor/react";
-import { Box, Skeleton, useColorScheme } from "@mui/material";
 import type { editor } from "monaco-editor";
 import dynamic from "next/dynamic";
 import React, { useCallback, useRef, useState } from "react";
@@ -8,9 +7,11 @@ import "#/features/codeRunner/lib/configureMonacoLoader";
 import { useDeferredClientMount } from "#/shared/hooks/useDeferredClientMount";
 import { useMobileLayout } from "#/shared/hooks/useMobileLayout";
 
+import styles from "./editor.module.css";
+
 const MonacoEditor = dynamic(() => import("@monaco-editor/react"), {
   ssr: false,
-  loading: () => <Skeleton variant="rectangular" height="400px" />,
+  loading: () => <div className={styles.loading} />,
 });
 
 type CodeRunnerProps = EditorProps & {
@@ -34,7 +35,6 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
   height,
   ...restProps
 }) => {
-  const { mode } = useColorScheme();
   const isMobile = useMobileLayout();
   const [hasErrors, setHasErrors] = useState(false);
   const errorSeverity = useRef<number | null>(null);
@@ -57,42 +57,25 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
     typeof height === "number" ? `calc(${height}px - 6vh)` : height;
 
   return (
-    <Box
-      sx={{
-        position: "relative",
-        height: height === "100%" ? "100%" : undefined,
-      }}
+    <div
+      className={styles.shell}
+      style={{ height: height === "100%" ? "100%" : undefined }}
     >
       {!isReady ? (
-        <Skeleton
+        <div
+          className={styles.loading}
           data-testid="playground-monaco-editor-loading"
-          variant="rectangular"
-          height={resolvedHeight ?? "400px"}
-          sx={{ width: "100%" }}
+          style={{ height: resolvedHeight ?? "400px" }}
         />
       ) : (
-        <Box
+        <div
+          className={styles.model}
           data-testid="playground-monaco-editor"
           aria-invalid={hasErrors}
-          sx={{
-            height: "100%",
-            position: "relative",
-            "&::after": hasErrors
-              ? {
-                  content: '""',
-                  position: "absolute",
-                  inset: 0,
-                  border: "2px solid",
-                  borderColor: "error.main",
-                  pointerEvents: "none",
-                  zIndex: 5,
-                }
-              : undefined,
-          }}
         >
           <MonacoEditor
             key={mountKey}
-            theme={mode === "dark" ? "app-dark" : "vs-light"}
+            theme="app-dark"
             options={{
               fontSize: 13,
               minimap: { enabled: false },
@@ -141,9 +124,9 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
               monaco.editor.setTheme("app-dark");
             }}
           />
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };
 

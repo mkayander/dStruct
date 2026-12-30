@@ -25,6 +25,13 @@ export function Select({ className = "", ...props }: ComponentProps<"select">) {
 }
 
 const paths = {
+  folder: "M3 5h7l2 3h9v12H3z",
+  edit: "M4 16 16 4l4 4L8 20H4z M13 7l4 4",
+  plus: "M12 5v14 M5 12h14",
+  tree: "M9 3h6v5H9z M12 8v4 M5 16v-4h14v4 M2 16h6v5H2z M16 16h6v5h-6z",
+  chart: "M4 20V10m8 10V4m8 16v-7",
+  copy: "M9 9h12v12H9z M15 5V3H3v12h2",
+  format: "M4 5h16M8 10h10M8 15h7M4 20h16",
   chevron: "M6 9L12 15L18 9",
   menu: "M3 6H21M3 12H21M3 18H21",
   play: "M7 4 20 12 7 20Z",

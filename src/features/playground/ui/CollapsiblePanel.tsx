@@ -8,6 +8,7 @@ import styles from "./layout.module.css";
 type CollapsiblePanelProps = {
   /** Content rendered in the always-visible header bar */
   header: React.ReactNode;
+  toggleLabel?: string;
   children: React.ReactNode;
   /** Whether the panel starts collapsed */
   defaultCollapsed?: boolean;
@@ -23,6 +24,7 @@ type CollapsiblePanelProps = {
 
 export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
   header,
+  toggleLabel,
   children,
   defaultCollapsed = false,
   collapsed: controlledCollapsed,
@@ -46,6 +48,7 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
         <div className={styles.header}>
           <div className={styles.grow}>{header}</div>
           <CollapsiblePanelToggle
+            label={toggleLabel}
             isCollapsed={isCollapsed}
             onToggle={handleToggle}
           />
@@ -67,12 +70,14 @@ export type CollapsiblePanelToggleProps = {
   isCollapsed: boolean;
   onToggle: () => void;
   "aria-label"?: string;
+  label?: string;
 };
 
 export const CollapsiblePanelToggle: React.FC<CollapsiblePanelToggleProps> = ({
   isCollapsed,
   onToggle,
   "aria-label": ariaLabel,
+  label,
 }) => {
   return (
     <button
@@ -80,10 +85,11 @@ export const CollapsiblePanelToggle: React.FC<CollapsiblePanelToggleProps> = ({
       className={styles.toggle}
       onClick={onToggle}
       aria-label={
-        ariaLabel ?? (isCollapsed ? "Expand panel" : "Collapse panel")
+        ariaLabel ?? label ?? (isCollapsed ? "Expand panel" : "Collapse panel")
       }
       aria-expanded={!isCollapsed}
     >
+      {label}
       <Glyph name="chevron" />
     </button>
   );
