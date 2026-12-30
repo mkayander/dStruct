@@ -10,22 +10,8 @@
 - `src/features/project/ui/CaseModal.tsx`
 - `src/features/project/ui/TestCaseSelectBar.tsx`
 
-## Step 5 — Playback (15)
+## Step 5 — Playback (1)
 
-- `src/entities/dataStructures/array/ui/ArrayItem.tsx`
-- `src/entities/dataStructures/array/ui/ArrayStructureView.tsx`
-- `src/entities/dataStructures/array/ui/StructureDisplayLabel.tsx`
-- `src/entities/dataStructures/graph/ui/GraphEdge.tsx`
-- `src/entities/dataStructures/map/ui/MapItem.tsx`
-- `src/entities/dataStructures/map/ui/MapStructureView.tsx`
-- `src/entities/dataStructures/matrix/ui/MatrixRow.tsx`
-- `src/entities/dataStructures/matrix/ui/MatrixStructureView.tsx`
-- `src/features/treeViewer/ui/NodeBase.tsx`
-- `src/features/treeViewer/ui/NodeOverlay.tsx`
-- `src/features/treeViewer/ui/NodesView.tsx`
-- `src/features/treeViewer/ui/TreeViewer.tsx`
-- `src/shared/hooks/useNodeColors.ts`
-- `src/shared/lib/getNodeColors.ts`
 - `src/shared/ui/templates/DataSection.tsx`
 
 ## Step 6 — Notifications (15)
