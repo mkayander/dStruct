@@ -26,7 +26,38 @@ import { RuntimeDeviceHintContext } from "#/app/locale-app/RuntimeDeviceHintCont
 
 import styles from "./navigation.module.css";
 
-const AVATAR_PLACEHOLDER = "/avatars/placeholder.png";
+function AccountPhoto({
+  stored,
+  provider,
+  name,
+}: {
+  stored?: string | null;
+  provider?: string | null;
+  name?: string | null;
+}) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const photo = [stored ? getImageUrl(stored) : null, provider].find(
+    (url) => url && !failed.includes(url),
+  );
+  if (!photo)
+    return (
+      <span className={styles.initial}>
+        {Array.from(name?.trim() || "?")[0]?.toLocaleUpperCase()}
+      </span>
+    );
+  return (
+    <Image
+      unoptimized
+      key={photo}
+      src={photo}
+      alt={name ?? ""}
+      referrerPolicy="no-referrer"
+      width={32}
+      height={32}
+      onError={() => setFailed((previous) => [...previous, photo])}
+    />
+  );
+}
 
 export type MainAppBarProps = { position?: "sticky" | "fixed" };
 export const MainAppBar: React.FC<MainAppBarProps> = ({
@@ -176,15 +207,11 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
                   onClick={() => setIsSidePanelOpen(true)}
                 >
                   {session.data ? (
-                    <Image
-                      src={getImageUrl(
-                        session.data.user.bucketImage || AVATAR_PLACEHOLDER,
-                      )}
-                      alt=""
-                      referrerPolicy="no-referrer"
-                      crossOrigin="anonymous"
-                      width={32}
-                      height={32}
+                    <AccountPhoto
+                      key={session.data.user.id}
+                      stored={session.data.user.bucketImage}
+                      provider={session.data.user.image}
+                      name={session.data.user.name}
                     />
                   ) : (
                     <Glyph name="adjust" />
