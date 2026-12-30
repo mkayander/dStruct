@@ -13,7 +13,7 @@ test("proxy covers localized pages and config without running for assets or tRPC
     expect(matches("/" + locale)).toBe(true);
     expect(matches("/" + locale + "/playground/two-sum")).toBe(true);
   }
-  for (const url of ["/", "/api/config", "/playground/two-sum"])
+  for (const url of ["/", "/api/config", "/playground/two-sum", "/sandbox"])
     expect(matches(url)).toBe(true);
   for (const url of [
     "/api/trpc/project.allBrief",
