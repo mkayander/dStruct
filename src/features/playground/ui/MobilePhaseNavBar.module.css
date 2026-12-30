@@ -1,0 +1,71 @@
+.bar {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 1100;
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: #101417;
+  box-shadow: 0 -1px 0 #ffffff14;
+}
+.bar [role="tablist"] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.bar button {
+  display: grid;
+  place-items: center;
+  appearance: none;
+  border: 0;
+  background: transparent;
+  min-width: 0;
+  min-height: var(--ds-touch);
+  padding: 4px;
+  color: var(--ds-secondary);
+  font: 600 0.8125rem/1.2 var(--ds-font-body);
+  cursor: pointer;
+}
+.bar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: clamp(6px, 3vw, 16px);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.bar svg {
+  flex: none;
+}
+.bar button[aria-selected="true"] span {
+  color: var(--ds-positive);
+  background: color-mix(in srgb, var(--ds-positive) 13%, transparent);
+}
+.bar button:enabled:hover span {
+  background-color: #ffffff12;
+}
+.bar button:focus-visible {
+  outline: none;
+}
+.bar button:focus-visible span {
+  outline: 2px solid var(--ds-positive);
+  outline-offset: 1px;
+}
+.bar button:disabled {
+  color: #86929d;
+  cursor: default;
+}
+@media (forced-colors: active) {
+  .bar button[aria-selected="true"] span {
+    text-decoration: underline;
+  }
+  .bar button:disabled {
+    color: GrayText;
+  }
+  .bar button:focus-visible span {
+    outline-color: Highlight;
+  }
+}

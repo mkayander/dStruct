@@ -1,107 +1,120 @@
 "use client";
 
-import { Box, Tab, Tabs, useTheme } from "@mui/material";
-import React from "react";
+import { type KeyboardEvent, useLayoutEffect, useRef, useState } from "react";
 
 import { selectCallstackIsReady } from "#/features/callstack/model/callstackSlice";
 import { VIEW_LABEL_KEYS } from "#/features/playground/constants/playgroundViewLabels";
 import { useMobilePlaygroundView } from "#/features/playground/hooks/useMobilePlaygroundView";
-import {
-  isPlaygroundView,
-  PLAYGROUND_VIEWS,
-} from "#/features/playground/model/playgroundView";
-import { useI18nContext } from "#/shared/hooks";
-import { glassOverlaySx } from "#/shared/ui/styles/glassOverlayStyles";
+import { PLAYGROUND_VIEWS } from "#/features/playground/model/playgroundView";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { useAppSelector } from "#/store/hooks";
 
-const NAV_BAR_HEIGHT = 44;
-/** Matches the nav shell’s top corners (`borderRadius` on the outer `Box`). */
-const NAV_BAR_TOP_CORNER_RADIUS_PX = 12;
+import styles from "./MobilePhaseNavBar.module.css";
 
-export const MOBILE_PHASE_NAV_HEIGHT = NAV_BAR_HEIGHT;
+export const MOBILE_PHASE_NAV_HEIGHT = 44;
 
-export const MobilePhaseNavBar: React.FC = () => {
+function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
+  const { currentTarget, key } = event;
+  if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(key)) return;
+  const tabs = Array.from(
+    currentTarget.querySelectorAll<HTMLButtonElement>("button:enabled"),
+  );
+  const index = tabs.findIndex((tab) => tab === event.target);
+  if (index < 0) return;
+  event.preventDefault();
+  const rtl = getComputedStyle(currentTarget).direction === "rtl";
+  const delta = (key === "ArrowRight") !== rtl ? 1 : -1;
+  const next =
+    key === "Home"
+      ? 0
+      : key === "End"
+        ? tabs.length - 1
+        : (index + delta + tabs.length) % tabs.length;
+  tabs[next]?.focus();
+}
+
+const icons = {
+  browse: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  code: "M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16",
+  results: "M4 19V9 M12 19V4 M20 19v-6",
+};
+
+export function MobilePhaseNavBar() {
   const { LL } = useI18nContext();
-  const theme = useTheme();
   const { currentView, hasProjectSlug, goToBrowse, goToCode, goToResults } =
     useMobilePlaygroundView();
   const hasResults = useAppSelector(selectCallstackIsReady);
+  const available = { browse: true, code: hasProjectSlug, results: hasResults };
+  const [keyboardView, setKeyboardView] = useState<typeof currentView | null>(
+    null,
+  );
+  const entry =
+    keyboardView && available[keyboardView]
+      ? keyboardView
+      : available[currentView]
+        ? currentView
+        : "browse";
+  const actions = { browse: goToBrowse, code: goToCode, results: goToResults };
+  const focused = useRef<HTMLButtonElement | null>(null);
 
-  const handleChange = (_: React.SyntheticEvent, raw: string) => {
-    if (!isPlaygroundView(raw)) return;
-    if (raw === "browse") goToBrowse();
-    else if (raw === "code") goToCode();
-    else goToResults();
-  };
+  // A run or project change can disable a focused tab. Leave editor focus alone.
+  useLayoutEffect(() => {
+    const tab = focused.current;
+    if (
+      tab?.disabled &&
+      (document.activeElement === tab ||
+        document.activeElement === document.body)
+    ) {
+      tab.parentElement
+        ?.querySelector<HTMLButtonElement>('button[tabindex="0"]')
+        ?.focus();
+    }
+  }, [hasResults, hasProjectSlug, entry]);
 
   return (
-    <Box
-      component="nav"
-      sx={{
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: `calc(${NAV_BAR_HEIGHT}px + env(safe-area-inset-bottom, 0px))`,
-        paddingBottom: "env(safe-area-inset-bottom)",
-        zIndex: 1100,
-        display: "flex",
-        alignItems: "stretch",
-        borderRadius: `${NAV_BAR_TOP_CORNER_RADIUS_PX}px ${NAV_BAR_TOP_CORNER_RADIUS_PX}px 0 0`,
-        ...glassOverlaySx(theme),
-        border: "none",
-      }}
-    >
-      <Tabs
-        value={currentView}
-        onChange={handleChange}
-        variant="fullWidth"
-        aria-label={LL.PLAYGROUND()}
-        sx={{
-          minHeight: NAV_BAR_HEIGHT,
-          width: "100%",
-          "& .MuiTabs-flexContainer": {
-            alignItems: "stretch",
-            minHeight: NAV_BAR_HEIGHT,
-          },
-          "& .MuiTab-root": {
-            minHeight: NAV_BAR_HEIGHT,
-            py: 0,
-            px: 0.5,
-            fontSize: "0.7rem",
-            fontWeight: 600,
-            textTransform: "none",
-            letterSpacing: "0.02em",
-            lineHeight: 1.2,
-            overflow: "hidden",
-          },
-          "& .MuiTab-root:first-of-type": {
-            borderTopLeftRadius: `${NAV_BAR_TOP_CORNER_RADIUS_PX}px`,
-          },
-          "& .MuiTab-root:last-of-type": {
-            borderTopRightRadius: `${NAV_BAR_TOP_CORNER_RADIUS_PX}px`,
-          },
-          "& .MuiTabs-indicator": {
-            height: 2,
-            borderRadius: "2px 2px 0 0",
-          },
-        }}
-      >
+    <nav className={styles.bar}>
+      <div role="tablist" aria-label={LL.PLAYGROUND()} onKeyDown={moveFocus}>
         {PLAYGROUND_VIEWS.map((view) => (
-          <Tab
+          <button
             key={view}
-            value={view}
-            label={LL[VIEW_LABEL_KEYS[view]]()}
-            disabled={
-              view === "code"
-                ? !hasProjectSlug
-                : view === "results"
-                  ? !hasResults
-                  : false
-            }
-          />
+            id={view + "-tab"}
+            type="button"
+            role="tab"
+            aria-controls={view + "-view"}
+            aria-selected={currentView === view}
+            disabled={!available[view]}
+            tabIndex={view === entry ? 0 : -1}
+            onFocus={(event) => {
+              focused.current = event.currentTarget;
+              setKeyboardView(view);
+            }}
+            onBlur={(event) => {
+              if (!event.currentTarget.disabled) focused.current = null;
+              setKeyboardView(null);
+            }}
+            onClick={() => {
+              if (view !== currentView) actions[view]();
+            }}
+          >
+            <span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={icons[view]} />
+              </svg>
+              {LL[VIEW_LABEL_KEYS[view]]()}
+            </span>
+          </button>
         ))}
-      </Tabs>
-    </Box>
+      </div>
+    </nav>
   );
-};
+}
