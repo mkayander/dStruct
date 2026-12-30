@@ -1,11 +1,3 @@
-import {
-  alpha,
-  Box,
-  Stack,
-  TableCell,
-  TableRow,
-  useTheme,
-} from "@mui/material";
 import React, { useEffect, useMemo, useRef } from "react";
 import { TableVirtuoso, type TableVirtuosoHandle } from "react-virtuoso";
 
@@ -21,6 +13,7 @@ import {
   CallstackArgumentsValue,
   CallstackNodeBadge,
 } from "./CallstackFrameContent";
+import styles from "./frames.module.css";
 
 const BOTTOM_SPACER_HEIGHT = "calc(38px + env(safe-area-inset-bottom, 0px))";
 
@@ -35,7 +28,7 @@ function isSpacerRow(frame: TableRowData): frame is typeof SPACER_SENTINEL {
 
 export const CallstackTable: React.FC = () => {
   const { LL } = useI18nContext();
-  const theme = useTheme();
+
   const isMobile = useMobileLayout();
   const callstack = useAppSelector(selectCallstack);
   const virtuosoRef = useRef<TableVirtuosoHandle>(null);
@@ -49,18 +42,7 @@ export const CallstackTable: React.FC = () => {
     [callstack.frames, isMobile],
   );
 
-  const getBackgroundColor = (index: number) => {
-    if (index >= callstack.frames.length) return "transparent";
-    let backgroundColor = "transparent";
-    if (index === callstack.frameIndex) {
-      backgroundColor = alpha(theme.palette.primary.light, 0.1);
-    } else if (index < callstack.frameIndex) {
-      backgroundColor = alpha(theme.palette.primary.light, 0.032);
-    }
-
-    return backgroundColor;
-  };
-
+  // Keep the active runtime operation centered as playback advances.
   useEffect(() => {
     const { frameIndex, frames } = callstack;
     if (frameIndex >= 0 && frameIndex < frames.length && virtuosoRef.current) {
@@ -74,77 +56,44 @@ export const CallstackTable: React.FC = () => {
 
   if (!callstack.isReady) {
     return (
-      <Box
-        sx={{
-          p: 2,
-          textAlign: "center",
-        }}
-      >
-        Here you will see a table of runtime actions once the code is executed!
-      </Box>
+      <div className={styles.empty}>{LL.YOU_NEED_TO_RUN_THE_CODE_FIRST()}</div>
     );
   }
 
   return (
-    <Stack
-      spacing={2}
-      sx={{
-        height: "100%",
-        borderBottomLeftRadius: 8,
-        borderBottomRightRadius: 8,
-        overflow: "hidden",
-        table: {
-          width: "100%",
-          borderCollapse: "collapse",
-        },
-        tr: {
-          position: "relative",
-        },
-      }}
-    >
+    <div className={styles.table}>
       <TableVirtuoso
         ref={virtuosoRef}
         style={{ height: "100%", width: "100%" }}
         data={tableData}
         fixedHeaderContent={() => (
-          <TableRow sx={{ backdropFilter: "blur(10px)" }}>
-            <TableCell component="th">{LL.NODE()}</TableCell>
-            <TableCell component="th" align="right">
-              {LL.ACTION()}
-            </TableCell>
-            <TableCell component="th" align="right">
-              {LL.TIMESTAMP()}
-            </TableCell>
-            <TableCell component="th" align="left">
-              {LL.ARGUMENTS()}
-            </TableCell>
-          </TableRow>
+          <tr>
+            <th scope="col">{LL.NODE()}</th>
+            <th scope="col">{LL.ACTION()}</th>
+            <th scope="col">{LL.TIMESTAMP()}</th>
+            <th scope="col">{LL.ARGUMENTS()}</th>
+          </tr>
         )}
         itemContent={(index, frame) => {
-          if (isSpacerRow(frame)) {
+          if (isSpacerRow(frame))
             return (
-              <TableCell colSpan={4} sx={{ padding: 0, border: "none" }}>
-                <Box sx={{ height: BOTTOM_SPACER_HEIGHT }} aria-hidden />
-              </TableCell>
+              <td
+                colSpan={4}
+                style={{ height: BOTTOM_SPACER_HEIGHT }}
+                aria-hidden
+              />
             );
-          }
           return (
             <>
-              <TableCell
-                component="th"
+              <th
                 scope="row"
-                sx={{
-                  "&::before": {
-                    content: "''",
-                    position: "absolute",
-                    top: 0,
-                    left: 0,
-                    width: "100%",
-                    height: "100%",
-                    backgroundColor: getBackgroundColor(index),
-                    pointerEvents: "none",
-                  },
-                }}
+                data-frame={
+                  index === callstack.frameIndex
+                    ? "active"
+                    : index < callstack.frameIndex
+                      ? "past"
+                      : undefined
+                }
               >
                 {"treeName" in frame && "nodeId" in frame && (
                   <CallstackNodeBadge
@@ -152,18 +101,16 @@ export const CallstackTable: React.FC = () => {
                     id={frame.nodeId}
                   />
                 )}
-              </TableCell>
-              <TableCell align="right">{frame.name}</TableCell>
-              <TableCell align="right">
-                {`+${(frame.timestamp - startTimestamp).toFixed(2)} ms`}
-              </TableCell>
-              <TableCell align="left">
+              </th>
+              <td>{frame.name}</td>
+              <td>{`+${(frame.timestamp - startTimestamp).toFixed(2)} ms`}</td>
+              <td>
                 <CallstackArgumentsValue frame={frame} />
-              </TableCell>
+              </td>
             </>
           );
         }}
       />
-    </Stack>
+    </div>
   );
 };

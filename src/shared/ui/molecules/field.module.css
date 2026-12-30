@@ -1,0 +1,66 @@
+.field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+  color: var(--ds-secondary);
+  font: 500 12px/1.45 var(--ds-font-body);
+  overflow-wrap: anywhere;
+}
+.control {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 6px 0 11px;
+  background: var(--ds-panel);
+  border: 1px solid var(--ds-outline);
+  border-radius: 10px;
+  color: var(--ds-text);
+  color-scheme: dark;
+  min-height: 40px;
+}
+.control:focus-within {
+  border-color: var(--ds-action);
+  box-shadow: 0 0 0 2px #5bf4d11c;
+}
+.control :is(input, textarea) {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  outline: none;
+  padding: 8px 0;
+  min-width: 0;
+  flex: 1;
+  font: 400 14px/1.45 var(--ds-font-body);
+}
+.control input[data-code] {
+  font: 400 14px/1.5 var(--ds-font-mono);
+}
+.control[data-error] {
+  border-color: var(--ds-negative);
+}
+.field small {
+  font-size: 12px;
+}
+.field [role="alert"] {
+  color: var(--ds-negative);
+}
+@media (pointer: coarse) {
+  .control {
+    min-height: 44px;
+  }
+  .control input,
+  .control input[data-code] {
+    font-size: 16px;
+  }
+}
+@media (forced-colors: active) {
+  .control:focus-within {
+    outline: 2px solid Highlight;
+  }
+}
+.control textarea {
+  resize: vertical;
+  max-height: 40dvh;
+}
