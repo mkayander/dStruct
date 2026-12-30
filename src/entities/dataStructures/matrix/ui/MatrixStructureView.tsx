@@ -1,4 +1,3 @@
-import { alpha, Box, useTheme } from "@mui/material";
 import React from "react";
 
 import type {
@@ -9,6 +8,8 @@ import type {
 import { StructureDisplayLabel } from "#/entities/dataStructures/array/ui/StructureDisplayLabel";
 import { MatrixRow } from "#/entities/dataStructures/matrix/ui/MatrixRow";
 
+import styles from "../../structures.module.css";
+
 type MatrixStructureViewProps = {
   data: ArrayData;
   arrayState: ArrayDataState;
@@ -18,8 +19,6 @@ export const MatrixStructureView: React.FC<MatrixStructureViewProps> = ({
   data,
   arrayState,
 }) => {
-  const theme = useTheme();
-  const borderColor = `1px solid ${alpha(theme.palette.primary.light, 0.3)}`;
   const lastNode = data.nodes.entities[String(data.nodes.ids.at(-1))];
   const lastIndex = lastNode?.index ?? 0;
 
@@ -32,62 +31,11 @@ export const MatrixStructureView: React.FC<MatrixStructureViewProps> = ({
   });
 
   return (
-    <Box
-      sx={{
-        overflow: "hidden",
-      }}
-    >
+    <div className={styles.matrix}>
       {data.displayLabel ? (
         <StructureDisplayLabel label={data.displayLabel} />
       ) : null}
-      <Box
-        component="table"
-        sx={{
-          width: "fit-content",
-          borderCollapse: "collapse",
-          borderSpacing: 0,
-          border: borderColor,
-          borderRadius: "4px",
-          boxSizing: "border-box",
-          th: {
-            padding: 1,
-            textAlign: "center",
-            borderBottom: borderColor,
-            borderRight: borderColor,
-            fontWeight: "light",
-            fontSize: "12px",
-            lineHeight: "12px",
-            color: theme.palette.text.secondary,
-            backgroundColor: alpha(theme.palette.action.active, 0.01),
-
-            "&[scope='row']": {
-              borderRightWidth: 2,
-            },
-            "&[scope='col']": {
-              borderBottomWidth: 2,
-
-              "&:first-of-type": {
-                borderRightWidth: 2,
-              },
-            },
-          },
-          td: {
-            position: "relative",
-            padding: 0,
-            border: borderColor,
-
-            "&:hover::after": {
-              content: '""',
-              position: "absolute",
-              top: "-5000px",
-              left: 0,
-              width: "100%",
-              height: "10000px",
-              backgroundColor: alpha(theme.palette.primary.light, 0.032),
-            },
-          },
-        }}
-      >
+      <table>
         <thead>
           <tr>
             {data.colHeaders ? (
@@ -121,19 +69,13 @@ export const MatrixStructureView: React.FC<MatrixStructureViewProps> = ({
             }
 
             return (
-              <Box
-                key={index}
-                component="tr"
-                sx={{
-                  height: 43,
-                }}
-              >
+              <tr key={index} style={{ height: 43 }}>
                 {header ? <th scope="row">{header}</th> : null}
-              </Box>
+              </tr>
             );
           })}
         </tbody>
-      </Box>
-    </Box>
+      </table>
+    </div>
   );
 };

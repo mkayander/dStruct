@@ -1,0 +1,129 @@
+.structure {
+  width: fit-content;
+  z-index: 10;
+}
+.caption {
+  font: 500 12px/1.2 var(--ds-font-mono);
+  color: var(--ds-secondary);
+  margin-bottom: 3px;
+}
+.array,
+.item {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+}
+.item {
+  position: relative;
+  justify-content: center;
+  transition: background-color 0.1s;
+}
+.item:not(.grid):not(:last-child)::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  height: 75%;
+  width: 1px;
+  background: var(--ds-outline);
+}
+.value {
+  text-align: center;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.set,
+.bracket,
+.structure code {
+  color: var(--ds-action);
+}
+.set {
+  font-size: 26px;
+  transform: scale(0.8, 2);
+}
+.bracket {
+  width: 12px;
+  height: 42px;
+  border: 2px solid currentColor;
+  border-right: none;
+  border-radius: 2px 0 0 2px;
+  opacity: 0.7;
+  z-index: 10;
+  pointer-events: none;
+  margin-right: -12px;
+}
+.bracket[data-side="right"] {
+  transform: rotate(180deg);
+  margin: 0 0 0 -12px;
+}
+.array:hover > .bracket,
+.edge:hover {
+  opacity: 1;
+}
+.map,
+.matrix table {
+  border-collapse: collapse;
+  width: fit-content;
+}
+.map tr {
+  height: 44px;
+  position: relative;
+}
+.map td {
+  padding: 4px;
+  min-width: 22px;
+  text-align: center;
+}
+.map[data-object="true"] {
+  margin-left: 16px;
+  font-family: var(--ds-font-mono);
+}
+.map[data-object="true"] tr {
+  height: 30px;
+}
+.map[data-object="true"] td:first-child {
+  text-align: left;
+  color: var(--ds-action);
+}
+.map[data-object="false"] td,
+.matrix :is(th, td) {
+  border: 1px solid var(--ds-outline);
+}
+.map .arrow {
+  opacity: 0.7;
+  min-width: 0;
+  padding: 0;
+}
+.empty {
+  height: 44px;
+  width: 44px;
+}
+.matrix {
+  overflow: hidden;
+  width: fit-content;
+}
+.matrix th {
+  padding: 8px;
+  font: 500 12px var(--ds-font-mono);
+  color: var(--ds-secondary);
+  background: var(--ds-panel);
+}
+.matrix td {
+  position: relative;
+  padding: 0;
+}
+.matrix td:hover::after {
+  content: "";
+  position: absolute;
+  top: -5000px;
+  left: 0;
+  width: 100%;
+  height: 10000px;
+  pointer-events: none;
+  background: #5bf4d110;
+}
+.matrix tr:hover {
+  background: #5bf4d110;
+}
+.edge {
+  opacity: 0.55;
+}

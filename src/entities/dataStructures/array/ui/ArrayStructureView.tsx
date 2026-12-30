@@ -1,4 +1,3 @@
-import { Box, Stack, type SxProps, Typography, useTheme } from "@mui/material";
 import React, { useMemo } from "react";
 
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
@@ -7,6 +6,7 @@ import {
   arrayDataItemSelectors,
 } from "#/entities/dataStructures/array/model/arraySlice";
 
+import styles from "../../structures.module.css";
 import { ArrayItem } from "./ArrayItem";
 import { StructureDisplayLabel } from "./StructureDisplayLabel";
 
@@ -19,59 +19,20 @@ const ArrayBracket: React.FC<ArrayBracketProps> = ({
   argType,
   side = "left",
 }) => {
-  const theme = useTheme();
   if (argType === ArgumentType.SET) {
     const char = side === "left" ? "<" : ">";
-    return (
-      <Typography
-        component="span"
-        className="array-bracket"
-        sx={{
-          color: "primary.light",
-          fontSize: 26,
-          fontWeight: 200,
-          display: "inline-block",
-          height: 37,
-          opacity: 0.6,
-          transform: "scale(0.8, 2)",
-        }}
-      >
-        {char}
-      </Typography>
-    );
+    return <span className={styles.set}>{char}</span>;
   }
   if (argType === ArgumentType.STRING) {
-    return <Typography>&quot;</Typography>;
+    return <span>&quot;</span>;
   }
 
-  const borderStyle = `2px solid ${theme.palette.primary.light}`;
-
-  return (
-    <Box
-      className="array-bracket"
-      sx={{
-        width: 12,
-        height: 42,
-        marginRight: side === "left" ? "-12px" : 0,
-        marginLeft: side === "left" ? 0 : "-12px",
-        borderRadius: "2px 0 0 2px",
-        borderLeft: borderStyle,
-        borderTop: borderStyle,
-        borderBottom: borderStyle,
-        opacity: 0.6,
-        transition: "opacity 0.1s",
-        zIndex: 10,
-        pointerEvents: "none",
-        transform: side === "left" ? "none" : "rotate(180deg)",
-      }}
-    />
-  );
+  return <span className={styles.bracket} data-side={side} />;
 };
 
 export type ArrayStructureViewProps = {
   data: ArrayData;
   parentColorMap?: ArrayData["colorMap"];
-  sx?: SxProps;
 };
 
 export const ArrayStructureView: React.FC<ArrayStructureViewProps> = ({
@@ -85,26 +46,11 @@ export const ArrayStructureView: React.FC<ArrayStructureViewProps> = ({
   const { argType, displayLabel } = data;
 
   return (
-    <Stack direction="column" sx={{ width: "fit-content", zIndex: 10 }}>
+    <div className={styles.structure}>
       {displayLabel ? <StructureDisplayLabel label={displayLabel} /> : null}
-      <Stack
-        direction="row"
-        sx={{
-          width: "fit-content",
-          "&:hover": {
-            ".array-bracket": {
-              opacity: 1,
-            },
-            ".array-item": {
-              "&::before": {
-                opacity: 1,
-              },
-            },
-          },
-        }}
-      >
+      <div className={styles.array}>
         <ArrayBracket argType={argType} />
-        <Stack direction="row">
+        <div className={styles.array}>
           {items.length > 0 ? (
             items.map((item) => (
               <ArrayItem
@@ -114,16 +60,11 @@ export const ArrayStructureView: React.FC<ArrayStructureViewProps> = ({
               />
             ))
           ) : (
-            <Box
-              sx={{
-                width: 32,
-                height: 12,
-              }}
-            />
+            <div style={{ width: 32 }} />
           )}
-        </Stack>
+        </div>
         <ArrayBracket argType={argType} side="right" />
-      </Stack>
-    </Stack>
+      </div>
+    </div>
   );
 };

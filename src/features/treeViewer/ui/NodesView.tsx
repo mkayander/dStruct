@@ -1,4 +1,3 @@
-import { Box } from "@mui/material";
 import React, { useMemo } from "react";
 
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
@@ -24,7 +23,7 @@ type NodesViewProps = {
   treeName: string;
   data: TreeData;
   style?: React.CSSProperties;
-  sx?: React.CSSProperties;
+
   horizontalAlign?: "start" | "center";
 };
 
@@ -34,7 +33,7 @@ export const NodesView: React.FC<NodesViewProps> = ({
   treeName,
   data,
   style,
-  sx,
+
   horizontalAlign = "start",
 }) => {
   const adjustXOffset = data.type === ArgumentType.LINKED_LIST;
@@ -85,14 +84,12 @@ export const NodesView: React.FC<NodesViewProps> = ({
   }, [data, horizontalAlign, offset, style?.left]);
 
   return (
-    <Box
-      sx={{
+    <div
+      style={{
         position: "absolute",
         width: "100%",
         height: "100%",
-        ...sx,
-      }}
-      style={{
+
         ...style,
         left,
         transition: disableLayoutTransitions
@@ -116,6 +113,6 @@ export const NodesView: React.FC<NodesViewProps> = ({
             />
           ),
       )}
-    </Box>
+    </div>
   );
 };

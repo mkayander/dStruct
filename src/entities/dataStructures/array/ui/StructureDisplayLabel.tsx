@@ -1,5 +1,6 @@
-import { Typography } from "@mui/material";
 import React from "react";
+
+import styles from "../../structures.module.css";
 
 type StructureDisplayLabelProps = {
   label: string;
@@ -8,17 +9,4 @@ type StructureDisplayLabelProps = {
 /** Small caption above a runtime structure when we inferred a variable name from user code. */
 export const StructureDisplayLabel: React.FC<StructureDisplayLabelProps> = ({
   label,
-}) => (
-  <Typography
-    component="div"
-    variant="caption"
-    color="text.secondary"
-    sx={{
-      fontFamily: "monospace",
-      lineHeight: 1.2,
-      mb: 0.25,
-    }}
-  >
-    {label}
-  </Typography>
-);
+}) => <div className={styles.caption}>{label}</div>;
