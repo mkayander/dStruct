@@ -959,3 +959,31 @@
     transform: none;
   }
 }
+.adventure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 44px;
+  background:
+    radial-gradient(ellipse at bottom left, #25445e, transparent 65%),
+    linear-gradient(115deg, #112544, #231c40);
+  border: 1px solid #49567f;
+  border-radius: 14px;
+  color: #edfcff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.adventure svg {
+  filter: drop-shadow(0 0 6px #46f7ee77);
+}
+.adventure small {
+  margin-left: auto;
+  color: #b9ffef;
+  font-weight: 500;
+}
+.adventure:hover {
+  border-color: #65efd6;
+}

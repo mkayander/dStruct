@@ -184,21 +184,32 @@ export function StudioHero({
             Graph
           </Control>
         </div>
+        <a
+          className={styles.adventure}
+          href={localePathForPage(locale, "/playground?view=pip")}
+        >
+          <svg aria-hidden="true" width="30" height="32" viewBox="0 0 30 32">
+            <ellipse cx="15" cy="27" rx="7" ry="3" fill="#ffcc72" />
+            <rect x="7" y="16" width="16" height="10" rx="5" fill="#89dcff" />
+            <path d="M15 7V3" stroke="#85ffed" />
+            <circle cx="15" cy="3" r="2" fill="#75fff0" />
+            <rect x="2" y="6" width="26" height="16" rx="8" fill="#dcfaff" />
+            <rect x="4" y="10" width="22" height="11" rx="6" fill="#041932" />
+            <path
+              d="M11 14v3m8-3v3"
+              stroke="#61ffed"
+              strokeWidth="2.5"
+              strokeLinecap="round"
+            />
+          </svg>{" "}
+          Help Pip escape <small>8 maze levels →</small>
+        </a>
         {graph ? (
           <Suspense fallback={<p>Loading graph…</p>}>
             <GraphPlayer onExample={setGraphExample} onStep={setStep} />
           </Suspense>
         ) : (
           <>
-            {scene.mode === 2 && (
-              <Link
-                prefetch={false}
-                href={localePathForPage(locale, "/playground?view=pip")}
-                className={ui.control}
-              >
-                Help Pip escape · New maze ↗
-              </Link>
-            )}
             <Comparison key={scene.mode} scene={scene} choose={choose} />
             <Player
               key={scene.id}

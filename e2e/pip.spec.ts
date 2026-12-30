@@ -39,3 +39,47 @@ test("Pip accepts alternate rescues, explains a collision and reverses without r
   await expect(page.getByLabel("Board", { exact: true })).toHaveValue("1");
   await expect(page.getByText(/Both goals complete/)).toHaveCount(0);
 });
+
+test("maze progression survives reload and checks both water boundaries", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true }).first();
+  await button("Draw").click();
+  for (const [index, path] of [
+    "0,1,2,7,12,17,22,23,24",
+    "0,5,10,15,16,17,18,19,24",
+    "",
+    "0,1,7,13,19,24",
+    "0,5,10,15,20,21,22,23,24",
+  ].entries()) {
+    if (index) await button("Draw").click();
+    await page.getByLabel("Cell IDs").fill(path);
+    await button("Test route").click();
+    await button("Try next board").click();
+  }
+  for (const [label, target] of [
+    ["time", 16],
+    ["day", 7],
+  ] as const) {
+    await button("Timeline").click();
+    const slider = page.getByLabel("Water timeline");
+    await slider.press("Home");
+    for (let i = 0; i < target; i++) await slider.press("ArrowRight");
+    await slider.press("ArrowRight");
+    await button("Check " + label + " " + (target + 1)).click();
+    await expect(page.getByText(/One possible route/)).toHaveCount(0);
+    await slider.press("ArrowLeft");
+    await button("Check " + label + " " + target).click();
+    await expect(page.getByText(/One possible route/).first()).toBeVisible();
+    if (label === "time") await button("Try next board").click();
+  }
+  await expect(page.getByText(/World complete/)).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("MAZE · 8/8")).toBeVisible();
+  await expect(page.getByLabel("Water timeline")).toHaveValue("7");
+});
