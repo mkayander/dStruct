@@ -1,6 +1,6 @@
-import { useSnackbar } from "notistack";
 import { useEffect, useRef } from "react";
 
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppSelector } from "#/store/hooks";
 
 import { BenchmarkProgressSnackbarContent } from "../ui/BenchmarkProgressSnackbarContent";
@@ -23,7 +23,6 @@ export function useBenchmarkProgressSnackbar(): void {
         hasSnackbarShownRef.current = true;
         enqueueSnackbar(<BenchmarkProgressSnackbarContent />, {
           variant: "success",
-          hideIconVariant: true,
           persist: true,
           key: BENCHMARK_PROGRESS_SNACKBAR_KEY,
         });
@@ -40,6 +39,7 @@ export function useBenchmarkProgressSnackbar(): void {
   useEffect(() => {
     return () => {
       if (hasSnackbarShownRef.current) {
+        hasSnackbarShownRef.current = false;
         closeSnackbar(BENCHMARK_PROGRESS_SNACKBAR_KEY);
       }
     };

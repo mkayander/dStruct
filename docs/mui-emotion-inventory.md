@@ -2,40 +2,13 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 4 — Editing (5)
-
-- `src/features/argsEditor/ui/ArgsEditor.tsx`
-- `src/features/codeRunner/ui/CodePanel.tsx`
-- `src/features/codeRunner/ui/SolutionModal.tsx`
-- `src/features/project/ui/CaseModal.tsx`
-- `src/features/project/ui/TestCaseSelectBar.tsx`
-
 ## Step 5 — Playback (1)
 
 - `src/shared/ui/templates/DataSection.tsx`
 
-## Step 6 — Notifications (15)
-
-- `src/features/codeRunner/hooks/__tests__/useBenchmarkProgressSnackbar.test.tsx`
-- `src/features/codeRunner/hooks/__tests__/usePyodideProgressSnackbar.test.tsx`
-- `src/features/codeRunner/hooks/useBenchmarkProgressSnackbar.tsx`
-- `src/features/codeRunner/hooks/useCodeExecution.ts`
-- `src/features/codeRunner/hooks/usePyodideProgressSnackbar.tsx`
-- `src/features/codeRunner/ui/BenchmarkProgressSnackbarContent.tsx`
-- `src/features/codeRunner/ui/PyodideLoadingSnackbarContent.tsx`
-- `src/features/cookieConsent/hooks/__tests__/useCookieConsent.test.tsx`
-- `src/features/cookieConsent/ui/CookieConsentBannerWithDismissEffect.tsx`
-- `src/features/cookieConsent/ui/__tests__/CookieConsentBanner.test.tsx`
-- `src/features/cookieConsent/ui/__tests__/CookieConsentBannerWithDismissEffect.test.tsx`
-- `src/shared/ui/atoms/SnackbarCloseButton.tsx`
-- `src/shared/ui/providers/ClientSnackbarProvider.tsx`
-- `src/shared/ui/snackbarClosability.ts`
-- `src/styles/globals.css`
-
-## Step 7 — Projects (21)
+## Step 7 — Projects (19)
 
 - `src/app/locale-app/pages/projectsPage.tsx`
-- `src/features/project/hooks/useBrowseProjects.tsx`
 - `src/features/project/ui/ProjectBrowser/ProjectBrowser.tsx`
 - `src/features/project/ui/ProjectBrowser/ProjectBrowserCategoryBar.tsx`
 - `src/features/project/ui/ProjectBrowser/ProjectBrowserContent.tsx`
@@ -49,7 +22,6 @@
 - `src/features/project/ui/ProjectBrowser/__tests__/ProjectBrowserFilters.test.tsx`
 - `src/features/project/ui/ProjectBrowser/__tests__/ProjectBrowserItem.test.tsx`
 - `src/features/project/ui/ProjectInfo.tsx`
-- `src/features/project/ui/ProjectModal.tsx`
 - `src/shared/ui/atoms/NewLabel.tsx`
 - `src/shared/ui/atoms/ProblemLinkButton.tsx`
 - `src/shared/ui/atoms/RatingButtons.tsx`
@@ -98,13 +70,12 @@
 - `src/shared/ui/templates/MainLayout.tsx`
 - `src/shared/ui/templates/PageScrollContainer.tsx`
 
-## Step 10 — Providers and cleanup (10)
+## Step 10 — Providers and cleanup (9)
 
 - `src/app/AppRootLayoutClient.tsx`
 - `src/shared/emotion/EmotionCacheContext.tsx`
 - `src/shared/emotion/createEmotionCache.ts`
 - `src/shared/ui/atoms/IconButton.tsx`
-- `src/shared/ui/providers/AppShellProviders.tsx`
 - `src/shared/ui/providers/StateThemeProvider.tsx`
 - `src/shared/ui/styles/glassOverlayStyles.ts`
 - `src/shared/ui/styles/iconButtonHoverStyles.ts`

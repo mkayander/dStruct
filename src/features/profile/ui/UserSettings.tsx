@@ -9,7 +9,6 @@ import {
 import { deleteCookie, setCookie } from "cookies-next";
 import { useFormik } from "formik";
 import { useSession } from "next-auth/react";
-import { useSnackbar } from "notistack";
 import React from "react";
 
 import {
@@ -18,6 +17,7 @@ import {
 } from "#/graphql/generated";
 import { api } from "#/shared/api";
 import { useI18nContext } from "#/shared/hooks";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { DataSection } from "#/shared/ui/templates/DataSection";
 
 export const UserSettings: React.FC = () => {
