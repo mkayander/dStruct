@@ -1,3 +1,23 @@
+# [1.412.0](https://github.com/mkayander/dStruct/compare/v1.411.0...v1.412.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **deps:** patch ws, js-yaml and minimatch in the locked dependency tree ([bc7da52](https://github.com/mkayander/dStruct/commit/bc7da526df551753db44c8657a27976b11944ece))
+* **playground:** require confirmed worker interrupts before hosted execution ([fce0075](https://github.com/mkayander/dStruct/commit/fce0075d2f93274d840729a972c7cf023d3be38d))
+* **runner:** trace function-scoped variables and switch fallthrough within budget ([efe08fc](https://github.com/mkayander/dStruct/commit/efe08fc06138f061a7ae896616b2f4e949a37145))
+
+
+### Features
+
+* **pip:** anchor numbers and routes to elevated maze surfaces ([0222348](https://github.com/mkayander/dStruct/commit/0222348a86cb6bbfabad2e868882c10e8e51124f))
+
+
+### Performance Improvements
+
+* **playground:** reduce Vercel traffic and monitor Hobby quotas ([#335](https://github.com/mkayander/dStruct/issues/335)) ([cdb80a9](https://github.com/mkayander/dStruct/commit/cdb80a912eae979f0e662b99acc85c8743bb4968))
+* **runner:** release Python startup and trace references promptly ([d0b3669](https://github.com/mkayander/dStruct/commit/d0b3669a256ee8eb8acd00eeeeac7f587069f23d))
+
 # [1.411.0](https://github.com/mkayander/dStruct/compare/v1.410.1...v1.411.0) (2026-12-30)
 
 
