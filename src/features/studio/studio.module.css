@@ -266,15 +266,6 @@
 .transport {
   gap: 7px;
 }
-.transport select {
-  min-height: 44px;
-  cursor: pointer;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 5px;
-}
 .transport input {
   min-height: 44px;
   min-width: 64px;
@@ -482,20 +473,8 @@
   justify-content: space-between;
   gap: 8px;
 }
-.compare select,
-.compare button {
-  color: var(--ink);
-  font: 500 0.85rem var(--mono);
-  min-height: 44px;
-  cursor: pointer;
-}
-.compare select {
-  min-width: 0;
-  background: var(--night);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0 10px;
-  color-scheme: dark;
+.compare > div button {
+  white-space: nowrap;
 }
 .compare table {
   width: 100%;
@@ -512,6 +491,9 @@
   text-align: start;
 }
 .compare table button {
+  color: var(--ink);
+  min-height: 44px;
+  cursor: pointer;
   background: none;
   padding: 0;
   border: 0;

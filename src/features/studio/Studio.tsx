@@ -16,7 +16,7 @@ import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import type { Locales } from "#/i18n/i18n-types";
 import { localePathForPage } from "#/i18n/localePathForPage";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
-import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import { Control, Glyph, Select } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
 import type { GraphExample } from "./graphExamples";
@@ -67,7 +67,7 @@ function Comparison({
   return (
     <div ref={controls} className={styles.compare}>
       <div>
-        <select
+        <Select
           aria-label="Algorithm"
           value={scene.id}
           onChange={(event) => {
@@ -82,7 +82,7 @@ function Comparison({
               {item.name}
             </option>
           ))}
-        </select>
+        </Select>
         <Control onClick={() => setOpen(!open)} aria-expanded={open}>
           Compare {variants.length}
         </Control>
@@ -470,7 +470,7 @@ export function Player({
         <span>
           {step + 1}/{last + 1}
         </span>
-        <select
+        <Select
           disabled={!ready}
           defaultValue="1"
           aria-label={LL.STUDIO_SPEED()}
@@ -481,7 +481,7 @@ export function Player({
               {speed}×
             </option>
           ))}
-        </select>
+        </Select>
       </div>
       {code && <p className={styles.reason}>{operation.reason}</p>}
     </>
