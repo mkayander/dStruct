@@ -1,6 +1,5 @@
 "use client";
 
-import { AppRouterCacheProvider } from "@mui/material-nextjs/v16-appRouter";
 import React, { type ReactNode } from "react";
 import "symbol-observable";
 
@@ -8,9 +7,9 @@ import { CookieConsentBannerWithDismissEffect } from "#/features/cookieConsent/u
 import { CookieConsentRoot } from "#/features/cookieConsent/ui/CookieConsentRoot";
 import { type I18nProps } from "#/i18n/getI18nProps";
 import type { Locales } from "#/i18n/i18n-types";
+import type { SsrDeviceType } from "#/shared/lib/ssrDevice";
 import { AppShellProviders } from "#/shared/ui/providers/AppShellProviders";
 import { I18nProvider } from "#/shared/ui/providers/I18nProvider";
-import type { SsrDeviceType } from "#/themes";
 
 import { RuntimeDeviceHintProvider } from "#/app/locale-app/RuntimeDeviceHintContext";
 
@@ -31,16 +30,14 @@ export const AppRootLayoutClient: React.FC<AppRootLayoutClientProps> = ({
   ssrDeviceType = "desktop",
 }) => {
   return (
-    <AppRouterCacheProvider options={{ key: "css" }}>
-      <RuntimeDeviceHintProvider initialSsrDeviceType={ssrDeviceType}>
-        <AppShellProviders ssrDeviceType={ssrDeviceType}>
-          <I18nProvider locale={locale} i18n={i18n}>
-            <CookieConsentRoot Banner={CookieConsentBannerWithDismissEffect}>
-              {children}
-            </CookieConsentRoot>
-          </I18nProvider>
-        </AppShellProviders>
-      </RuntimeDeviceHintProvider>
-    </AppRouterCacheProvider>
+    <RuntimeDeviceHintProvider initialSsrDeviceType={ssrDeviceType}>
+      <AppShellProviders>
+        <I18nProvider locale={locale} i18n={i18n}>
+          <CookieConsentRoot Banner={CookieConsentBannerWithDismissEffect}>
+            {children}
+          </CookieConsentRoot>
+        </I18nProvider>
+      </AppShellProviders>
+    </RuntimeDeviceHintProvider>
   );
 };

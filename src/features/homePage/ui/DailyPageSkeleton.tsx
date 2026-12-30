@@ -1,23 +1,26 @@
-import { Box, Container, Skeleton } from "@mui/material";
-import React from "react";
-
-/** Instant-nav fallback for `/daily` while the page shell and data stream in. */
-export const DailyPageSkeleton: React.FC = () => (
-  <Box component="main" sx={{ minHeight: "85vh", py: 8 }}>
-    <Container maxWidth="lg">
-      <Skeleton
-        variant="text"
-        width="60%"
-        height={48}
-        animation="wave"
-        sx={{ mx: "auto", mb: 4 }}
-      />
-      <Skeleton
-        variant="rounded"
-        height={320}
-        animation="wave"
-        sx={{ borderRadius: 2 }}
-      />
-    </Container>
-  </Box>
-);
+export function DailyPageSkeleton() {
+  return (
+    <div
+      aria-hidden="true"
+      style={{
+        minHeight: "85vh",
+        maxWidth: 1080,
+        padding: "84px 20px",
+        margin: "auto",
+      }}
+    >
+      {["45%", "70%", "100%"].map((width, index) => (
+        <div
+          key={width}
+          style={{
+            background: "var(--ds-panel)",
+            width,
+            height: index === 2 ? 280 : 30,
+            margin: "0 auto 22px",
+            borderRadius: 12,
+          }}
+        />
+      ))}
+    </div>
+  );
+}

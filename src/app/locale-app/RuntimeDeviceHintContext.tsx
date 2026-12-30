@@ -8,7 +8,7 @@ import React, {
   useState,
 } from "react";
 
-import type { SsrDeviceType } from "#/themes";
+import type { SsrDeviceType } from "#/shared/lib/ssrDevice";
 
 type RuntimeDeviceHintContextValue = {
   ssrDeviceType: SsrDeviceType;

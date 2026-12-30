@@ -22,7 +22,7 @@ Cursor rules to apply (see each file for full wording):
 
 **Tooling:** Use **pnpm** for installs and scripts (`pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm test`). Local dev: `pnpm dev`. Prefer iterating with the dev server rather than repeated full production builds during exploration.
 
-**Project rules:** See **`.cursorrules`** for stack, architecture, tRPC/Redux boundaries, styling (CSS Modules for new UI, MUI + Emotion for existing components, no Tailwind), testing conventions, and feature workflow. **`.cursor/rules/*.mdc`** adds always-on style rules (React hook imports, type imports, `useEffect` comments).
+**Project rules:** See **`.cursorrules`** for stack, architecture, tRPC/Redux boundaries, styling (CSS Modules and shared tokens, no Tailwind), testing conventions, and feature workflow. **`.cursor/rules/*.mdc`** adds always-on style rules (React hook imports, type imports, `useEffect` comments).
 
 For new interface work, follow the [Studio UI decision](vibe-docs/Studio-UI.md) and [#72](https://github.com/mkayander/dStruct/issues/72). The Next.js guidance above remains authoritative for the installed version.
 
@@ -96,9 +96,8 @@ Refer to `package.json` scripts. Summary of most-used:
 
 ### Fonts
 
-- **App UI:** Inter (body / default MUI typography) and Space Grotesk (headings `h1`–`h4`, `subtitle2`, app bar wordmark) load via **`next/font/google`** in `src/shared/fonts/appFonts.ts`. **`src/app/RootHtmlShell.tsx`** sets `className={fontVariableClassNames}` on `<html>`. **`src/app/layout.tsx`** must import `#/shared/fonts/appFonts`** so the client bundle gets `@font-face` / variable rules. **Do not** add a duplicate Google Fonts stylesheet for those families.
-- **Stacks:** use `appFontStackSans` / `appFontStackDisplay` from `src/shared/fonts/fontVariables.ts` in theme or `sx` so names stay aligned with the loader. In `appFonts.ts`, the `next/font` `variable` option must stay **string literals** (Turbopack does not accept imported constants there).
-- **Material Icons** still use the Google Fonts icon stylesheet in `_document.tsx` (separate from text fonts).
+- **App UI:** Inter (body / default typography) and Space Grotesk (headings `h1`–`h4`, `subtitle2`, app bar wordmark) load via **`next/font/google`** in `src/shared/fonts/appFonts.ts`. **`src/app/RootHtmlShell.tsx`** sets `className={fontVariableClassNames}` on `<html>`. **`src/app/layout.tsx`** must import `#/shared/fonts/appFonts`** so the client bundle gets `@font-face` / variable rules. **Do not** add a duplicate Google Fonts stylesheet for those families.
+- **Stacks:** use `appFontStackSans` / `appFontStackDisplay` from `src/shared/fonts/fontVariables.ts` in TypeScript and the matching font tokens in CSS so names stay aligned with the loader. In `appFonts.ts`, the `next/font` `variable` option must stay **string literals** (Turbopack does not accept imported constants there).
 - **Code samples** (e.g. landing preview) intentionally use a **monospace** stack, not Inter.
 
 Bundled Next.js reference: `node_modules/next/dist/docs/01-app/01-getting-started/13-fonts.md` (includes Pages Router `_app` examples for `next/font`).

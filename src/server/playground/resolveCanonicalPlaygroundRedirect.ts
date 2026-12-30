@@ -10,7 +10,7 @@ import {
   buildPlaygroundPath,
   parsePlaygroundPathname,
 } from "#/shared/lib/playgroundRoute";
-import type { SsrDeviceType } from "#/themes";
+import type { SsrDeviceType } from "#/shared/lib/ssrDevice";
 
 import {
   getPlaygroundCaller,

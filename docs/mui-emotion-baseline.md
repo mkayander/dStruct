@@ -11,4 +11,4 @@ Before the mobile tabs change, commit `fc9c873a`. Three fresh Chromium contexts 
 
 Resource Timing transferSize includes headers. Sum URL paths ending in .js and .css separately. Record the last largest-contentful-paint and sum layout-shift values without recent input. Home had zero Emotion style tags. Playground had 9–11. No page errors were observed. One initial Home run took 16.8 seconds. Compare bytes on the same host and inspect traces before attributing layout shifts or timing changes to styling.
 
-The [active inventory](mui-emotion-inventory.md) records source paths, including tests and the snackbar CSS comment. The CI boundary check compares that list to source files. It cannot prove the absence of transitive dependencies in chunks. Confirm the production bundle independently before removing providers.
+See the [final inventory and measurements](mui-emotion-inventory.md) for the comparison and rollback steps.

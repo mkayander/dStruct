@@ -1,4 +1,3 @@
-import { useTheme } from "@mui/material";
 import { OrbitControls } from "@react-three/drei";
 import React from "react";
 import { type OrbitControls as ThreeOrbitControls } from "three-stdlib";
@@ -26,7 +25,6 @@ export const LogoModelView: React.FC<LogoModelViewProps> = ({
   target = [0, 0.5, 0],
   distanceRange = [13, 20],
 }) => {
-  const theme = useTheme();
   const isMobile = useMobileLayout();
   const pointerRotationEnabled = interactive && !isMobile;
   const pointerEventsDisabled = isMobile || !interactive;
@@ -44,14 +42,14 @@ export const LogoModelView: React.FC<LogoModelViewProps> = ({
       <pointLight
         intensity={2}
         decay={2}
-        color={theme.palette.secondary.main}
+        color={"#adc7ff"}
         position={[3.592, 5.939, 3.134]}
         rotation={[-1.839, 0.602, 1.932]}
       />
       <pointLight
         intensity={2}
         decay={2}
-        color={theme.palette.primary.light}
+        color={"#f5f7fa"}
         position={[-6.44, -5.881, 2.343]}
         rotation={[-1.839, 0.602, 1.932]}
       />

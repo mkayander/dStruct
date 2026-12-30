@@ -67,6 +67,42 @@ describe("useProfileImageUploader", () => {
     mocks.mutation.mutateAsync.mockReset();
   });
 
+  it("refreshes the session only after saving a first-login photo", async () => {
+    const session = createSessionHook();
+    const image = "https://lh3.googleusercontent.com/test-photo";
+    if (!session.data) throw new Error("Missing session fixture");
+    session.data.user.image = image;
+    mocks.axiosGet
+      .mockResolvedValueOnce({
+        data: new Blob(["photo"], { type: "image/png" }),
+      })
+      .mockResolvedValueOnce({
+        data: { url: "https://storage.example", fields: {} },
+      });
+    const { rerender } = renderHook(() => useProfileImageUploader(session));
+    await waitFor(() => expect(session.update).toHaveBeenCalledTimes(1));
+    expect(mocks.mutation.mutateAsync).toHaveBeenCalledWith({
+      imageName: "avatars/User-avatar[lh3-googleusercontent-com].png",
+    });
+    expect(mocks.axiosPost).toHaveBeenCalledBefore(mocks.mutation.mutateAsync);
+    expect(mocks.mutation.mutateAsync).toHaveBeenCalledBefore(
+      vi.mocked(session.update),
+    );
+    rerender();
+    expect(mocks.axiosPost).toHaveBeenCalledTimes(1);
+  });
+
+  it("leaves the provider fallback intact when uploading fails", async () => {
+    const session = createSessionHook();
+    if (!session.data) throw new Error("Missing session fixture");
+    session.data.user.image = "https://avatars.githubusercontent.com/u/123";
+    mocks.axiosGet.mockRejectedValueOnce(new Error("Unavailable"));
+    const { result } = renderHook(() => useProfileImageUploader(session));
+    await waitFor(() => expect(result.current).toBe("failed"));
+    expect(mocks.mutation.mutateAsync).not.toHaveBeenCalled();
+    expect(session.update).not.toHaveBeenCalled();
+  });
+
   it("checks a new bucket image after a previous bucket image 404s", async () => {
     mocks.axiosHead
       .mockRejectedValueOnce({ response: { status: 404 } })

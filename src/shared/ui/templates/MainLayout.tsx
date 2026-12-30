@@ -1,4 +1,3 @@
-import { Box, type BoxProps, LinearProgress } from "@mui/material";
 import React, { type Ref } from "react";
 
 import {
@@ -11,7 +10,7 @@ import {
   type PageScrollContainerProps,
 } from "#/shared/ui/templates/PageScrollContainer";
 
-export type MainLayoutProps = Omit<BoxProps, "onScroll"> & {
+export type MainLayoutProps = Omit<React.ComponentProps<"div">, "onScroll"> & {
   children: React.ReactNode;
   isLoading?: boolean;
   headerPosition?: MainAppBarProps["position"];
@@ -34,13 +33,13 @@ export const MainLayout: React.FC<MainLayoutProps> = ({
       onScroll={onScroll}
       viewportRef={pageScrollViewportRef}
     >
-      <Box sx={{ minHeight: "100vh" }} {...restProps}>
+      <div style={{ minHeight: "100vh" }} {...restProps}>
         <MainAppBar position={headerPosition} />
-        <Box component="main" sx={{ minHeight: "85vh" }}>
-          {isLoading ? <LinearProgress variant="indeterminate" /> : children}
-        </Box>
+        <main style={{ minHeight: "85vh" }}>
+          {isLoading ? <progress style={{ width: "100%" }} /> : children}
+        </main>
         <Footer />
-      </Box>
+      </div>
     </PageScrollContainer>
   );
 };

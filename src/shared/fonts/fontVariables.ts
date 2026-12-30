@@ -2,7 +2,7 @@
 export const FONT_VAR_SANS = "--font-app-sans";
 export const FONT_VAR_DISPLAY = "--font-app-display";
 
-/** Body / UI stack (MUI default typography). */
+/** Body / UI stack. */
 export const appFontStackSans = `var(${FONT_VAR_SANS}), system-ui, sans-serif`;
 
 /** Headings + display accents (paired with Inter). */
