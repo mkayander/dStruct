@@ -64,19 +64,29 @@ const binary = ["python", "python3"].find(
   (command) => spawnSync(command, ["-V"]).status === 0,
 );
 
-test.skipIf(!binary)(
-  "Python frees observed objects after capture ends and preserves the actual result",
-  () => {
-    const result = spawnSync(
-      binary!,
-      [
-        "-I",
-        "-c",
-        `
+function runTraceChecks(checks: string) {
+  const result = spawnSync(
+    binary!,
+    [
+      "-I",
+      "-c",
+      `
 import ast, json, pathlib
 tree = ast.parse(pathlib.Path("scripts/runner/trace.py").read_text(encoding="utf-8"))
 tree.body.pop()
 exec(compile(tree, "trace.py", "exec"))
+${checks}
+  `,
+    ],
+    { encoding: "utf8" },
+  );
+  expect(result.status, result.stderr).toBe(0);
+}
+
+test.skipIf(!binary)(
+  "Python frees observed objects after capture ends and preserves the actual result",
+  () => {
+    runTraceChecks(`
 for limit in [16, 257]:
     events = []
     def observe(item):
@@ -102,10 +112,46 @@ def count(values):
     assert any("Token" in step["value"] for step in events)
     assert json.loads(result)["value"] == "501"
     assert "501" in json.loads(result)["argumentsAfter"]
-  `,
-      ],
-      { encoding: "utf8" },
-    );
-    expect(result.status, result.stderr).toBe(0);
+  `);
+  },
+);
+
+test.skipIf(!binary)(
+  "Python cuts repeated large buffers without losing aliases or the final result",
+  () => {
+    runTraceChecks(`
+events = []
+def observe(item):
+    events.append(json.loads(item))
+    return True
+result = json.loads(execute({
+    "entry": "replace",
+    "stdin": "",
+    "input": "[[1]]",
+    "code": """
+class Custom(list):
+    def __sizeof__(self):
+        raise AssertionError("guest size hook invoked")
+def replace(original):
+    alias = original
+    custom = Custom()
+    for i in range(8):
+        buffer = [i] * 65536
+    small = [42]
+    original[0] = 2
+    return buffer
+"""
+}, observe))
+states = [json.loads(e["value"])["fields"] for e in events
+          if e["scope"] == "replace" and e["kind"] == "line"]
+buffers = [s["buffer"] for s in states if "buffer" in s]
+assert buffers[0]["fields"]["0"] == 0
+assert buffers[-1] == {"$cut": True}
+last = states[-1]
+assert last["alias"] == {"$ref": states[0]["original"]["$id"]}
+assert last["small"]["fields"]["0"] == 42
+assert json.loads(result["value"])["fields"]["0"] == 7
+assert json.loads(result["argumentsAfter"])["fields"]["0"]["fields"]["0"] == 2
+  `);
   },
 );

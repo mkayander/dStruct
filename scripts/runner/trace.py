@@ -20,18 +20,23 @@ def execute(job, observe):
     namespace = {"__name__": "__main__"}
     ids = {}
     keep = []
+    # Charge exact built-ins at first observation only. This limits the
+    # tracer's retention of replaced buffers, not nested data or later growth.
+    retained_bytes = 0
+    sized_types = (list, tuple, dict, defaultdict, set, frozenset, deque, bytes, bytearray)
+    size_of = sys.getsizeof
     tracing = job.get("trace", True)
     remaining = 257 if tracing else 0
     stdout = bytearray()
     frames = {}
     sequence = 0
 
-    def snapshot(root, locals_only=False):
+    def snapshot(root, locals_only=False, *, final=False):
         seen = set()
         budget = 80
 
         def encode(value, depth=0):
-            nonlocal budget
+            nonlocal budget, retained_bytes
             budget -= 1
             if depth > 5 or budget < 0:
                 return {"$cut": True}
@@ -57,7 +62,12 @@ def execute(job, observe):
                 if identity not in ids:
                     if len(ids) >= 1024:
                         return {"$cut": True}
-                    # Keep only observed objects, never frame or locals dictionaries.
+                    # Never call a guest-defined __sizeof__ during inspection.
+                    if not final and kind in sized_types:
+                        size = size_of(value)
+                        if retained_bytes + size > 1024 * 1024:
+                            return {"$cut": True}
+                        retained_bytes += size
                     keep.append(value)
                     ids[identity] = len(ids) + 1
                 number = ids[identity]
@@ -247,9 +257,9 @@ def execute(job, observe):
                 result = function(**args) if type(args) is dict else function(*args)
             # Final snapshots are standalone. IDs must not depend on tracing.
             ids.clear()
-            value = snapshot(result)
+            value = snapshot(result, final=True)
             ids.clear()
-            response = {"value": value, "argumentsAfter": snapshot(args)}
+            response = {"value": value, "argumentsAfter": snapshot(args, final=True)}
             if stdout:
                 response["stdout"] = (
                     stdout[:3998].decode("utf-16-le", "ignore") + "…"
