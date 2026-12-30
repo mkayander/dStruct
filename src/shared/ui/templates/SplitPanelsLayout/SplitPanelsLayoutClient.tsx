@@ -14,7 +14,7 @@ const SplitPanelsLayout = dynamic(
   { ssr: false },
 );
 
-/** Client-only split layout — avoids Emotion hydration mismatch without a mount gate. */
+/** Client-only split layout — measures the mounted panels without a mount gate. */
 export const SplitPanelsLayoutClient: React.FC<SplitPanelsLayoutProps> = (
   props,
 ) => <SplitPanelsLayout {...props} />;

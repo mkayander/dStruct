@@ -1,0 +1,31 @@
+.policy {
+  max-width: 900px;
+  margin: auto;
+  padding: 64px clamp(18px, 4vw, 36px);
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  color: var(--ds-secondary);
+}
+.policy :is(h1, h2, h3, th) {
+  color: var(--ds-text);
+  line-height: 1.25;
+  font-family: var(--ds-font-display);
+}
+.policy section {
+  margin-top: 32px;
+}
+.policy a {
+  color: var(--ds-action);
+}
+.policy table {
+  border-collapse: collapse;
+  min-width: 680px;
+  font-size: 14px;
+}
+.policy :is(th, td) {
+  padding: 12px;
+  border-bottom: 1px solid var(--ds-outline);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: normal;
+}

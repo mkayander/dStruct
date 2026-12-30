@@ -1,4 +1,3 @@
-import { Box, Container, Link as MuiLink, Typography } from "@mui/material";
 import Link from "next/link";
 import React from "react";
 
@@ -10,47 +9,39 @@ export const Footer: React.FC = () => {
   const cookieConsent = useOptionalCookieConsentContext();
 
   return (
-    <Container component="footer">
-      <Box
-        sx={{
-          mt: 4,
-          mb: 2,
-          display: "flex",
-          flexWrap: "wrap",
-          alignItems: "center",
-          gap: 2,
-        }}
-      >
-        <Typography variant="caption">© Max Kayander, 2026.</Typography>
-        <MuiLink
-          component={Link}
-          href="/privacy"
-          variant="caption"
-          underline="hover"
-          color="text.secondary"
+    <footer
+      style={{
+        display: "flex",
+        gap: 18,
+        flexWrap: "wrap",
+        padding: "32px 20px",
+        maxWidth: 1200,
+        margin: "auto",
+        fontSize: 13,
+        color: "var(--ds-secondary)",
+      }}
+    >
+      <span>© Max Kayander, 2026.</span>
+      <Link href="/privacy" style={{ color: "inherit" }}>
+        {LL.PRIVACY_POLICY()}
+      </Link>
+      {cookieConsent && (
+        <button
+          type="button"
+          onClick={cookieConsent.openCookieSettings}
+          style={{
+            padding: 0,
+            color: "inherit",
+            background: "none",
+            border: 0,
+            cursor: "pointer",
+            font: "inherit",
+            textDecoration: "underline",
+          }}
         >
-          {LL.PRIVACY_POLICY()}
-        </MuiLink>
-        {cookieConsent ? (
-          <MuiLink
-            component="button"
-            type="button"
-            variant="caption"
-            underline="hover"
-            color="text.secondary"
-            onClick={cookieConsent.openCookieSettings}
-            sx={{
-              background: "none",
-              border: 0,
-              cursor: "pointer",
-              font: "inherit",
-              p: 0,
-            }}
-          >
-            {LL.COOKIE_SETTINGS_LINK()}
-          </MuiLink>
-        ) : null}
-      </Box>
-    </Container>
+          {LL.COOKIE_SETTINGS_LINK()}
+        </button>
+      )}
+    </footer>
   );
 };

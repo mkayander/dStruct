@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 
 const studioBoundary = {
   regex:
-    "^(?:@mui|@emotion|@base-ui|@base-ui-components)/|(?:^|/)(?:shared/(?:ui|hooks)|themes)(?:/index)?$",
+    "^notistack(?:/|$)|^(?:@mui|@emotion|@base-ui|@base-ui-components)/|(?:^|/)(?:shared/(?:ui|hooks)|themes)(?:/index)?$",
   message:
     "Use CSS Modules and direct, server-safe imports on Studio surfaces. Import controls from #/shared/ui/studio/Controls.",
 };
@@ -111,9 +111,8 @@ const eslintConfig = [
         {
           patterns: [
             {
-              group: ["^@mui/material$", "^@mui/icons-material$"],
-              message:
-                "Import from specific files to avoid loading entire package. Use '@mui/material/Button' instead of '@mui/material' or '@mui/icons-material/Close' instead of '@mui/icons-material'.",
+              regex: "^(?:(?:@mui|@emotion)/|notistack(?:/|$))",
+              message: "Use native controls and CSS Modules.",
             },
           ],
         },

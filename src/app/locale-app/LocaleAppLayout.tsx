@@ -7,7 +7,7 @@ import { loadI18nForLocale } from "#/i18n/loadI18nForLocale";
 import { getRequestSession } from "#/server/auth/getRequestSession";
 import { APP_ROUTER_SSR_DEVICE_TYPE_HEADER } from "#/shared/lib/appRouterLocaleHeader";
 import { parseSsrDeviceTypeHeader } from "#/shared/lib/ssrDevice";
-import type { SsrDeviceType } from "#/themes";
+import type { SsrDeviceType } from "#/shared/lib/ssrDevice";
 
 import { AppRootLayoutClient } from "#/app/AppRootLayoutClient";
 import { LocaleAppPageShell } from "#/app/locale-app/LocaleAppPageShell";

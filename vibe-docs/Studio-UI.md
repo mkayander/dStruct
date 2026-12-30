@@ -10,7 +10,7 @@ Keep the existing App Router document, locale validation and font loader. The St
 
 Use semantic HTML and CSS Modules for new work. Start with `src/shared/ui/studio/Controls.tsx` for direct, dependency-free controls. A server component can render `<Control type="submit">Run</Control>` inside a form. For a stateful example, see the client scene selector in `src/features/studio/Studio.tsx`. Compose the existing button and an SVG glyph with a localized accessible name. Native dialogs implement keyboard containment. Close while attached to restore the invoking control. Keep any future headless library behind a reviewed wrapper.
 
-MUI and Emotion stay in existing app and marketing subtrees. Each subtree owns its cache and theme. The legacy shell, editor surfaces and existing SCSS remain supported. The separate Home entry must not import those providers through a barrel. See [the build and rollback notes](../docs/playback-verification.md).
+All routes and both rollback builds use native controls and static styles. Keep [the import checks](../scripts/check-ui-boundaries.mjs) green and follow [the build and rollback notes](../docs/playback-verification.md).
 
 ## Design roles
 

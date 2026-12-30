@@ -1,4 +1,4 @@
-import type { CSSObject } from "@mui/material/styles";
+import type { CSSProperties } from "react";
 import {
   type RefObject,
   useEffect,
@@ -16,7 +16,7 @@ export type UseLandingRevealOptions = {
 
 type RevealState = "pending" | "reduce" | "static" | "hidden" | "revealed";
 
-const hiddenSx: CSSObject = {
+const hiddenSx: CSSProperties = {
   opacity: 0,
   transform: "translate3d(0, 14px, 0)",
   transition: "none",
@@ -36,7 +36,7 @@ const inViewportLoose = (el: HTMLElement) => {
 export const useLandingReveal = (
   ref: RefObject<HTMLDivElement | null>,
   options: UseLandingRevealOptions = {},
-): { revealSx: CSSObject } => {
+): { revealSx: CSSProperties } => {
   const { staggerMs = 0 } = options;
   const [state, setState] = useState<RevealState>("pending");
 
@@ -88,7 +88,7 @@ export const useLandingReveal = (
     return () => observer.disconnect();
   }, [ref, state, staggerMs]);
 
-  const revealSx = useMemo((): CSSObject => {
+  const revealSx = useMemo((): CSSProperties => {
     if (state === "pending" || state === "reduce" || state === "static") {
       return {};
     }

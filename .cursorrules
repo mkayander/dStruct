@@ -21,7 +21,7 @@ dStruct is a LeetCode-style problem visualization app: data-structure views, cod
 | Area | Choice |
 |------|--------|
 | Framework | **Next.js** (Pages Router: `src/pages/`), **React 19**, **TypeScript** |
-| UI | **CSS Modules**, existing **MUI v9** and **Emotion** (`sx`, `styled`, theme) |
+| UI | **CSS Modules**, semantic HTML and shared design tokens |
 | Global UI state | **Redux Toolkit** — not for server/async query state |
 | Server state | **TanStack Query** via **`@trpc/react-query`** / **`api.*.useQuery`** |
 | API | **tRPC** (primary for app data), **GraphQL + Apollo** where used |
@@ -47,7 +47,6 @@ src/
 ├── server/          # tRPC (routers, context), other server code
 ├── context/         # React context
 ├── graphql/         # Apollo client, generated types
-├── themes.ts        # MUI theme + appDesign tokens
 └── i18n/            # Locales and typesafe-i18n
 ```
 
@@ -74,12 +73,11 @@ Store in Redux only **derived UI** or **IDs/selections** that queries should not
 ## Styling
 
 1. For new Home, Studio and redesigned Playground surfaces use semantic HTML and static CSS Modules. Use the roles in src/shared/design-system/tokens and controls in src/shared/ui/studio. See vibe-docs/Studio-UI.md and #72. Use logical properties, visible focus, reduced motion and keyboard support. Keep the static shell server-renderable.
-2. Keep existing MUI and Emotion components in place until their feature is redesigned. Isolate interop in the legacy component. Do not import MUI, Emotion, global feature barrels or editors into Studio primitives.
+2. Use native controls and CSS Modules. Keep editors and feature barrels out of Studio primitives. CI blocks MUI, Emotion and notistack imports.
 3. Lazy-load Three.js inside the interactive stage. Keep the animation clock and dynamic geometry outside React and Redux. Update React on operation changes only.
 4. Use **clsx** for conditional class names.
 5. **No Tailwind** unless reintroduced deliberately.
 
-**Deprecations:** prefer MUI **`slotProps.*`** over legacy `*Props` (e.g. `PaperProps` → `slotProps.paper`). See [MUI migration](https://mui.com/material-ui/migration/).
 
 ---
 
@@ -137,7 +135,7 @@ Follow the static CSS boundary above; follow a **nearby feature** for file namin
 
 ## Imports
 
-- **`#/`** for `src/` (e.g. `#/features/...`, `#/themes`).
+- **`#/`** for `src/` (e.g. `#/features/...`).
 - Order: external → internal (`#/`) → relative.
 - Avoid **import cycles**; extract shared code to a neutral module if needed.
 
@@ -145,8 +143,7 @@ Follow the static CSS boundary above; follow a **nearby feature** for file namin
 
 ## Error handling and notifications
 
-- **Transient** errors/success/warnings: **`notistack`** (`useSnackbar` / `enqueueSnackbar`).
-- Do **not** use MUI **`Alert`** for short-lived toasts.
+- **Transient** errors/success/warnings: **ClientSnackbarProvider** (`useSnackbar` / `enqueueSnackbar`).
 - Use **error boundaries** and server-appropriate status codes on API routes.
 
 ---
@@ -198,7 +195,7 @@ Follow the static CSS boundary above; follow a **nearby feature** for file namin
 - Use **`userEvent`** for interactions.
 - **`SKIP_ENV_VALIDATION`** is set for tests via config/env; do not rely on ad hoc env in every file.
 
-**Providers:** there is **no single global `renderWithProviders`** — each suite defines helpers (Redux `makeStore()`, MUI `ThemeProvider`, **`withNextTRPC`** from **`#/shared/lib/trpc-test-decorator`**, etc.). **Copy the pattern** from a similar feature test.
+**Providers:** there is **no single global `renderWithProviders`** — each suite defines helpers (Redux `makeStore()`, **`withNextTRPC`** from **`#/shared/lib/trpc-test-decorator`**, etc.). **Copy the pattern** from a similar feature test.
 
 **Scope:** test behavior and regressions; avoid tests that only duplicate TypeScript or constants.
 
@@ -242,8 +239,8 @@ Skip heavy paperwork for **trivial** fixes (typos, one-line bugs) unless the tic
 
 ## Dependencies
 
-- **pnpm** for add/remove; prefer **existing** MUI / tRPC / Redux patterns over new UI frameworks.
-- New **major** libraries need justification (bundle cost, maintenance, fit with MUI and Next).
+- **pnpm** for add/remove; prefer **existing** UI / tRPC / Redux patterns over new UI frameworks.
+- New **major** libraries need justification (bundle cost, maintenance, fit with the design system and Next).
 
 ---
 
@@ -259,6 +256,6 @@ Skip heavy paperwork for **trivial** fixes (typos, one-line bugs) unless the tic
 - **pnpm** only for package scripts.
 - **Redux** for UI state — **not** tRPC query mirrors.
 - **CSS Modules** for new UI — **no Tailwind** unless explicitly reintroduced.
-- **notistack** for transient notifications.
+- **ClientSnackbarProvider** for transient notifications.
 - **typesafe-i18n** for copy; **no hardcoded user-facing strings** in UI.
 - Follow **`.cursor/rules/*.mdc`** for hooks, types, and `useEffect` comments.

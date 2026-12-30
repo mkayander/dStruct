@@ -5,13 +5,10 @@ import React, { type ReactNode } from "react";
 
 import { TrpcProvider } from "#/shared/trpc/TrpcProvider";
 import { SnackbarProvider } from "#/shared/ui/providers/ClientSnackbarProvider";
-import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
 import { ReduxProvider } from "#/store/provider";
-import type { SsrDeviceType } from "#/themes";
 
 type AppShellProvidersProps = {
   children: ReactNode;
-  ssrDeviceType?: SsrDeviceType;
 };
 
 /**
@@ -21,15 +18,12 @@ type AppShellProvidersProps = {
  */
 export const AppShellProviders: React.FC<AppShellProvidersProps> = ({
   children,
-  ssrDeviceType,
 }) => {
   const { data } = useSession();
   return (
     <TrpcProvider key={data?.user.id ?? "anonymous"}>
       <ReduxProvider>
-        <StateThemeProvider ssrDeviceType={ssrDeviceType}>
-          <SnackbarProvider>{children}</SnackbarProvider>
-        </StateThemeProvider>
+        <SnackbarProvider>{children}</SnackbarProvider>
       </ReduxProvider>
     </TrpcProvider>
   );

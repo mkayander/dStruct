@@ -1,11 +1,9 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import { useSession } from "next-auth/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as SharedHooks from "#/shared/hooks";
 import { mockUseI18nContext } from "#/shared/testUtils";
-import { theme } from "#/themes";
 
 import { SidePanel } from "../SidePanel";
 
@@ -28,12 +26,7 @@ vi.mock("#/shared/hooks", async (importOriginal) => {
   };
 });
 
-const renderSidePanel = () =>
-  render(
-    <ThemeProvider theme={theme}>
-      <SidePanel isOpen setIsOpen={vi.fn()} />
-    </ThemeProvider>,
-  );
+const renderSidePanel = () => render(<SidePanel isOpen setIsOpen={vi.fn()} />);
 
 describe("SidePanel", () => {
   beforeEach(() => {

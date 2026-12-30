@@ -9,7 +9,7 @@ export const fontSans = Inter({
   variable: "--font-app-sans",
 });
 
-/** Display / headings — weights aligned with MUI `h1`–`h4` and `subtitle2`. */
+/** Display / headings — weights for headings and the wordmark. */
 export const fontDisplay = Space_Grotesk({
   weight: ["500", "700"],
   subsets: ["latin", "latin-ext"],
@@ -18,7 +18,7 @@ export const fontDisplay = Space_Grotesk({
 });
 
 /**
- * Set on `<Html>` in `_document` so `var(--font-app-*)` inherits to `body` (globals + MUI CssBaseline).
- * Also import this module from `_app` so Next injects font CSS on the client — `_document` alone is not enough.
+ * RootHtmlShell sets the variables on the document element.
+ * Keep the app layout import for client-side font styles.
  */
 export const fontVariableClassNames = `${fontSans.variable} ${fontDisplay.variable}`;
