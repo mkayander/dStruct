@@ -1,22 +1,19 @@
-import DeleteForever from "@mui/icons-material/DeleteForever";
-import { Button, Dialog, Stack } from "@mui/material";
-import type { DialogProps } from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
 import type { useFormik } from "formik";
 import React from "react";
 
 import { useI18nContext } from "#/shared/hooks";
+import { Control } from "#/shared/ui/studio/Controls";
+import { Modal } from "#/shared/ui/studio/Modal";
+import styles from "#/shared/ui/studio/modal.module.css";
 
-export type EditModalProps = DialogProps & {
+export type EditModalProps = {
+  open: boolean;
   title: string;
   summary: string;
   isDeleting: boolean;
   onClose: () => void;
   onDelete: () => void;
-  formik: ReturnType<typeof useFormik<any>>;
+  formik: Pick<ReturnType<typeof useFormik>, "handleSubmit" | "isSubmitting">;
   children: React.ReactNode;
 };
 
@@ -33,38 +30,28 @@ export const EditFormModal: React.FC<EditModalProps> = ({
   const { LL } = useI18nContext();
 
   return (
-    <Dialog {...props} onClose={onClose}>
-      <form onSubmit={formik.handleSubmit}>
-        <DialogTitle sx={{ textTransform: "capitalize" }}>{title}</DialogTitle>
-        <DialogContent>
-          <DialogContentText>{summary}</DialogContentText>
-          <Stack
-            spacing={2}
-            sx={{
-              mt: 2,
-            }}
-          >
-            {children}
-          </Stack>
-        </DialogContent>
-        <DialogActions>
-          <Button
-            title={LL.DELETE_THIS_PROJECT()}
-            color="error"
-            endIcon={<DeleteForever />}
-            loading={isDeleting}
-            loadingPosition="end"
+    <Modal {...props} title={title} onClose={onClose}>
+      <form className={styles.form} onSubmit={formik.handleSubmit}>
+        <p>{summary}</p>
+        {children}
+        <div className={styles.actions}>
+          <Control
+            className={styles.danger}
+            disabled={isDeleting || formik.isSubmitting}
             onClick={onDelete}
-            sx={{ mr: "auto" }}
           >
             {LL.DELETE()}
-          </Button>
-          <Button onClick={onClose}>{LL.CANCEL()}</Button>
-          <Button type="submit" loading={formik.isSubmitting}>
+          </Control>
+          <Control onClick={onClose}>{LL.CANCEL()}</Control>
+          <Control
+            type="submit"
+            data-primary="true"
+            disabled={isDeleting || formik.isSubmitting}
+          >
             {LL.UPDATE()}
-          </Button>
-        </DialogActions>
+          </Control>
+        </div>
       </form>
-    </Dialog>
+    </Modal>
   );
 };

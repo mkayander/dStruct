@@ -1,24 +1,3 @@
-import DeleteForever from "@mui/icons-material/DeleteForever";
-import {
-  Alert,
-  Button,
-  Dialog,
-  FormControl,
-  FormControlLabel,
-  FormHelperText,
-  InputLabel,
-  MenuItem,
-  Select,
-  Stack,
-  Switch,
-  Tooltip,
-} from "@mui/material";
-import type { DialogProps } from "@mui/material/Dialog";
-import DialogActions from "@mui/material/DialogActions";
-import DialogContent from "@mui/material/DialogContent";
-import DialogContentText from "@mui/material/DialogContentText";
-import DialogTitle from "@mui/material/DialogTitle";
-import TextField from "@mui/material/TextField";
 import { TRPCClientError } from "@trpc/client";
 import { useFormik } from "formik";
 import { useSnackbar } from "notistack";
@@ -37,6 +16,10 @@ import {
 import type { RouterOutputs } from "#/shared/api";
 import { api } from "#/shared/api";
 import { usePlaygroundSlugs, usePrevious } from "#/shared/hooks";
+import { Description, Field } from "#/shared/ui/molecules/Field";
+import { Control, Select } from "#/shared/ui/studio/Controls";
+import { Modal } from "#/shared/ui/studio/Modal";
+import styles from "#/shared/ui/studio/modal.module.css";
 import { useAppDispatch } from "#/store/hooks";
 
 const categoriesList = Object.values(ProjectCategory);
@@ -69,7 +52,8 @@ enum ProblemFetchStatus {
   INVALID_URL,
 }
 
-type ProjectModalProps = DialogProps & {
+type ProjectModalProps = {
+  open: boolean;
   onClose: () => void;
   currentProject?: RouterOutputs["project"]["getBySlug"];
   isEditMode: boolean;
@@ -175,6 +159,7 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
     },
   });
 
+  // Refresh form values when the selected record changes.
   useEffect(() => {
     if (isEditMode && currentProject) {
       formik.setValues({
@@ -277,227 +262,178 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({
   };
 
   return (
-    <Dialog {...props} onClose={onClose}>
-      <form
-        onSubmit={(event) => {
-          formik.handleSubmit(event);
-        }}
-      >
-        <DialogTitle>
-          {isEditMode ? "📝 Edit Project" : "👷‍♂️ Create New Project"}
-        </DialogTitle>
-        <DialogContent>
-          <DialogContentText>
-            Edit the project details below according to your needs.
-          </DialogContentText>
-          <Stack
-            spacing={2}
-            sx={{
-              mt: 2,
-            }}
+    <Modal
+      {...props}
+      title={isEditMode ? "Edit Project" : "Create New Project"}
+      onClose={onClose}
+    >
+      <form className={styles.form} onSubmit={formik.handleSubmit}>
+        <label className={styles.field}>
+          Category
+          <Select
+            id="projectCategory"
+            name="projectCategory"
+
+            required
+            disabled={formik.isSubmitting}
+            value={formik.values.projectCategory}
+            onChange={formik.handleChange}
+            aria-invalid={
+              formik.touched.projectCategory &&
+              Boolean(formik.errors.projectCategory)
+            }
           >
-            <FormControl fullWidth>
-              <InputLabel required id="new-proj-select-category-label">
-                Category
-              </InputLabel>
-              <Select
-                id="projectCategory"
-                name="projectCategory"
-                labelId="new-proj-select-category-label"
-                label="Category"
-                required
-                disabled={formik.isSubmitting}
-                value={formik.values.projectCategory}
-                onChange={formik.handleChange}
-                error={
-                  formik.touched.projectCategory &&
-                  Boolean(formik.errors.projectCategory)
-                }
-              >
-                {categoriesList.map((category) => (
-                  <MenuItem key={category} value={category}>
-                    {categoryLabels[category]}
-                  </MenuItem>
-                ))}
-              </Select>
-              <FormHelperText>Select a data structure category.</FormHelperText>
-            </FormControl>
-            <TextField
-              id="projectName"
-              name="projectName"
-              label="Name"
-              variant="outlined"
-              required
-              disabled={formik.isSubmitting}
-              value={formik.values.projectName}
-              onChange={(ev) => {
-                formik.handleChange(ev);
-                if (!formik.touched.projectSlug) {
-                  handleGenerateSlug(ev.target.value);
-                }
-              }}
-              error={
-                formik.touched.projectName && Boolean(formik.errors.projectName)
-              }
-              helperText={
-                (formik.touched.projectName && formik.errors.projectName) ||
-                "Enter a name for your new project."
-              }
-            />
-            <TextField
-              id="projectSlug"
-              name="projectSlug"
-              label="Slug"
-              variant="outlined"
-              disabled={formik.isSubmitting}
-              value={formik.values.projectSlug}
-              onChange={formik.handleChange}
-              error={
-                formik.touched.projectSlug && Boolean(formik.errors.projectSlug)
-              }
-              helperText={
-                (formik.touched.projectSlug && formik.errors.projectSlug) ||
-                "You can edit a slug that's used in the URL to this project."
-              }
-            />
-            <FormControl fullWidth>
-              <InputLabel required id="new-proj-select-difficulty-label">
-                Difficulty
-              </InputLabel>
-              <Select
-                id="projectDifficulty"
-                name="projectDifficulty"
-                labelId="new-proj-select-difficulty-label"
-                label="Difficulty"
-                required
-                disabled={formik.isSubmitting}
-                value={formik.values.projectDifficulty ?? ""}
-                onChange={formik.handleChange}
-                error={
-                  formik.touched.projectDifficulty &&
-                  Boolean(formik.errors.projectDifficulty)
-                }
-              >
-                {difficultiesList.map((difficulty) => (
-                  <MenuItem key={difficulty} value={difficulty}>
-                    {difficultyLabels[difficulty]}
-                  </MenuItem>
-                ))}
-              </Select>
-              <FormHelperText>Select a data structure category.</FormHelperText>
-            </FormControl>
-            <TextField
-              id="projectDescription"
-              name="projectDescription"
-              label="Description"
-              variant="outlined"
-              multiline
-              minRows={2}
-              maxRows={8}
-              disabled={formik.isSubmitting}
-              value={formik.values.projectDescription}
-              onChange={formik.handleChange}
-              error={
-                formik.touched.projectDescription &&
-                Boolean(formik.errors.projectDescription)
-              }
-              helperText={
-                (formik.touched.projectDescription &&
-                  formik.errors.projectDescription) ||
-                "Optional project description."
-              }
-            />
-            <Stack>
-              <TextField
-                id="projectLcLink"
-                name="projectLcLink"
-                label="Problem Link"
-                variant="outlined"
-                disabled={formik.isSubmitting}
-                value={formik.values.projectLcLink}
-                onChange={formik.handleChange}
-                error={
-                  formik.touched.projectLcLink &&
-                  Boolean(formik.errors.projectLcLink)
-                }
-                helperText={
-                  (formik.touched.projectLcLink &&
-                    formik.errors.projectLcLink) ||
-                  "Where you found this problem. For example, LeetCode."
-                }
-              />
-              <Stack
-                direction="row"
-                spacing={2}
-                sx={{
-                  mt: 1,
-                  alignItems: "center",
-                }}
-              >
-                <Tooltip
-                  title="Fetch and apply problem data from LeetCode"
-                  arrow
-                >
-                  <span>
-                    <Button
-                      loading={fetchLeetCodeQuestion.isPending}
-                      disabled={Boolean(
-                        !formik.values.projectLcLink ||
-                        formik.errors.projectLcLink,
-                      )}
-                      onClick={handleFetchProblemData}
-                    >
-                      Fetch Data
-                    </Button>
-                  </span>
-                </Tooltip>
-                <Alert
-                  variant="outlined"
-                  severity="success"
-                  sx={{
-                    transition: "opacity 0.5s",
-                    opacity:
-                      problemFetchStatus === ProblemFetchStatus.SUCCESS ? 1 : 0,
-                  }}
-                >
-                  Problem data applied successfully!
-                </Alert>
-              </Stack>
-            </Stack>
-            <FormControlLabel
-              control={
-                <Switch
-                  id="isPublic"
-                  name="isPublic"
-                  disabled={formik.isSubmitting}
-                  checked={formik.values.isPublic}
-                  onChange={formik.handleChange}
-                />
-              }
-              label="Public"
-            />
-          </Stack>
-        </DialogContent>
-        <DialogActions>
+            {categoriesList.map((category) => (
+              <option key={category} value={category}>
+                {categoryLabels[category]}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <Field
+          id="projectName"
+          name="projectName"
+          label="Name"
+
+          required
+          disabled={formik.isSubmitting}
+          value={formik.values.projectName}
+          onChange={(ev) => {
+            formik.handleChange(ev);
+            if (!formik.touched.projectSlug) {
+              handleGenerateSlug(ev.target.value);
+            }
+          }}
+          error={
+            formik.touched.projectName && Boolean(formik.errors.projectName)
+          }
+          helperText={
+            (formik.touched.projectName && formik.errors.projectName) ||
+            "Enter a name for your new project."
+          }
+        />
+        <Field
+          id="projectSlug"
+          name="projectSlug"
+          label="Slug"
+
+          disabled={formik.isSubmitting}
+          value={formik.values.projectSlug}
+          onChange={formik.handleChange}
+          error={
+            formik.touched.projectSlug && Boolean(formik.errors.projectSlug)
+          }
+          helperText={
+            (formik.touched.projectSlug && formik.errors.projectSlug) ||
+            "You can edit a slug that's used in the URL to this project."
+          }
+        />
+        <label className={styles.field}>
+          Difficulty
+          <Select
+            id="projectDifficulty"
+            name="projectDifficulty"
+
+            required
+            disabled={formik.isSubmitting}
+            value={formik.values.projectDifficulty ?? ""}
+            onChange={formik.handleChange}
+            aria-invalid={
+              formik.touched.projectDifficulty &&
+              Boolean(formik.errors.projectDifficulty)
+            }
+          >
+            {difficultiesList.map((difficulty) => (
+              <option key={difficulty} value={difficulty}>
+                {difficultyLabels[difficulty]}
+              </option>
+            ))}
+          </Select>
+        </label>
+        <Description
+          id="projectDescription"
+          name="projectDescription"
+          label="Description"
+
+          disabled={formik.isSubmitting}
+          value={formik.values.projectDescription}
+          onChange={formik.handleChange}
+          error={
+            formik.touched.projectDescription &&
+            Boolean(formik.errors.projectDescription)
+          }
+          helperText={
+            (formik.touched.projectDescription &&
+              formik.errors.projectDescription) ||
+            "Optional project description."
+          }
+        />
+
+        <Field
+          id="projectLcLink"
+          name="projectLcLink"
+          label="Problem Link"
+
+          disabled={formik.isSubmitting}
+          value={formik.values.projectLcLink}
+          onChange={formik.handleChange}
+          error={
+            formik.touched.projectLcLink && Boolean(formik.errors.projectLcLink)
+          }
+          helperText={
+            (formik.touched.projectLcLink && formik.errors.projectLcLink) ||
+            "Where you found this problem. For example, LeetCode."
+          }
+        />
+        <div className={styles.actions}>
+          <Control
+            title="Fetch and apply problem data from LeetCode"
+            aria-busy={fetchLeetCodeQuestion.isPending}
+            disabled={
+              fetchLeetCodeQuestion.isPending ||
+              Boolean(
+                !formik.values.projectLcLink || formik.errors.projectLcLink,
+              )
+            }
+            onClick={handleFetchProblemData}
+          >
+            Fetch Data
+          </Control>
+          {problemFetchStatus === ProblemFetchStatus.SUCCESS && (
+            <span role="status">Problem data applied successfully!</span>
+          )}
+        </div>
+        <label>
+          <input
+            type="checkbox"
+            id="isPublic"
+            name="isPublic"
+            disabled={formik.isSubmitting}
+            checked={formik.values.isPublic}
+            onChange={formik.handleChange}
+          />{" "}
+          Public
+        </label>
+        <div className={styles.actions}>
           {isEditMode && (
-            <Button
-              title="Delete this project"
-              color="error"
-              endIcon={<DeleteForever />}
-              loading={deleteProject.isPending}
-              loadingPosition="end"
+            <Control
+              className={styles.danger}
+              disabled={deleteProject.isPending || formik.isSubmitting}
               onClick={handleDeleteProject}
-              sx={{ mr: "auto" }}
             >
               Delete
-            </Button>
+            </Control>
           )}
-          <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" loading={formik.isSubmitting}>
+          <Control onClick={onClose}>Cancel</Control>
+          <Control
+            type="submit"
+            disabled={formik.isSubmitting || deleteProject.isPending}
+            data-primary="true"
+          >
             {isEditMode ? "Update" : "Create"}
-          </Button>
-        </DialogActions>
+          </Control>
+        </div>
       </form>
-    </Dialog>
+    </Modal>
   );
 };
