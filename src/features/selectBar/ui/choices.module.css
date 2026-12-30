@@ -1,0 +1,69 @@
+.choices,
+.choice,
+.choices button,
+.drag {
+  display: flex;
+  align-items: center;
+}
+.choices {
+  min-width: 0;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.choice {
+  flex: none;
+  gap: 2px;
+}
+.choice[data-dragging="true"] {
+  background: var(--ds-panel);
+  box-shadow: var(--ds-elevation-overlay);
+  border-radius: 8px;
+}
+.choices button,
+.drag {
+  position: relative;
+  min-height: 44px;
+  min-width: 44px;
+  justify-content: center;
+  padding-inline: 8px;
+  border: 0;
+  background: none;
+  color: var(--ds-secondary);
+  font: 600 0.8125rem var(--ds-font-body);
+  white-space: nowrap;
+  cursor: pointer;
+  border-radius: 10px;
+}
+.choices button[aria-pressed="true"] {
+  color: var(--ds-action);
+}
+.choices button[aria-pressed="true"]::before,
+.choices button:enabled:hover::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  border-radius: 8px;
+  background: #5bf4d116;
+}
+.choices :focus-visible {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -3px;
+}
+.choices button:disabled {
+  opacity: 0.55;
+}
+.drag {
+  cursor: grab;
+}
+.loading {
+  height: 28px;
+  width: 96px;
+  background: #ffffff0d;
+  border-radius: 8px;
+}
+@media (forced-colors: active) {
+  .choices button[aria-pressed="true"] {
+    text-decoration: underline;
+  }
+}

@@ -1,6 +1,4 @@
 "use client";
-
-import { Alert } from "@mui/material";
 import React from "react";
 
 import { ConfigContext } from "#/context";
@@ -15,8 +13,11 @@ import { MobilePlayground } from "#/features/playground/ui/MobilePlayground";
 import { PlaygroundPanelsGate } from "#/features/playground/ui/PlaygroundPanelsGate";
 import { ProjectPanel } from "#/features/project/ui/ProjectPanel";
 import { TreeViewPanel } from "#/features/treeViewer/ui/TreeViewPanel";
-import { useAppConfig, useI18nContext } from "#/shared/hooks";
+import { useAppConfig } from "#/shared/hooks/useAppConfig";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { SplitPanelsLayoutClient } from "#/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayoutClient";
+
+import styles from "./layout.module.css";
 
 /** Playground shell — desktop split layout or mobile phased UI inside shared chrome. */
 export const PlaygroundPageView: React.FC = () => {
@@ -32,27 +33,19 @@ export const PlaygroundPageView: React.FC = () => {
     !initialData.allBrief.length &&
     !initialData.projectBySlug
   ) {
-    return <Alert severity="warning">{LL.PLAYGROUND_UNAVAILABLE()}</Alert>;
+    return (
+      <div className={styles.warning} role="alert">
+        {LL.PLAYGROUND_UNAVAILABLE()}
+      </div>
+    );
   }
 
   return (
     <ConfigContext.Provider value={data}>
       {initialData?.projectBySlug?.id.startsWith("offline:") && (
-        <Alert
-          role="status"
-          severity="info"
-          sx={{
-            position: "fixed",
-            bottom: 12,
-            left: 12,
-            right: 12,
-            mx: "auto",
-            width: "fit-content",
-            zIndex: "snackbar",
-          }}
-        >
+        <div role="status" className={styles.offline}>
           {LL.PLAYGROUND_OFFLINE_EXAMPLE()}
-        </Alert>
+        </div>
       )}
       <PlaygroundPanelsGate>
         {isMobile ? (

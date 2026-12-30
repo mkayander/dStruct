@@ -2,26 +2,7 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 3 — Layout (16)
-
-- `src/features/playground/hooks/usePlaygroundMobileLayout.ts`
-- `src/features/playground/ui/CollapsiblePanel.tsx`
-- `src/features/playground/ui/MobileBrowseView.tsx`
-- `src/features/playground/ui/MobileCodeView.tsx`
-- `src/features/playground/ui/MobilePlayground.tsx`
-- `src/features/playground/ui/MobileResultsView.tsx`
-- `src/features/playground/ui/PlaygroundPageShell.tsx`
-- `src/features/playground/ui/PlaygroundPageView.tsx`
-- `src/features/playground/ui/PlaygroundPanelsGate.tsx`
-- `src/features/playground/ui/PlaygroundPanelsSkeleton.tsx`
-- `src/shared/hooks/useMobileLayout.ts`
-- `src/shared/ui/atoms/LoadingSkeletonOverlay.tsx`
-- `src/shared/ui/atoms/ResizeHandle.tsx`
-- `src/shared/ui/templates/PanelWrapper.tsx`
-- `src/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayout.tsx`
-- `src/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayoutSkeleton.tsx`
-
-## Step 4 — Editing (24)
+## Step 4 — Editing (18)
 
 - `src/features/argsEditor/ui/AddArgumentButton.tsx`
 - `src/features/argsEditor/ui/ArgInput.tsx`
@@ -32,15 +13,9 @@
 - `src/features/argsEditor/ui/DraggableItem.tsx`
 - `src/features/argsEditor/ui/GraphEdgeEditor.tsx`
 - `src/features/codeRunner/ui/CodePanel.tsx`
-- `src/features/codeRunner/ui/CodeRunner.tsx`
-- `src/features/codeRunner/ui/EditorLanguageSelect.tsx`
-- `src/features/codeRunner/ui/EditorStateIcon.tsx`
 - `src/features/codeRunner/ui/SolutionModal.tsx`
-- `src/features/codeRunner/ui/SolutionSelectBar.tsx`
 - `src/features/project/ui/CaseModal.tsx`
 - `src/features/project/ui/TestCaseSelectBar.tsx`
-- `src/features/selectBar/ui/DraggableSelectBarList.tsx`
-- `src/features/selectBar/ui/SelectBarChip.tsx`
 - `src/shared/ui/atoms/BooleanToggleInput.tsx`
 - `src/shared/ui/molecules/JsonInput.tsx`
 - `src/shared/ui/organisms/EditFormModal.tsx`
@@ -91,7 +66,7 @@
 - `src/shared/ui/snackbarClosability.ts`
 - `src/styles/globals.css`
 
-## Step 7 — Projects (24)
+## Step 7 — Projects (23)
 
 - `src/app/locale-app/pages/projectsPage.tsx`
 - `src/features/project/hooks/useBrowseProjects.tsx`
@@ -109,7 +84,6 @@
 - `src/features/project/ui/ProjectBrowser/__tests__/ProjectBrowserItem.test.tsx`
 - `src/features/project/ui/ProjectInfo.tsx`
 - `src/features/project/ui/ProjectModal.tsx`
-- `src/features/project/ui/ProjectPanel.tsx`
 - `src/shared/ui/atoms/NewLabel.tsx`
 - `src/shared/ui/atoms/ProblemLinkButton.tsx`
 - `src/shared/ui/atoms/RatingButtons.tsx`

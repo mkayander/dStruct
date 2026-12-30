@@ -4,7 +4,7 @@
   bottom: 0;
   z-index: 1100;
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: #101417;
+  background: var(--ds-surface);
   box-shadow: 0 -1px 0 #ffffff14;
 }
 .bar [role="tablist"] {
@@ -41,8 +41,8 @@
   flex: none;
 }
 .bar button[aria-selected="true"] span {
-  color: var(--ds-positive);
-  background: color-mix(in srgb, var(--ds-positive) 13%, transparent);
+  color: var(--ds-action);
+  background: color-mix(in srgb, var(--ds-action) 13%, transparent);
 }
 .bar button:enabled:hover span {
   background-color: #ffffff12;
@@ -51,7 +51,7 @@
   outline: none;
 }
 .bar button:focus-visible span {
-  outline: 2px solid var(--ds-positive);
+  outline: 2px solid var(--ds-action);
   outline-offset: 1px;
 }
 .bar button:disabled {

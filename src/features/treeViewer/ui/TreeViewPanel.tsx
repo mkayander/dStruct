@@ -305,12 +305,7 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
   );
 
   return (
-    <PanelWrapper
-      sx={{
-        height: "100%",
-      }}
-      onKeyDown={handleKeyDown}
-    >
+    <PanelWrapper onKeyDown={handleKeyDown}>
       <LoadingSkeletonOverlay />
       <TabContext value={tabValue}>
         <TabListWrapper

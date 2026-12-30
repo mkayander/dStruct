@@ -1,30 +1,21 @@
 "use client";
-
-import { Box, Stack, Typography, useMediaQuery } from "@mui/material";
 import React, { useState } from "react";
 
 import { OutputPanel } from "#/features/output/ui/OutputPanel";
 import { TreeViewPanel } from "#/features/treeViewer/ui/TreeViewPanel";
-import { useI18nContext } from "#/shared/hooks";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { useMediaMatch } from "#/shared/hooks/useMediaMatch";
 
 import { CollapsiblePanel, CollapsiblePanelToggle } from "./CollapsiblePanel";
+import styles from "./layout.module.css";
 
 export const MobileResultsView: React.FC = () => {
-  const landscape = useMediaQuery("(min-width: 540px) and (max-height: 540px)");
+  const landscape = useMediaMatch("(min-width: 540px) and (max-height: 540px)");
   const { LL } = useI18nContext();
   const [outputCollapsed, setOutputCollapsed] = useState(true);
   const [outputTab, setOutputTab] = useState("1");
 
-  const outputHeader = (
-    <Typography
-      variant="caption"
-      sx={{
-        fontWeight: 600,
-      }}
-    >
-      {LL.OUTPUT()}
-    </Typography>
-  );
+  const outputHeader = <strong>{LL.OUTPUT()}</strong>;
 
   const handleOutputToggle = () => {
     setOutputCollapsed((state) => !state);
@@ -36,66 +27,40 @@ export const MobileResultsView: React.FC = () => {
   };
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: landscape ? "row" : "column",
-        height: "100%",
-        overflow: "hidden",
-      }}
-    >
-      <Box sx={{ flex: 1, minWidth: 0, minHeight: 0, overflow: "hidden" }}>
+    <div className={landscape ? styles.row : styles.stack}>
+      <div className={styles.grow}>
         <TreeViewPanel />
-      </Box>
+      </div>
       {landscape ? (
-        <Box sx={{ width: "39%", minWidth: 212, overflow: "hidden" }}>
+        <div className={styles.sidebar}>
           <OutputPanel value={outputTab} onTabChange={setOutputTab} />
-        </Box>
+        </div>
       ) : (
-        <Box
-          sx={{
-            mt: 1,
-            overflow: "hidden",
-            flexShrink: 0,
-          }}
-        >
+        <div className={styles.output}>
           <CollapsiblePanel
             header={outputHeader}
             collapsed={outputCollapsed}
             onToggle={setOutputCollapsed}
             hideHeaderRow
             collapsedContent={
-              <Stack
-                direction="row"
-                sx={{
-                  alignItems: "center",
-                  width: "100%",
-                  minHeight: 52,
-                }}
-              >
-                <Box sx={{ flex: 1, minWidth: 0 }}>
+              <div className={styles.tools}>
+                <div className={styles.grow}>
                   <OutputPanel
                     headerOnly
                     value={outputTab}
                     onTabChange={handleOutputTabChange}
                     onTabBarClick={() => setOutputCollapsed(false)}
                   />
-                </Box>
+                </div>
                 <CollapsiblePanelToggle
                   isCollapsed={true}
                   onToggle={handleOutputToggle}
                   aria-label="Expand output"
                 />
-              </Stack>
+              </div>
             }
           >
-            <Box
-              sx={{
-                height: "min(40dvh, max(110px, 100dvh - 360px))",
-                minHeight: 0,
-                overflow: "hidden",
-              }}
-            >
+            <div className={styles.outputBody}>
               <OutputPanel
                 value={outputTab}
                 onTabChange={setOutputTab}
@@ -109,10 +74,10 @@ export const MobileResultsView: React.FC = () => {
                   />
                 }
               />
-            </Box>
+            </div>
           </CollapsiblePanel>
-        </Box>
+        </div>
       )}
-    </Box>
+    </div>
   );
 };

@@ -1,24 +1,15 @@
 "use client";
 
-import { type Theme, useMediaQuery } from "@mui/material";
-
-import { useHasMounted } from "#/shared/hooks/useHasMounted";
+import { useMediaMatch } from "#/shared/hooks/useMediaMatch";
+import { MOBILE_QUERY } from "#/shared/hooks/useMobileLayout";
 
 import { useRuntimeDeviceHint } from "#/app/locale-app/RuntimeDeviceHintContext";
 
-/** Playground layout mode — SSR device hint until mount, then live breakpoint. */
-export const usePlaygroundMobileLayout = (): boolean => {
+export function usePlaygroundMobileLayout() {
   const { ssrDeviceType } = useRuntimeDeviceHint();
-  const hasMounted = useHasMounted();
-  const matchesMobile = useMediaQuery(
-    (theme: Theme) =>
-      theme.breakpoints.down("sm") +
+  return useMediaMatch(
+    MOBILE_QUERY +
       ", (max-width: 1024px) and (max-height: 540px) and (pointer: coarse)",
+    ssrDeviceType === "mobile",
   );
-
-  if (!hasMounted) {
-    return ssrDeviceType === "mobile";
-  }
-
-  return matchesMobile;
-};
+}

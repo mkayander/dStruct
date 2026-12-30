@@ -1,17 +1,14 @@
 "use client";
-
-import ExpandLess from "@mui/icons-material/ExpandLess";
-import ExpandMore from "@mui/icons-material/ExpandMore";
-import { Box, Collapse, IconButton, Stack, useTheme } from "@mui/material";
 import React, { useState } from "react";
 
-import { iconButtonHoverSx } from "#/shared/ui/styles/iconButtonHoverStyles";
+import { Glyph } from "#/shared/ui/studio/Controls";
 
-const HEADER_HEIGHT = 44;
+import styles from "./layout.module.css";
 
 type CollapsiblePanelProps = {
   /** Content rendered in the always-visible header bar */
   header: React.ReactNode;
+  toggleLabel?: string;
   children: React.ReactNode;
   /** Whether the panel starts collapsed */
   defaultCollapsed?: boolean;
@@ -27,6 +24,7 @@ type CollapsiblePanelProps = {
 
 export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
   header,
+  toggleLabel,
   children,
   defaultCollapsed = false,
   collapsed: controlledCollapsed,
@@ -34,7 +32,6 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
   hideHeaderRow = false,
   collapsedContent,
 }) => {
-  const theme = useTheme();
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
 
   const isCollapsed = controlledCollapsed ?? internalCollapsed;
@@ -46,69 +43,24 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
   };
 
   return (
-    <Box sx={{ flexShrink: 0 }}>
+    <div className={styles.disclosure}>
       {!hideHeaderRow && (
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: "center",
-            justifyContent: "space-between",
-            height: HEADER_HEIGHT,
-            px: 1,
-            borderBottom: 1,
-            borderColor: "divider",
-          }}
-        >
-          <Box sx={{ flex: 1, minWidth: 0, overflow: "hidden" }}>{header}</Box>
-          <IconButton
-            size="small"
-            onClick={handleToggle}
-            aria-label={isCollapsed ? "Expand panel" : "Collapse panel"}
-            aria-expanded={!isCollapsed}
-            sx={iconButtonHoverSx(theme)}
-          >
-            {isCollapsed ? (
-              <ExpandMore fontSize="small" />
-            ) : (
-              <ExpandLess fontSize="small" />
-            )}
-          </IconButton>
-        </Stack>
+        <div className={styles.header}>
+          <div className={styles.grow}>{header}</div>
+          <CollapsiblePanelToggle
+            label={toggleLabel}
+            isCollapsed={isCollapsed}
+            onToggle={handleToggle}
+          />
+        </div>
       )}
-      {hideHeaderRow && isCollapsed && (
-        <Box
-          sx={{
-            borderTop: 1,
-            borderColor: "divider",
-            borderRadius: 2,
-          }}
-        >
-          {collapsedContent ?? (
-            <Stack
-              direction="row"
-              sx={{
-                alignItems: "center",
-                justifyContent: "center",
-                height: 36,
-              }}
-            >
-              <IconButton
-                size="small"
-                onClick={handleToggle}
-                aria-label="Expand panel"
-                aria-expanded={false}
-                sx={iconButtonHoverSx(theme)}
-              >
-                <ExpandMore fontSize="small" />
-              </IconButton>
-            </Stack>
-          )}
-        </Box>
-      )}
-      <Collapse in={!isCollapsed} timeout={200} unmountOnExit={false}>
-        {children}
-      </Collapse>
-    </Box>
+      {hideHeaderRow &&
+        isCollapsed &&
+        (collapsedContent ?? (
+          <CollapsiblePanelToggle isCollapsed onToggle={handleToggle} />
+        ))}
+      <div hidden={isCollapsed}>{children}</div>
+    </div>
   );
 };
 
@@ -118,29 +70,27 @@ export type CollapsiblePanelToggleProps = {
   isCollapsed: boolean;
   onToggle: () => void;
   "aria-label"?: string;
+  label?: string;
 };
 
 export const CollapsiblePanelToggle: React.FC<CollapsiblePanelToggleProps> = ({
   isCollapsed,
   onToggle,
   "aria-label": ariaLabel,
+  label,
 }) => {
-  const theme = useTheme();
   return (
-    <IconButton
-      size="small"
+    <button
+      type="button"
+      className={styles.toggle}
       onClick={onToggle}
       aria-label={
-        ariaLabel ?? (isCollapsed ? "Expand panel" : "Collapse panel")
+        ariaLabel ?? label ?? (isCollapsed ? "Expand panel" : "Collapse panel")
       }
       aria-expanded={!isCollapsed}
-      sx={iconButtonHoverSx(theme)}
     >
-      {isCollapsed ? (
-        <ExpandLess fontSize="small" />
-      ) : (
-        <ExpandMore fontSize="small" />
-      )}
-    </IconButton>
+      {label}
+      <Glyph name="chevron" />
+    </button>
   );
 };

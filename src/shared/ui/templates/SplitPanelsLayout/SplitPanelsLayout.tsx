@@ -1,11 +1,12 @@
 "use client";
 
-import { Box } from "@mui/material";
 import React, { useState } from "react";
 import { Group, Panel, type PanelProps } from "react-resizable-panels";
 
 import { PLAYGROUND_DESKTOP_APP_BAR_HEIGHT } from "#/features/appBar/constants";
 import { ResizeHandle } from "#/shared/ui/atoms/ResizeHandle";
+
+import styles from "../panels.module.css";
 
 export type SplitPanelsLayoutProps = {
   component?: "div" | "section" | "main" | "article" | "aside";
@@ -43,22 +44,16 @@ const ControlledPanel: React.FC<ControlledPanelProps> = ({
 };
 
 export const SplitPanelsLayout: React.FC<SplitPanelsLayoutProps> = ({
-  component = "div",
+  component: Root = "div",
   TopLeft,
   TopRight,
   BottomLeft,
   BottomRight,
 }) => {
   return (
-    <Box
-      component={component}
-      sx={{
-        height: `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)`,
-        width: "100vw",
-        px: 1,
-        pb: 1,
-        overflow: "hidden",
-      }}
+    <Root
+      className={styles.split}
+      style={{ height: `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)` }}
     >
       <Group autoSave="main-horizontal" orientation="horizontal">
         <Panel defaultSize={60}>
@@ -77,6 +72,6 @@ export const SplitPanelsLayout: React.FC<SplitPanelsLayoutProps> = ({
           </Group>
         </Panel>
       </Group>
-    </Box>
+    </Root>
   );
 };

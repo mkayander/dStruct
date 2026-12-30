@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnDragEndResponder } from "@hello-pangea/dnd";
-import type { StackProps } from "@mui/material";
 import { useSnackbar } from "notistack";
 import React, { useState } from "react";
 
@@ -12,8 +11,8 @@ import type { UseTRPCQueryResult } from "#/server/api/trpc";
 import type { PlaygroundTestCase } from "#/server/db/generated/browser";
 import { api } from "#/shared/api";
 import type { RouterOutputs } from "#/shared/api";
-import { usePlaygroundSlugs } from "#/shared/hooks";
-import { useI18nContext } from "#/shared/hooks";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
 import { useAppSelector } from "#/store/hooks";
 
 import { CaseModal } from "./CaseModal";
@@ -23,13 +22,12 @@ type TestCaseBrief = Pick<
   "id" | "order" | "slug" | "title"
 >;
 
-type TestCaseSelectBarProps = StackProps & {
+type TestCaseSelectBarProps = {
   selectedProject: UseTRPCQueryResult<RouterOutputs["project"]["getBySlug"]>;
 };
 
 export const TestCaseSelectBar: React.FC<TestCaseSelectBarProps> = ({
   selectedProject,
-  ...restProps
 }) => {
   const { LL } = useI18nContext();
 
@@ -139,18 +137,19 @@ export const TestCaseSelectBar: React.FC<TestCaseSelectBarProps> = ({
     });
   };
 
+  if (!isEditable && cases?.length === 1 && cases[0]?.title === "Case 1")
+    return null;
   return (
     <>
       <CaseModal open={isModalOpen} onClose={() => setIsModalOpen(false)} />
       <DraggableSelectBarList
-        droppableId="droppable-solutions"
+        droppableId="droppable-cases"
         isLoading={isLoading}
         isEmpty={!selectedProject.data}
         onItemDragEnd={onItemDragEnd}
         addItemTitle="Add new test case 🧪"
         handleAddItem={handleAddCase}
         isEditable={isEditable}
-        {...restProps}
       >
         {(_, droppableSnapshot) =>
           cases?.map((testCase, index) => (

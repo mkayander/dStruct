@@ -5,21 +5,11 @@ import {
   type DroppableStateSnapshot,
   type OnDragEndResponder,
 } from "@hello-pangea/dnd";
-import Add from "@mui/icons-material/Add";
-import {
-  CircularProgress,
-  IconButton,
-  Stack,
-  type StackProps,
-} from "@mui/material";
-import React from "react";
+import type { ReactNode } from "react";
 
-import { SelectBarChipSkeleton } from "#/features/selectBar/ui/SelectBarChip";
+import styles from "./choices.module.css";
 
-type DraggableSelectBarListProps = Omit<
-  StackProps,
-  "children" | "onDragEnd"
-> & {
+type Props = {
   isLoading?: boolean;
   isEmpty?: boolean;
   droppableId: string;
@@ -27,23 +17,22 @@ type DraggableSelectBarListProps = Omit<
   isEditable?: boolean;
   handleAddItem?: () => void;
   addItemTitle?: string;
-  children(
+  children: (
     provided: DroppableProvided,
     snapshot: DroppableStateSnapshot,
-  ): React.ReactNode | undefined;
+  ) => ReactNode;
 };
 
-export const DraggableSelectBarList: React.FC<DraggableSelectBarListProps> = ({
+export function DraggableSelectBarList({
   isLoading,
   isEmpty,
   droppableId,
   onItemDragEnd,
   isEditable,
-  addItemTitle,
   handleAddItem,
+  addItemTitle,
   children,
-  ...restProps
-}) => {
+}: Props) {
   return (
     <DragDropContext onDragEnd={onItemDragEnd}>
       <Droppable
@@ -53,58 +42,30 @@ export const DraggableSelectBarList: React.FC<DraggableSelectBarListProps> = ({
         isCombineEnabled={false}
         ignoreContainerClipping
       >
-        {(provided, droppableSnapshot) => (
-          <Stack
+        {(provided, snapshot) => (
+          <div
             {...provided.droppableProps}
             ref={provided.innerRef}
-            direction="row"
-            {...restProps}
-            sx={[
-              {
-                flexWrap: "wrap",
-                alignItems: "center",
-                gap: 1,
-              },
-              ...(Array.isArray(restProps.sx) ? restProps.sx : [restProps.sx]),
-            ]}
+            className={styles.choices}
+            aria-busy={isLoading}
           >
-            {isEmpty && (
-              <Stack
-                direction="row"
-                sx={{
-                  gap: 1,
-                }}
-              >
-                <SelectBarChipSkeleton width={112} />
-                <SelectBarChipSkeleton width={42} />
-                <SelectBarChipSkeleton />
-                <SelectBarChipSkeleton width={24} />
-              </Stack>
-            )}
-
-            {children(provided, droppableSnapshot)}
+            {isEmpty && <span className={styles.loading} aria-hidden="true" />}
+            {children(provided, snapshot)}
             {provided.placeholder}
-
             {isEditable && (
-              <IconButton
+              <button
+                type="button"
+                aria-label={addItemTitle}
                 title={addItemTitle}
-                size="small"
-                onClick={handleAddItem}
                 disabled={isLoading}
-                sx={{
-                  mt: 0.15,
-                }}
+                onClick={handleAddItem}
               >
-                {isLoading ? (
-                  <CircularProgress size="1.3rem" />
-                ) : (
-                  <Add fontSize="small" />
-                )}
-              </IconButton>
+                +
+              </button>
             )}
-          </Stack>
+          </div>
         )}
       </Droppable>
     </DragDropContext>
   );
-};
+}
