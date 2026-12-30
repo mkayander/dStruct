@@ -1,7 +1,10 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
+import { heights } from "./levels";
+
 export type Frame = {
+  level: number;
   grid: number[][];
   path: number[];
   step: number;
@@ -69,7 +72,7 @@ export function mount(
       ctx.shadowColor = "#020513";
       ctx.shadowBlur = 6;
       ctx.strokeStyle = "#09152b";
-      ctx.lineWidth = 7;
+      ctx.lineWidth = 11;
       ctx.strokeText(text, 64, 88);
       ctx.fillText(text, 64, 88);
     } else {
@@ -152,7 +155,7 @@ export function mount(
     tile.add(edge);
     const label = new THREE.Sprite(
       new THREE.SpriteMaterial({
-        map: texture(String(id)),
+        map: texture(String(read().level === 6 ? heights[id] : id)),
         depthTest: false,
         transparent: true,
       }),
@@ -280,7 +283,7 @@ export function mount(
     request = requestAnimationFrame(render);
     if (!visible || document.hidden || now - paint < 30) return;
     paint = now;
-    const { grid, path, step, bad, plain, zoom, success } = read();
+    const { grid, path, step, bad, plain, zoom, success, level } = read();
     const time = reduced.matches ? 0 : now / 1000;
     dust.rotation.y = time * 0.035;
     dust.position.y = 0.15 * Math.sin(time * 0.6);
@@ -328,7 +331,14 @@ export function mount(
       (from === step ? 0 : 0.18 * Math.sin(Math.PI * progress));
     pip.rotation.y = angle + 0.13 * Math.sin(time * 2);
     pool.position.copy(base);
-    beacon.visible = path[step] !== 24;
+    const target = level === 7 ? path.at(-1) : 24;
+    beacon.visible = target !== undefined && path[step] !== target;
+    if (target !== undefined) {
+      beacon.position.copy(toPoint(target));
+      celebration.position.copy(toPoint(target));
+    }
+    pip.visible = !plain && (level !== 7 || !!path.length);
+    pool.visible = pip.visible;
     celebration.visible =
       success && step === path.length - 1 && !plain && !beacon.visible;
     celebration.material.opacity = 0.6 + Math.sin(time * 3) * 0.17;
@@ -343,28 +353,59 @@ export function mount(
     beacon.position.y = 0.48 + 0.055 * Math.sin(time * 3);
     const end = step === path.length - 1;
     tiles.forEach(({ tile, label, edge }, id) => {
-      const wall = grid[Math.floor(id / 5)]![id % 5];
+      const blocked = !!grid[Math.floor(id / 5)]![id % 5];
+      const wet = level === 6 ? !blocked : level === 7 && blocked;
+      const bank = level === 7 && !blocked && (id < 5 || id >= 20);
+      const wall = blocked && level < 6 && !(level === 5 && visited.has(id));
       const active = visited.has(id);
       const error = end && id === bad;
-      tile.position.y = wall ? 0.01 : -0.19;
+      tile.position.y = wet
+        ? -0.17 + Math.sin(time * 2 + id * 0.7) * 0.024
+        : wall
+          ? 0.01
+          : -0.19;
+      tile.material.roughness = wet ? 0.15 : 0.38;
+      tile.material.emissiveIntensity = wet
+        ? 1 + 0.38 * Math.sin(time * 2.7 + (id % 5) + Math.floor(id / 5))
+        : 1;
       tile.material.color.setHex(
         error
           ? 0xee325d
-          : wall
-            ? 0x6935be
-            : id === 24
-              ? 0xbd6e1d
-              : active
-                ? 0x065260
-                : 0x19345e,
+          : wet
+            ? active
+              ? 0x067887
+              : 0x0363cc
+            : bank
+              ? id < 5
+                ? 0x07786f
+                : 0xbd6e1d
+              : wall
+                ? 0x6935be
+                : id === target
+                  ? 0xbd6e1d
+                  : active
+                    ? 0x065260
+                    : 0x19345e,
       );
       tile.material.emissive.setHex(
-        error ? 0x9a1022 : wall ? 0x260d50 : active ? 0x013b40 : 0x040d22,
+        error
+          ? 0x9a1022
+          : wet
+            ? 0x003788
+            : wall
+              ? 0x260d50
+              : active
+                ? 0x013b40
+                : 0x040d22,
       );
-      edge.visible = !!(error || id === path[step] || id === 24);
-      edge.material.color.setHex(error ? 0xff839c : id === 24 ? gold : mint);
+      edge.visible = !!(error || id === path[step] || id === target);
+      edge.material.color.setHex(
+        error ? 0xff839c : id === target ? gold : mint,
+      );
       label.visible =
-        plain || (!(!wall && id === (path[step] ?? 0)) && id !== 24);
+        plain ||
+        level >= 6 ||
+        (!(!wall && id === (path[step] ?? 0)) && id !== target);
     });
     trail.forEach((line, index) => {
       line.visible = index < Math.max(from, step);
