@@ -1,5 +1,3 @@
-import Code from "@mui/icons-material/Code";
-import { Box, Grid, Typography } from "@mui/material";
 import React, { useMemo } from "react";
 
 import type {
@@ -10,6 +8,8 @@ import type {
 } from "#/graphql/generated";
 import { CircularPercentage } from "#/shared/ui/atoms/CircularPercentage/CircularPercentage";
 import { DataSection } from "#/shared/ui/templates/DataSection";
+
+import styles from "./profile.module.css";
 
 type SubmissionsData = {
   allQuestionsCount: Record<keyof typeof Difficulty, QuestionCount>;
@@ -33,7 +33,7 @@ export const LeetCodeStats: React.FC<LeetCodeStatsProps> = ({
   const matchedUser = userProfile?.data?.matchedUser;
 
   const submissionsData = useMemo<SubmissionsData | null>(() => {
-    if (!userProfile.data) return null;
+    if (!userProfile.data?.matchedUser) return null;
 
     const mapItems = (item: QuestionCount | SubmissionNum) => [
       item.difficulty,
@@ -51,100 +51,39 @@ export const LeetCodeStats: React.FC<LeetCodeStatsProps> = ({
     return obj;
   }, [userProfile.data]);
 
+  const total = submissionsData?.allQuestionsCount.All?.count ?? 0;
   return (
-    <DataSection title={"LeetCode Stats"} Icon={Code}>
-      <Box
-        sx={{
-          display: "flex",
-          flexFlow: "row nowrap",
-          justifyContent: "space-between",
-        }}
-      >
-        {matchedUser ? (
-          <>
-            <Grid container spacing={1}>
-              <Grid className="row" container spacing={1}>
-                <Grid size={{ xs: 5 }}>
-                  <Typography
-                    sx={{
-                      fontWeight: "bold",
-                    }}
-                  >
-                    Ranking:
-                  </Typography>
-                </Grid>
-                <Grid size={{ xs: 7 }}>
-                  <Typography>
-                    {matchedUser?.profile.ranking?.toLocaleString()}
-                  </Typography>
-                </Grid>
-              </Grid>
-              {matchedUser?.submitStats.acSubmissionNum?.map((item) => (
-                <Grid
-                  key={item.difficulty}
-                  wrap="nowrap"
-                  className="row"
-                  container
-                  spacing={1}
-                >
-                  <Grid size={{ xs: 5 }}>
-                    <Typography
-                      sx={{
-                        fontWeight: "bold",
-                      }}
-                    >
-                      {titlesMap[item.difficulty]}:
-                    </Typography>
-                  </Grid>
-                  <Grid size={{ xs: 7 }}>
-                    <Typography>
-                      <span>{item.count}</span> /{" "}
-                      <Typography
-                        variant="body2"
-                        component="span"
-                        sx={{
-                          fontWeight: "lighter",
-                        }}
-                      >
-                        {
-                          submissionsData?.allQuestionsCount[item.difficulty]
-                            ?.count
-                        }
-                      </Typography>
-                    </Typography>
-                  </Grid>
-                </Grid>
-              ))}
-            </Grid>
-            <Box
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <CircularPercentage
-                value={
-                  (submissionsData &&
-                    (submissionsData.acSubmissionNum.All.count /
-                      submissionsData.allQuestionsCount.All.count) *
-                      100) ||
-                  0
-                }
-              />
-            </Box>
-          </>
-        ) : (
-          <Typography
-            variant="h6"
-            sx={{
-              fontWeight: "bold",
-            }}
-          >
-            No LeetCode profile found!
-          </Typography>
-        )}
-      </Box>
+    <DataSection title="LeetCode Stats" isLoading={userProfile.loading}>
+      {matchedUser ? (
+        <div className={styles.summary}>
+          <dl className={styles.stats}>
+            <div>
+              <dt>Ranking</dt>
+              <dd>{matchedUser.profile.ranking?.toLocaleString() ?? "—"}</dd>
+            </div>
+            {matchedUser.submitStats.acSubmissionNum.map((item) => (
+              <div key={item.difficulty}>
+                <dt>{titlesMap[item.difficulty]}</dt>
+                <dd>
+                  {item.count} /{" "}
+                  {submissionsData?.allQuestionsCount[item.difficulty]?.count ??
+                    "—"}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <CircularPercentage
+            value={
+              total
+                ? ((submissionsData?.acSubmissionNum.All?.count ?? 0) / total) *
+                  100
+                : 0
+            }
+          />
+        </div>
+      ) : (
+        <p>No LeetCode profile found!</p>
+      )}
     </DataSection>
   );
 };
