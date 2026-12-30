@@ -503,6 +503,7 @@ function Quest({
             level,
             path,
             step,
+            playing: play,
             bad: result?.bad,
             plain,
             zoom: 1,
