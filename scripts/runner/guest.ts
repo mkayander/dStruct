@@ -239,7 +239,15 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         cleanup() {
           const saved = frame.span;
           const readers = pending;
+          // A break or continue in finally can cancel a pending return.
+          // Restore it only if the finalizer itself completes normally.
+          const savedReturn = returned;
+          const savedResult = result;
+          returned = undefined;
+          result = undefined;
           return () => {
+            returned = savedReturn;
+            result = savedResult;
             frame.span = saved;
             pending = readers;
           };

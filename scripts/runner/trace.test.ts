@@ -481,6 +481,39 @@ test("QuickJS preserves ASI, labelled continue, unary returns, and finally side 
   );
 });
 
+test.each([
+  "for (const value of items) { try { return value } finally { if (value < 0) continue } }",
+  "try { return items.length } finally { for (const value of items) { try { return value } finally { break } } }",
+])("QuickJS records only the surviving return in %s", async (body) => {
+  const code = "function scan(items) {" + body + "}";
+  const trace = await javascript(code, "scan", [[-1, -2]]);
+  expect({ ...trace, events: [] }).toEqual(
+    await javascript(code, "scan", [[-1, -2]], false),
+  );
+  expect(trace.events.at(-1)).toMatchObject({
+    kind: "return",
+    value: trace.value,
+  });
+});
+
+test("QuickJS invokes a class whose name is args", async () => {
+  const code = "class args { count(items) { return items.length } }";
+  const trace = await javascript(code, "args.count", [[3, 4]]);
+  expect(trace.value).toBe("2");
+  expect({ ...trace, events: [] }).toEqual(
+    await javascript(code, "args.count", [[3, 4]], false),
+  );
+});
+
+test.each([
+  ["const run = (function* () { yield 5 })", "run"],
+  ["class Example { *run() { yield 5 } }", "Example.run"],
+])("QuickJS rejects unconsumed generators in %s", async (code, entry) => {
+  await expect(javascript(code, entry, [], false)).rejects.toThrow(
+    /Generator entries/,
+  );
+});
+
 test("QuickJS reports unsupported recording before invoking asynchronous or generator entries", async () => {
   await expect(
     javascript("async function run(){return 5}", "run", []),

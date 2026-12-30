@@ -8,6 +8,7 @@ export type Frame = {
   grid: number[][];
   path: number[];
   step: number;
+  playing: boolean;
   bad?: number;
   plain: boolean;
   zoom: number;
@@ -67,15 +68,16 @@ export function mount(
     surface.width = surface.height = 128;
     const ctx = surface.getContext("2d")!;
     if (text) {
-      ctx.fillStyle = "#efffff";
-      ctx.font = "bold 70px monospace";
+      // A dark upper lip and a narrow lower catchlight stay on the tile
+      // as it rotates. Bake them once rather than adding geometry per digit.
+      ctx.font = "500 64px monospace";
       ctx.textAlign = "center";
-      ctx.shadowColor = "#020513";
-      ctx.shadowBlur = 6;
-      ctx.strokeStyle = "#09152b";
-      ctx.lineWidth = 11;
-      ctx.strokeText(text, 64, 88);
-      ctx.fillText(text, 64, 88);
+      ctx.fillStyle = "#09152b";
+      ctx.fillText(text, 64, 83);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(text, 64, 90);
+      ctx.fillStyle = "#ededed";
+      ctx.fillText(text, 64, 87);
     } else {
       const fade = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
       fade.addColorStop(0, "#fff");
@@ -85,6 +87,8 @@ export function mount(
       ctx.fillRect(0, 0, 128, 128);
     }
     const map = new THREE.CanvasTexture(surface);
+    if (text)
+      map.anisotropy = Math.min(4, renderer.capabilities.getMaxAnisotropy());
     maps.push(map);
     return map;
   }
@@ -223,12 +227,32 @@ export function mount(
     drag:
       { left: number; top: number; angle: number; tilt: number } | undefined;
   const ray = new THREE.Raycaster();
+  const surfaces = tiles.map((item) => item.tile);
+  const pointer = new THREE.Vector2();
+  let hovered = -1;
+  function tileAt(event: PointerEvent) {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) * 2) / rect.width - 1,
+      1 - ((event.clientY - rect.top) * 2) / rect.height,
+    );
+    ray.setFromCamera(pointer, camera);
+    const hit = ray.intersectObjects(surfaces, false)[0];
+    return hit ? surfaces.findIndex((tile) => tile === hit.object) : -1;
+  }
   canvas.onpointerdown = (event) => {
     canvas.setPointerCapture(event.pointerId);
+    hovered = tileAt(event);
     drag = { left: event.clientX, top: event.clientY, angle, tilt };
   };
   canvas.onpointermove = (event) => {
-    if (!drag) return;
+    if (!drag) {
+      if (event.pointerType !== "touch") hovered = tileAt(event);
+      return;
+    }
+    if (Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 7)
+      return;
+    hovered = -1;
     angle = drag.angle - (event.clientX - drag.left) * 0.009;
     tilt = THREE.MathUtils.clamp(
       drag.tilt + (event.clientY - drag.top) * 0.005,
@@ -236,8 +260,12 @@ export function mount(
       1.35,
     );
   };
+  canvas.onpointerleave = () => {
+    hovered = -1;
+  };
   canvas.onpointercancel = () => {
     drag = undefined;
+    hovered = -1;
   };
   canvas.onpointerup = (event) => {
     if (!drag) return;
@@ -245,25 +273,17 @@ export function mount(
       Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 7;
     drag = undefined;
     if (!tap) return;
-    const rect = canvas.getBoundingClientRect();
-    ray.setFromCamera(
-      new THREE.Vector2(
-        ((event.clientX - rect.left) * 2) / rect.width - 1,
-        1 - ((event.clientY - rect.top) * 2) / rect.height,
-      ),
-      camera,
-    );
-    const hit = ray.intersectObjects(
-      tiles.map((item) => item.tile),
-      false,
-    )[0];
-    if (hit) pick(tiles.findIndex((item) => item.tile === hit.object));
+    const id = tileAt(event);
+    hovered = event.pointerType === "touch" ? -1 : id;
+    if (id !== -1) pick(id);
   };
-  let aspect = 1;
+  let aspect = 1,
+    canvasHeight = 0;
   const resize = new ResizeObserver(([entry]) => {
     if (!entry?.contentRect.height) return;
     const { width, height } = entry.contentRect;
     aspect = width / height;
+    canvasHeight = height;
     renderer.setSize(width, height, false);
   });
   resize.observe(canvas);
@@ -288,12 +308,23 @@ export function mount(
   function render(now: number) {
     request = requestAnimationFrame(render);
     if (!visible || document.hidden || now - paint < 30) return;
+    const fade =
+      reduced.matches || !paint ? 1 : 1 - Math.exp((paint - now) / 75);
     paint = now;
-    const { grid, path, step, bad, plain, zoom, success, level } = read();
+    const { grid, path, step, bad, plain, zoom, success, level, playing } =
+      read();
     const time = reduced.matches ? 0 : now / 1000;
     dust.rotation.y = time * 0.035;
     dust.position.y = 0.15 * Math.sin(time * 0.6);
     const span = Math.max(3.55 / aspect, 3.55 * Math.sin(tilt) + 0.64) / zoom;
+    // Use projected tile height so zoomed-out and low-angle views keep
+    // enough contrast, including on narrow screens.
+    const projectedHeight = (canvasHeight * Math.sin(tilt)) / (span * 2);
+    const scaleFactor = THREE.MathUtils.smoothstep(projectedHeight, 36, 64);
+    const size = THREE.MathUtils.lerp(1.02, 0.91, scaleFactor);
+    const idle = level === 6 ? 0.83 : 0.56;
+    const background = playing ? (level === 6 ? 0.65 : 0.35) : idle;
+    const contrast = background + 0.08 * (1 - scaleFactor);
     camera.top = span;
     camera.bottom = -span;
     camera.right = span * aspect;
@@ -415,8 +446,16 @@ export function mount(
       edge.material.color.setHex(
         error ? 0xff839c : id === target ? gold : mint,
       );
-      label.visible = true;
-      label.material.opacity = id === path[step] && !plain ? 0.68 : 1;
+      const focus = id === hovered || id === path[step] || error;
+      // Light ink disappears into the amber exit glow. Deepen its
+      // engraving instead, including the dry south bank in Last Crossing.
+      const amber =
+        !error && !wet && ((bank && id >= 20) || (!bank && id === target));
+      const ink = wall ? 0xe7d9ff : active || wet || bank ? 0xcafffa : 0xc3deff;
+      label.material.color.setHex(amber ? 0x301806 : focus ? 0xffffff : ink);
+      const opacity = focus ? 1 : amber ? Math.max(contrast, 0.69) : contrast;
+      label.material.opacity += (opacity - label.material.opacity) * fade;
+      label.scale.setScalar(size);
     });
     trail.forEach((line, index) => {
       line.visible = index < Math.max(from, step);
@@ -448,6 +487,7 @@ export function mount(
       dust.material.dispose();
       canvas.onpointerdown =
         canvas.onpointermove =
+        canvas.onpointerleave =
         canvas.onpointerup =
         canvas.onpointercancel =
           null;
