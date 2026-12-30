@@ -14,7 +14,10 @@ const baseURL = (
   process.env.PLAYWRIGHT_BASE_URL ?? "http://localhost:3000"
 ).replace(/\/$/, "");
 
-const previewRequestHeaders = vercelProtectionBypassHeaders();
+const previewRequestHeaders = {
+  ...vercelProtectionBypassHeaders(),
+  "user-agent": "dStruct-PreviewSmoke/1.0",
+};
 
 const expectVercelMatchedPath =
   process.env.PLAYWRIGHT_EXPECT_MATCHED_PATH === "true" ||

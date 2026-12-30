@@ -14,6 +14,10 @@ import React, {
   useMemo,
 } from "react";
 
+import {
+  type PackedPlaygroundData,
+  unpackPlaygroundData,
+} from "#/features/playground/lib/playgroundHydration";
 import type { PlaygroundInitialData } from "#/server/playground/getPlaygroundInitialData";
 import { api } from "#/shared/api";
 
@@ -21,7 +25,7 @@ const PlaygroundInitialDataContext =
   createContext<PlaygroundInitialData | null>(null);
 
 type PlaygroundInitialDataProviderProps = {
-  initialData: PlaygroundInitialData;
+  initialData: PackedPlaygroundData;
   viewerId: string | null;
   fetchedAt: number;
   children: ReactNode;
@@ -73,7 +77,12 @@ export const PlaygroundInitialDataProvider: React.FC<
   PlaygroundInitialDataProviderProps
 > = ({ initialData, viewerId, fetchedAt, children }) => {
   const { data } = useSession();
-  const visible = (data?.user.id ?? null) === viewerId ? initialData : null;
+  const currentViewer = data?.user.id ?? null;
+  const visible = useMemo(
+    () =>
+      currentViewer === viewerId ? unpackPlaygroundData(initialData) : null,
+    [currentViewer, viewerId, initialData],
+  );
   const state = useMemo(
     () => (visible ? hydratedState(visible, fetchedAt) : undefined),
     [visible, fetchedAt],

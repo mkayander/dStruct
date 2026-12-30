@@ -92,7 +92,7 @@ jobs:
           PREVIEW_URL: ${{ github.event.deployment_status.environment_url }}
         run: |
           for attempt in $(seq 1 36); do
-            status=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "${PREVIEW_URL}/" || true)
+            status=$(curl -sS -A 'dStruct-PreviewWait/1.0' -o /dev/null -w '%{http_code}' --max-time 10 "${PREVIEW_URL}/" || true)
             case "$status" in
               200) exit 0 ;;
               401|403) echo "Preview requires authentication. Configure origin-scoped access before running browser tests." >&2; exit 1 ;;

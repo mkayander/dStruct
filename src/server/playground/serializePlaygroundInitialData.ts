@@ -1,3 +1,4 @@
+import { packPlaygroundData } from "#/features/playground/lib/playgroundHydration";
 import type { PlaygroundInitialData } from "#/server/playground/getPlaygroundInitialData";
 
 /**
@@ -8,9 +9,9 @@ export function serializePlaygroundInitialData(
   initialData: PlaygroundInitialData,
 ) {
   return {
-    initialData: JSON.parse(
-      JSON.stringify(initialData),
-    ) as PlaygroundInitialData,
+    initialData: packPlaygroundData(
+      JSON.parse(JSON.stringify(initialData)) as PlaygroundInitialData,
+    ),
     fetchedAt: Date.now(),
   };
 }
