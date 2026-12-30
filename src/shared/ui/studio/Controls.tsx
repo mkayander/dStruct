@@ -25,6 +25,7 @@ export function Select({ className = "", ...props }: ComponentProps<"select">) {
 }
 
 const paths = {
+  adjust: "M3 7h3m4 0h11M3 17h11m4 0h3M6 4h4v6H6zM14 14h4v6h-4z",
   minus: "M5 12h14",
   trash: "M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7",
   edges: "M3 16l6-8 6 6 6-10",

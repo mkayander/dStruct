@@ -1,4 +1,3 @@
-import { alpha, Box, useTheme } from "@mui/material";
 import {
   OverlayScrollbarsComponent,
   type OverlayScrollbarsComponentRef,
@@ -51,7 +50,6 @@ export const PageScrollContainer: React.FC<PageScrollContainerProps> = ({
   viewportRef,
 }) => {
   const dispatch = useAppDispatch();
-  const theme = useTheme();
 
   const overlayScrollbarsRef = (
     instance: OverlayScrollbarsComponentRef<"div"> | null,
@@ -63,48 +61,30 @@ export const PageScrollContainer: React.FC<PageScrollContainerProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        display: "contents",
-        ".os-theme-dark.os-scrollbar > .os-scrollbar-track > .os-scrollbar-handle":
-          {
-            background: theme.palette.action.hover,
-            "&:hover": {
-              backgroundColor: alpha(theme.palette.primary.light, 0.3),
-            },
-            "&:active": {
-              backgroundColor: alpha(theme.palette.primary.dark, 0.6),
-            },
-          },
-      }}
+    <OverlayScrollbarsComponent
+      ref={overlayScrollbarsRef}
+      defer
+      style={style}
+      options={options}
+      events={
+        isPage
+          ? {
+              scroll: (_, ev) => {
+                if (ev.target instanceof Element) {
+                  dispatch(
+                    appBarSlice.actions.setIsScrolled(ev.target.scrollTop > 0),
+                  );
+                }
+                onScroll?.(ev);
+              },
+              destroyed: () => {
+                dispatch(appBarSlice.actions.setIsScrolled(false));
+              },
+            }
+          : undefined
+      }
     >
-      <OverlayScrollbarsComponent
-        ref={overlayScrollbarsRef}
-        defer
-        style={style}
-        options={options}
-        events={
-          isPage
-            ? {
-                scroll: (_, ev) => {
-                  if (ev.target instanceof Element) {
-                    dispatch(
-                      appBarSlice.actions.setIsScrolled(
-                        ev.target.scrollTop > 0,
-                      ),
-                    );
-                  }
-                  onScroll?.(ev);
-                },
-                destroyed: () => {
-                  dispatch(appBarSlice.actions.setIsScrolled(false));
-                },
-              }
-            : undefined
-        }
-      >
-        {children}
-      </OverlayScrollbarsComponent>
-    </Box>
+      {children}
+    </OverlayScrollbarsComponent>
   );
 };

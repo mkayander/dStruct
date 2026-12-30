@@ -38,7 +38,7 @@ export const PlaygroundPageShell: React.FC<PlaygroundPageShellProps> = ({
         background: "var(--ds-surface)",
       }}
     >
-      <MainAppBar toolbarVariant="dense" />
+      <MainAppBar />
       <PlaygroundDraftContext.Provider value={draftRef}>
         {children}
       </PlaygroundDraftContext.Provider>

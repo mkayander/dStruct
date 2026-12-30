@@ -1,5 +1,4 @@
-import type { CSSObject } from "@mui/material/styles";
-import type { RefObject } from "react";
+import type { CSSProperties, RefObject } from "react";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { LANDING_DECOR_GLASS_OPACITY_SX } from "#/features/homePage/lib/landingDecor3dConstants";
@@ -37,7 +36,7 @@ const scheduleEnteredTrue = (
 export const useLandingDecor3dMobileEntrance = (
   variant: LandingDecor3dMobileEntranceVariant,
   visibilityAnchorRef?: RefObject<HTMLElement | null>,
-): { mobileEntranceSx: CSSObject } => {
+): { mobileEntranceSx: CSSProperties } => {
   const isMobile = useMobileLayout();
   const [entered, setEntered] = useState(false);
   const isMountedRef = useRef(true);
@@ -103,7 +102,7 @@ export const useLandingDecor3dMobileEntrance = (
     };
   }, [skipEntranceAnimation, variant, visibilityAnchorRef]);
 
-  const mobileEntranceSx = useMemo((): CSSObject => {
+  const mobileEntranceSx = useMemo((): CSSProperties => {
     if (!isMobile) {
       return {};
     }

@@ -2,37 +2,6 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 9 — Shell and marketing (28)
-
-- `src/app/(default-locale)/(marketing)/loading.tsx`
-- `src/app/(default-locale)/(marketing)/privacy/loading.tsx`
-- `src/app/[lang]/(marketing)/loading.tsx`
-- `src/app/[lang]/(marketing)/privacy/loading.tsx`
-- `src/features/appBar/ui/MainAppBar.tsx`
-- `src/features/appBar/ui/__tests__/MainAppBar.test.tsx`
-- `src/features/homePage/hooks/useLandingDecor3dMobileEntrance.ts`
-- `src/features/homePage/ui/DailyPageSkeleton.tsx`
-- `src/features/homePage/ui/landing/HomeLandingBrandDecor.tsx`
-- `src/features/homePage/ui/landing/HomeLandingFaq.tsx`
-- `src/features/homePage/ui/landing/HomeLandingHero.tsx`
-- `src/features/homePage/ui/landing/HomeLandingHeroPreview.tsx`
-- `src/features/homePage/ui/landing/HomeLandingHeroPreviewRuntime.tsx`
-- `src/features/homePage/ui/landing/HomeLandingPythonDecor.tsx`
-- `src/features/homePage/ui/landing/HomeLandingSections.tsx`
-- `src/features/homePage/ui/landing/LandingGlowCard.tsx`
-- `src/features/homePage/ui/landing/LandingReveal.tsx`
-- `src/features/homePage/ui/landing/useLandingReveal.ts`
-- `src/features/menuSidePanel/ui/SidePanel.tsx`
-- `src/features/menuSidePanel/ui/__tests__/SidePanel.test.tsx`
-- `src/features/privacy/ui/PrivacyCookieInventoryTable.tsx`
-- `src/features/privacy/ui/PrivacyPageContent.tsx`
-- `src/shared/ui/atoms/ThemeSwitch.tsx`
-- `src/shared/ui/molecules/LogoModelView.tsx`
-- `src/shared/ui/molecules/PythonLogoModelView.tsx`
-- `src/shared/ui/organisms/Footer.tsx`
-- `src/shared/ui/templates/MainLayout.tsx`
-- `src/shared/ui/templates/PageScrollContainer.tsx`
-
 ## Step 10 — Providers and cleanup (9)
 
 - `src/app/AppRootLayoutClient.tsx`

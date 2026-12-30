@@ -1,0 +1,164 @@
+.hero,
+.sections {
+  position: relative;
+  overflow: clip;
+  background:
+    radial-gradient(ellipse at 75% 30%, #142947, transparent 58%),
+    var(--ds-surface);
+}
+.wrap {
+  max-width: 1180px;
+  position: relative;
+  margin: auto;
+  padding: 64px clamp(18px, 4vw, 36px);
+  color: var(--ds-text);
+  line-height: 1.55;
+  scroll-margin-top: 56px;
+}
+.wrap :is(h1, h2, h3) {
+  font-family: var(--ds-font-display);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.wrap h1 {
+  max-width: 850px;
+  font-size: clamp(36px, 6vw, 78px);
+  letter-spacing: -0.05em;
+  margin-bottom: 16px;
+}
+.wrap h2 {
+  margin-top: 52px;
+  font-size: clamp(26px, 4vw, 44px);
+}
+.wrap p,
+.wrap small {
+  color: var(--ds-secondary);
+  max-width: 70ch;
+}
+.wrap a,
+.tile svg {
+  color: var(--ds-action);
+  text-decoration: none;
+}
+.wrap a:hover {
+  text-decoration: underline;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin: 14px 0;
+}
+.row > a:first-child {
+  background: var(--ds-action);
+  color: #061329;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 650;
+}
+.preview,
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.preview {
+  margin-top: 40px;
+  padding: clamp(14px, 3vw, 32px);
+  border-radius: 24px;
+  background: var(--ds-surface);
+  box-shadow: 0 12px 56px #0005;
+}
+.preview pre {
+  overflow: auto;
+  color: var(--ds-action);
+  font: 14px/1.7 var(--ds-font-mono);
+}
+.runtime,
+.preview > div {
+  min-width: 0;
+}
+.tree {
+  height: 240px;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #16375c, transparent 70%);
+}
+.grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(224px, 100%), 1fr));
+  gap: 14px;
+}
+.tile {
+  background: var(--ds-panel);
+  padding: 22px;
+  border-radius: 16px;
+  height: 100%;
+}
+.tile:has(a) {
+  padding: 0;
+}
+.tile a {
+  display: block;
+  height: 100%;
+  padding: 22px;
+}
+.tile:hover {
+  background:
+    radial-gradient(
+      circle at var(--landing-glow-x, 50%) var(--landing-glow-y, 50%),
+      #adc7ff24,
+      transparent 80%
+    ),
+    var(--ds-panel);
+}
+.wrap details {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--ds-outline);
+}
+.wrap summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.brand,
+.python {
+  position: absolute;
+  pointer-events: none;
+  aspect-ratio: 1;
+  opacity: 0.2;
+  mask-image: radial-gradient(circle, #000 30%, transparent 69%);
+}
+.brand {
+  right: -22%;
+  top: -22%;
+  width: min(98vw, 1360px);
+}
+.python {
+  top: 50%;
+  left: -35%;
+  width: min(118vw, 1640px);
+  transform: translateY(-50%);
+}
+.brand > div,
+.python > div {
+  height: 100%;
+}
+@media (max-width: 850px) {
+  .preview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 599px) {
+  .brand,
+  .python {
+    opacity: 1;
+  }
+  .brand {
+    top: -88px;
+    right: -118px;
+    width: 460px;
+  }
+  .python {
+    left: -118px;
+    width: 560px;
+  }
+}

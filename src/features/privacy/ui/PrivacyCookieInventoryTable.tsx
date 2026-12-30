@@ -1,13 +1,3 @@
-import {
-  Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
-  Typography,
-} from "@mui/material";
 import React from "react";
 
 import {
@@ -128,36 +118,39 @@ export const PrivacyCookieInventoryTable: React.FC<
   PrivacyCookieInventoryTableProps
 > = ({ LL }) => {
   return (
-    <TableContainer component={Paper} variant="outlined" sx={{ mt: 2 }}>
-      <Table size="small" aria-label={LL.PRIVACY_COOKIE_TABLE_CAPTION()}>
-        <TableHead>
-          <TableRow>
-            <TableCell>{LL.PRIVACY_COOKIE_TABLE_COL_NAME()}</TableCell>
-            <TableCell>{LL.PRIVACY_COOKIE_TABLE_COL_PROVIDER()}</TableCell>
-            <TableCell>{LL.PRIVACY_COOKIE_TABLE_COL_PURPOSE()}</TableCell>
-            <TableCell>{LL.PRIVACY_COOKIE_TABLE_COL_DURATION()}</TableCell>
-            <TableCell>{LL.PRIVACY_COOKIE_TABLE_COL_TYPE()}</TableCell>
-          </TableRow>
-        </TableHead>
-        <TableBody>
+    <div
+      style={{ overflowX: "auto" }}
+      tabIndex={0}
+      role="region"
+      aria-label={LL.PRIVACY_COOKIE_TABLE_CAPTION()}
+    >
+      <table aria-label={LL.PRIVACY_COOKIE_TABLE_CAPTION()}>
+        <thead>
+          <tr>
+            <th scope="col">{LL.PRIVACY_COOKIE_TABLE_COL_NAME()}</th>
+            <th scope="col">{LL.PRIVACY_COOKIE_TABLE_COL_PROVIDER()}</th>
+            <th scope="col">{LL.PRIVACY_COOKIE_TABLE_COL_PURPOSE()}</th>
+            <th scope="col">{LL.PRIVACY_COOKIE_TABLE_COL_DURATION()}</th>
+            <th scope="col">{LL.PRIVACY_COOKIE_TABLE_COL_TYPE()}</th>
+          </tr>
+        </thead>
+        <tbody>
           {COOKIE_INVENTORY_ROW_IDS.map((rowId) => {
             const row = getCookieRowLabels(LL, rowId);
             return (
-              <TableRow key={rowId}>
-                <TableCell component="th" scope="row">
-                  <Typography variant="body2" component="code">
-                    {row.name}
-                  </Typography>
-                </TableCell>
-                <TableCell>{row.provider}</TableCell>
-                <TableCell>{row.purpose}</TableCell>
-                <TableCell>{row.duration}</TableCell>
-                <TableCell>{row.type}</TableCell>
-              </TableRow>
+              <tr key={rowId}>
+                <th scope="row">
+                  <code>{row.name}</code>
+                </th>
+                <td>{row.provider}</td>
+                <td>{row.purpose}</td>
+                <td>{row.duration}</td>
+                <td>{row.type}</td>
+              </tr>
             );
           })}
-        </TableBody>
-      </Table>
-    </TableContainer>
+        </tbody>
+      </table>
+    </div>
   );
 };
