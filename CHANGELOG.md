@@ -1,3 +1,10 @@
+## [1.410.1](https://github.com/mkayander/dStruct/compare/v1.410.0...v1.410.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* **studio:** align replay selects with playback controls ([#330](https://github.com/mkayander/dStruct/issues/330)) ([1b11f67](https://github.com/mkayander/dStruct/commit/1b11f67e4359f5ac33d7a69afbfaf6fc01eea1c7))
+
 # [1.410.0](https://github.com/mkayander/dStruct/compare/v1.409.1...v1.410.0) (2026-12-29)
 
 

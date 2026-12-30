@@ -266,15 +266,6 @@
 .transport {
   gap: 7px;
 }
-.transport select {
-  min-height: 44px;
-  cursor: pointer;
-  background: var(--panel);
-  color: var(--ink);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 0 5px;
-}
 .transport input {
   min-height: 44px;
   min-width: 64px;
@@ -482,20 +473,8 @@
   justify-content: space-between;
   gap: 8px;
 }
-.compare select,
-.compare button {
-  color: var(--ink);
-  font: 500 0.85rem var(--mono);
-  min-height: 44px;
-  cursor: pointer;
-}
-.compare select {
-  min-width: 0;
-  background: var(--night);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 0 10px;
-  color-scheme: dark;
+.compare > div button {
+  white-space: nowrap;
 }
 .compare table {
   width: 100%;
@@ -512,6 +491,9 @@
   text-align: start;
 }
 .compare table button {
+  color: var(--ink);
+  min-height: 44px;
+  cursor: pointer;
   background: none;
   padding: 0;
   border: 0;
@@ -958,4 +940,32 @@
     opacity: 1;
     transform: none;
   }
+}
+.adventure {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  min-height: 44px;
+  background:
+    radial-gradient(ellipse at bottom left, #25445e, transparent 65%),
+    linear-gradient(115deg, #112544, #231c40);
+  border: 1px solid #49567f;
+  border-radius: 14px;
+  color: #edfcff;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 12px;
+}
+.adventure svg {
+  filter: drop-shadow(0 0 6px #46f7ee77);
+}
+.adventure small {
+  margin-left: auto;
+  color: #b9ffef;
+  font-weight: 500;
+}
+.adventure:hover {
+  border-color: #65efd6;
 }
