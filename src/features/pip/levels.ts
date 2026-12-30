@@ -142,3 +142,21 @@ export function challenge(level: number, value: unknown) {
     return result("Route found. Try a shorter path.");
   return result("Shortest route found!", true);
 }
+
+// Physical heights are deliberately compressed so the back row stays visible.
+// Uniform-cost floors only undulate slightly. Water and walls have distinct profiles.
+export function elevation(
+  level: number,
+  id: number,
+  blocked: boolean,
+  visited: boolean,
+) {
+  if (level === 6) return heights[id]! * 0.032;
+  if (level === 7 && blocked) return -0.11;
+  const row = Math.floor(id / 5),
+    col = id % 5;
+  const base = 0.035 * (Math.abs(row - 2) + Math.abs(col - 2));
+  if (level === 5 && blocked) return visited ? base : base + 0.49;
+  if (blocked) return base + 0.32;
+  return base;
+}
