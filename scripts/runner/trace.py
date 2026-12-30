@@ -115,6 +115,14 @@ def execute(job, observe):
             remaining -= 1
             if not observe(json.dumps(event, separators=(",", ":"))):
                 remaining = 0
+            if remaining == 0:
+                # The worker may keep computing after the recording cap.
+                # Drop the retained identity graph and suspended frame references.
+                if sys.gettrace() is trace:
+                    sys.settrace(None)
+                frames.clear()
+                ids.clear()
+                keep.clear()
 
     def capture(frame, state, line, entering=False, failed=False):
         values = {}
@@ -193,8 +201,9 @@ def execute(job, observe):
             if opcode.startswith("RETURN"):
                 if pending:
                     capture(frame, state, pending)
-                emit(**state["header"], line=line, kind="return", phase="return",
-                     value=snapshot(arg))
+                if remaining:
+                    emit(**state["header"], line=line, kind="return", phase="return",
+                         value=snapshot(arg))
             else:
                 emit(**state["header"], line=line, kind="exception", phase="unwind",
                      value=state.get("error", ""))
@@ -208,8 +217,10 @@ def execute(job, observe):
                 room = 4002 - len(stdout)
                 prefix = str.__getitem__(text, slice(room // 2))
                 stdout.extend(prefix.encode("utf-16-le", "surrogatepass")[:room])
-            elif remaining > 0 and text.strip():
-                emit(kind="output", line=0, scope="print", value=json.dumps(text[:300]))
+            elif remaining > 0 and text and not str.isspace(text):
+                # Checking whitespace must not copy a large padded string.
+                prefix = str.__getitem__(text, slice(300))
+                emit(kind="output", line=0, scope="print", value=json.dumps(prefix))
             return len(text)
 
         def flush(self):
