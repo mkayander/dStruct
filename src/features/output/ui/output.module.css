@@ -9,8 +9,10 @@
   justify-content: space-between;
   border-bottom: 1px solid var(--ds-outline);
   padding-inline: 12px 4px;
+  min-height: var(--workspace-toolbar, 50px);
   flex-shrink: 0;
 }
+
 .tabs {
   gap: 6px;
   min-width: 0;
@@ -22,7 +24,7 @@
   color: var(--ds-secondary);
   border: 0;
   border-bottom: 2px solid transparent;
-  min-height: 44px;
+  min-height: var(--workspace-toolbar, 50px);
   padding: 0 6px;
   font: 600 13px var(--ds-font-body);
   cursor: pointer;
@@ -36,7 +38,7 @@
 }
 .tabs button:focus-visible,
 .body:focus-visible {
-  outline: 2px solid var(--ds-action);
+  outline: 2px solid var(--ds-focus);
   outline-offset: -3px;
 }
 .body,

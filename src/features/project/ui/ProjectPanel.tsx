@@ -3,7 +3,6 @@ import React, { useState } from "react";
 
 import { ArgsEditor } from "#/features/argsEditor/ui/ArgsEditor";
 import { useProjectPanelData } from "#/features/project/hooks/useProjectPanelData";
-import { useProjectBrowserContext } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 import { TestCaseSelectBar } from "#/features/project/ui/TestCaseSelectBar";
 import { SandboxLink } from "#/features/sandbox/SandboxLink";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
@@ -20,8 +19,6 @@ export const ProjectPanel: React.FC = () => {
 
   const { session, isEditable, selectedProject, selectedCase } =
     useProjectPanelData();
-
-  const { openBrowser } = useProjectBrowserContext();
 
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
   const [isModalEditMode, setIsModalEditMode] = useState(false);
@@ -56,14 +53,6 @@ export const ProjectPanel: React.FC = () => {
         <div className={styles.title}>
           <ProjectInfo project={selectedProject.data} />
         </div>
-        <button
-          type="button"
-          onClick={openBrowser}
-          aria-label={LL.PROJECT_BROWSER()}
-          title={LL.PROJECT_BROWSER()}
-        >
-          <Glyph name="folder" />
-        </button>
         {isEditable && (
           <button
             type="button"

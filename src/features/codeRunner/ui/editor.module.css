@@ -17,11 +17,12 @@
   flex: none;
   min-height: 48px;
   gap: 6px;
-  padding: 2px 8px;
+  padding: 3px 10px;
   flex-wrap: wrap;
   border-bottom: 1px solid var(--ds-outline);
   background: var(--ds-panel);
-  border-radius: 8px 8px 0 0;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
   color: var(--ds-text);
   font: 600 0.8125rem/1.2 var(--ds-font-body);
 }
@@ -113,7 +114,7 @@
 .toolbar .run,
 .toolbar .stop {
   isolation: isolate;
-  color: #081913;
+  color: var(--ds-on-action);
   padding-inline: 14px;
 }
 .toolbar .run::before,
@@ -122,11 +123,11 @@
   z-index: -1;
 }
 .toolbar .run:enabled:hover::before {
-  background: #91e8c2;
+  background: #abffed;
 }
 .toolbar .run:enabled:hover,
 .toolbar .stop:enabled:hover {
-  color: #081913;
+  color: var(--ds-on-action);
 }
 .toolbar .run svg {
   width: 15px;
@@ -154,6 +155,15 @@
   padding: 6px 12px;
   max-height: 30%;
   overflow: auto;
+}
+.offline {
+  padding: 6px 12px;
+  background: color-mix(in srgb, var(--ds-warning) 8%, transparent);
+  color: var(--ds-warning);
+  font: 500 12px/1.45 var(--ds-font-body);
+  max-height: 30%;
+  overflow: auto;
+  flex: none;
 }
 .content {
   position: relative;

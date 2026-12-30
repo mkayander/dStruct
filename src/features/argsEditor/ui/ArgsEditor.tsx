@@ -167,12 +167,19 @@ export const ArgsEditor: React.FC<ArgsEditorProps> = ({ selectedCase }) => {
     ) : null;
 
   return (
-    <div className={ui.theme + " " + styles.args}>
-      <div className={styles.head} aria-busy={isLoading}>
-        {LL.ARGUMENTS()}
-        {isLoading && <span>…</span>}
-        {isMobile && addButton}
-      </div>
+    <div
+      className={ui.theme + " " + styles.args}
+      role="group"
+      aria-label={LL.ARGUMENTS()}
+    >
+      {(isLoading ||
+        (isMobile ? addButton : isEditable || args.length !== 1)) && (
+        <div className={styles.head} aria-busy={isLoading}>
+          {!isMobile && LL.ARGUMENTS()}
+          {isLoading && <span>…</span>}
+          {isMobile && addButton}
+        </div>
+      )}
       <DraggableArgsList
         onDragEnd={handleDragEnd}
         renderAddButton={() => (isMobile ? null : addButton)}
