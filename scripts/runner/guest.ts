@@ -144,9 +144,9 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     const args = JSON.parse(plan.input);
     if (!Array.isArray(args)) throw Error("Arguments must be a JSON array.");
     const encode = encoder();
-    let recording = plan.trace;
+    observe.recording = plan.trace;
     function record(event: Observation) {
-      if (recording) recording = emit(stringify(event));
+      if (observe.recording) observe.recording = emit(stringify(event));
     }
     type Span = [number, number, number, number];
     type Readers = [string, string, () => unknown][];
@@ -195,7 +195,7 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         onlyChanges = false,
         error?: string,
       ) {
-        if (!recording) return;
+        if (!observe.recording) return;
         const values: Record<string, unknown> = Object.create(null);
         const bindings: Record<string, string> = Object.create(null);
         for (const [name, id, read] of readers) {
@@ -265,14 +265,15 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
           return value;
         },
         caught(error?: unknown) {
-          if (recording) capture(pending, "throw", false, describe(error));
+          if (observe.recording)
+            capture(pending, "throw", false, describe(error));
         },
         failed(error: unknown) {
-          if (recording) failure = describe(error);
+          if (observe.recording) failure = describe(error);
         },
         leave() {
           stack.pop();
-          if (!recording) return;
+          if (!observe.recording) return;
           // Finish after finally, which can replace either a return or throw.
           if (failure !== undefined) capture(pending, "unwind", false, failure);
           else
@@ -293,7 +294,7 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         scope: string,
         details: Record<string, unknown>,
       ) {
-        if (!recording) return;
+        if (!observe.recording) return;
         record({
           kind: "highlight",
           scope,
@@ -349,7 +350,7 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         write("\n");
         return;
       }
-      if (recording)
+      if (observe.recording)
         record({
           kind: "output",
           line: 0,

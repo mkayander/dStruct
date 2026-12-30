@@ -19,19 +19,71 @@ function bind(locals: Locals, node: Node | null | undefined, frame: string) {
   }
 }
 
-function getters(locals: Locals) {
+// var has one binding for the whole invocation, including loop headers,
+// redeclarations and references in helpers preceding its declaration.
+function hoist(statements: Statement[], locals: Locals, frame: string) {
+  function visit(node: Statement) {
+    switch (node.type) {
+      case "VariableDeclaration":
+        if (node.kind === "var") bind(locals, node, frame);
+        break;
+      case "BlockStatement":
+        node.body.forEach(visit);
+        break;
+      case "IfStatement":
+        visit(node.consequent);
+        if (node.alternate) visit(node.alternate);
+        break;
+      case "ForInStatement":
+      case "ForOfStatement":
+      case "ForStatement": {
+        const init = node.type === "ForStatement" ? node.init : node.left;
+        if (init?.type === "VariableDeclaration") visit(init);
+        visit(node.body);
+        break;
+      }
+      case "WhileStatement":
+      case "DoWhileStatement":
+      case "LabeledStatement":
+        visit(node.body);
+        break;
+      case "SwitchStatement":
+        for (const branch of node.cases) branch.consequent.forEach(visit);
+        break;
+      case "TryStatement":
+        visit(node.block);
+        if (node.handler) visit(node.handler.body);
+        if (node.finalizer) visit(node.finalizer);
+        break;
+      // Do not descend into nested functions or classes.
+    }
+  }
+  statements.forEach(visit);
+}
+
+function bindLexical(statements: Statement[], locals: Locals, frame: string) {
+  for (const node of statements)
+    if (node.type === "VariableDeclaration" && node.kind !== "var")
+      bind(locals, node, frame);
+}
+
+function getters(locals: Locals, hook: string) {
   const values = Array.from(locals)
     .filter(([name]) => name.length <= 80)
     .slice(-16);
+  // After the event or byte cap, leave the guest's remaining computation
+  // intact without allocating a closure per binding on each loop step.
+  if (!values.length) return "[]";
   return (
-    "[" +
+    hook +
+    ".recording?[" +
     values
       .map(
         ([name, id]) =>
           "[" + JSON.stringify(name) + "," + id + ",()=>" + name + "]",
       )
       .join(",") +
-    "]"
+    "]:[]"
   );
 }
 
@@ -163,7 +215,7 @@ export function instrument(
         ".at(" +
         span(node) +
         "," +
-        getters(locals) +
+        getters(locals, hook) +
         ")," +
         frame +
         ".test((",
@@ -176,11 +228,10 @@ export function instrument(
     // Closures can read a declaration that appears later in the block.
     // Probe readers catch uninitialized lexical bindings without evaluating
     // initializers or user expressions a second time.
-    for (const node of statements)
-      if (node.type === "VariableDeclaration") bind(locals, node, frame);
+    bindLexical(statements, locals, frame);
     for (const node of statements) {
       const mark =
-        ";" + frame + ".at(" + span(node) + "," + getters(locals) + ");";
+        ";" + frame + ".at(" + span(node) + "," + getters(locals, hook) + ");";
       if (node.type === "ReturnStatement") {
         insert(node.start!, mark);
         const argument = node.argument;
@@ -232,7 +283,7 @@ export function instrument(
         ");" +
         frame +
         ".call(" +
-        getters(locals) +
+        getters(locals, hook) +
         ");try{",
     );
     if (block) sequence(content.body, locals, frame);
@@ -243,7 +294,7 @@ export function instrument(
           ".at(" +
           span(content) +
           "," +
-          getters(locals) +
+          getters(locals, hook) +
           ");return " +
           frame +
           ".returned((",
@@ -300,6 +351,7 @@ export function instrument(
               bind(shadowed, statement.id, token);
           }
           for (const name of shadowed.keys()) inner.delete(name);
+          hoist(node.body.body, inner, token);
         }
         let title = label ?? "function";
         if ("key" in node) {
@@ -369,7 +421,8 @@ export function instrument(
       case "ForStatement": {
         const inner = new Map(locals);
         const init = node.type === "ForStatement" ? node.init : node.left;
-        if (init?.type === "VariableDeclaration") bind(inner, init, frame);
+        if (init?.type === "VariableDeclaration" && init.kind !== "var")
+          bind(inner, init, frame);
         if (node.type === "ForStatement") {
           if (node.init?.type === "VariableDeclaration") {
             walk(node.init, inner, frame);
@@ -386,7 +439,7 @@ export function instrument(
                 ".at(" +
                 span(node.init) +
                 "," +
-                getters(inner) +
+                getters(inner, hook) +
                 ")," +
                 frame +
                 ".after())",
@@ -406,7 +459,7 @@ export function instrument(
               ".at(" +
               span(node.left) +
               "," +
-              getters(inner) +
+              getters(inner, hook) +
               ");" +
               frame +
               ".after();",
@@ -424,9 +477,18 @@ export function instrument(
           body(node.body, locals, frame);
         else walk(node.body, locals, frame);
         return;
-      case "SwitchCase":
-        sequence(node.consequent, new Map(locals), frame);
+      case "SwitchStatement": {
+        expression(node.discriminant, locals, frame);
+        // All cases share a lexical environment, even across fallthrough.
+        const inner = new Map(locals);
+        for (const branch of node.cases)
+          bindLexical(branch.consequent, inner, frame);
+        for (const branch of node.cases) {
+          if (branch.test) expression(branch.test, inner, frame);
+          sequence(branch.consequent, inner, frame);
+        }
         return;
+      }
       case "NewExpression":
         if (node.callee.type === "Identifier" && node.callee.name === "Proxy")
           throw Error("Proxies require running without recording.");
@@ -447,8 +509,12 @@ export function instrument(
     }
   }
   if (trace) {
-    if (script) wrap(program, program, "script", new Map(), hook + "_script");
-    else walk(program, new Map(), hook + "_script");
+    const frame = hook + "_script";
+    const globals: Locals = new Map();
+    if (script) {
+      hoist(program.body, globals, frame);
+      wrap(program, program, "script", globals, frame);
+    } else walk(program, globals, frame);
   }
   let cursor = 0;
   let source = "";
