@@ -121,27 +121,27 @@ export function instrument(
     changes.push({ at, text });
   }
 
-  function callable(node: Node | undefined | null): boolean {
-    if (node?.type === "ParenthesizedExpression")
-      return callable(node.expression);
-    return (
-      node?.type === "ArrowFunctionExpression" ||
-      node?.type === "FunctionExpression"
-    );
-  }
   const entries = new Set<string>();
+  function register(name: string, generator?: boolean) {
+    if (generator && entry === name)
+      throw Error(
+        "Generator entries are not iterated. Choose a function that consumes the generator and run without recording.",
+      );
+    entries.add(name);
+  }
   for (const node of program.body) {
-    if (node.type === "FunctionDeclaration" && node.id) {
-      if (node.generator && entry === node.id.name)
-        throw Error(
-          "Generator entries are not iterated. Choose a function that consumes the generator and run without recording.",
-        );
-      entries.add(node.id.name);
-    }
+    if (node.type === "FunctionDeclaration" && node.id)
+      register(node.id.name, node.generator);
     if (node.type === "VariableDeclaration")
       for (const item of node.declarations) {
-        if (item.id.type === "Identifier" && callable(item.init))
-          entries.add(item.id.name);
+        if (item.id.type !== "Identifier") continue;
+        let init = item.init;
+        while (init?.type === "ParenthesizedExpression") init = init.expression;
+        if (
+          init?.type === "ArrowFunctionExpression" ||
+          init?.type === "FunctionExpression"
+        )
+          register(item.id.name, init.generator);
       }
     if (node.type === "ClassDeclaration" && node.id)
       for (const method of node.body.body)
@@ -152,7 +152,7 @@ export function instrument(
           !method.static &&
           method.key.type === "Identifier"
         )
-          entries.add(node.id.name + "." + method.key.name);
+          register(node.id.name + "." + method.key.name, method.generator);
   }
   if (entry && !entries.has(entry))
     throw Error(
@@ -160,7 +160,7 @@ export function instrument(
     );
   const [owner, method] = entry.split(".");
   const invoke = method
-    ? "(...args)=>new " + owner + "()." + method + "(...args)"
+    ? "(..." + hook + ")=>new " + owner + "()." + method + "(..." + hook + ")"
     : entry;
   const suffix = entry ? "\nreturn " + invoke + ";" : "";
   const script =
