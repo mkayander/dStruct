@@ -1,0 +1,75 @@
+.page {
+  width: min(1060px, 100%);
+  margin: auto;
+  padding: clamp(44px, 7vw, 100px) 20px;
+  min-height: 75vh;
+  color: var(--ds-text);
+}
+.page h1 {
+  font: 650 clamp(28px, 4vw, 44px)/1.15 var(--ds-font-display);
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.intro {
+  max-width: 620px;
+  margin: auto;
+  text-align: center;
+}
+.intro p,
+.stats dt {
+  color: var(--ds-secondary);
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 20px;
+}
+.skeleton {
+  height: 36px;
+  width: 50%;
+  border-radius: 10px;
+  background: var(--ds-panel);
+  margin-bottom: 20px;
+}
+.grid .skeleton {
+  width: 100%;
+  height: 220px;
+}
+.form {
+  display: grid;
+  gap: 14px;
+}
+.form button {
+  justify-self: start;
+}
+.form strong {
+  overflow-wrap: anywhere;
+}
+.stats {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+.stats div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 14px;
+}
+.stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.summary dl {
+  flex: 1;
+  min-width: min(100%, 205px);
+}

@@ -2,20 +2,6 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 5 — Playback (1)
-
-- `src/shared/ui/templates/DataSection.tsx`
-
-## Step 8 — Profile and charts (7)
-
-- `src/features/benchmark/ui/BenchmarkChart.tsx`
-- `src/features/benchmark/ui/BenchmarkView.tsx`
-- `src/features/profile/ui/LeetCodeStats.tsx`
-- `src/features/profile/ui/ProfilePageSkeleton.tsx`
-- `src/features/profile/ui/ProfilePageView.tsx`
-- `src/features/profile/ui/UserSettings.tsx`
-- `src/shared/ui/atoms/CircularPercentage/CircularPercentage.tsx`
-
 ## Step 9 — Shell and marketing (28)
 
 - `src/app/(default-locale)/(marketing)/loading.tsx`
