@@ -2,6 +2,8 @@
 
 [UI migration #72](https://github.com/mkayander/dStruct/issues/72) tracks the component and styling boundary. [Product roadmap #219](https://github.com/mkayander/dStruct/issues/219) owns the release gates. This decision supersedes the older Home demo and styling plans wherever they overlap.
 
+See the [MUI and Emotion implementation plan](../docs/mui-emotion-migration.md) for the first Playground change, file inventory, verification and provider removal sequence.
+
 ## Rendering
 
 Keep the existing App Router document, locale validation and font loader. The Studio Home entry, including the poster and links, renders on the server. Keep server markup useful with scripting disabled. Use client components for state, native dialogs, playback and editor integration. Keep Three.js in a lazy stage. Update scene geometry on its own clock and publish discrete operation changes to React. Avoid per-frame Redux writes, generated styles and layout reads.
