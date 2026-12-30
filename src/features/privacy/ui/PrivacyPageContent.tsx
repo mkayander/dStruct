@@ -1,29 +1,24 @@
-import { Box, Container, Link as MuiLink, Typography } from "@mui/material";
 import Link from "next/link";
 import React from "react";
 
 import { PrivacyCookieInventoryTable } from "#/features/privacy/ui/PrivacyCookieInventoryTable";
 import type { TranslationFunctions } from "#/i18n/i18n-types";
 
+import styles from "./privacy.module.css";
+
 const PrivacySection: React.FC<{
   title: string;
   children: React.ReactNode;
 }> = ({ title, children }) => (
-  <Box component="section" sx={{ mt: 4 }}>
-    <Typography variant="h5" component="h2" gutterBottom>
-      {title}
-    </Typography>
+  <section>
+    <h2>{title}</h2>
     {children}
-  </Box>
+  </section>
 );
 
 const PrivacyParagraph: React.FC<{ children: React.ReactNode }> = ({
   children,
-}) => (
-  <Typography variant="body1" color="text.secondary" sx={{ mb: 2 }}>
-    {children}
-  </Typography>
-);
+}) => <p>{children}</p>;
 
 type PrivacyPageContentProps = {
   LL: TranslationFunctions;
@@ -35,10 +30,8 @@ export const PrivacyPageContent: React.FC<PrivacyPageContentProps> = ({
   LL,
   homePath,
 }) => (
-  <Container maxWidth="md" sx={{ py: 4 }}>
-    <Typography variant="h4" component="h1" gutterBottom>
-      {LL.PRIVACY_PAGE_TITLE()}
-    </Typography>
+  <article className={styles.policy}>
+    <h1>{LL.PRIVACY_PAGE_TITLE()}</h1>
     <PrivacyParagraph>{LL.PRIVACY_INTRO()}</PrivacyParagraph>
     <PrivacyParagraph>{LL.PRIVACY_LAST_UPDATED()}</PrivacyParagraph>
 
@@ -46,9 +39,9 @@ export const PrivacyPageContent: React.FC<PrivacyPageContentProps> = ({
       <PrivacyParagraph>{LL.PRIVACY_CONTROLLER_BODY()}</PrivacyParagraph>
       <PrivacyParagraph>
         {LL.PRIVACY_CONTACT_INTRO()}{" "}
-        <MuiLink href={`mailto:${LL.PRIVACY_CONTACT_EMAIL()}`}>
+        <a href={`mailto:${LL.PRIVACY_CONTACT_EMAIL()}`}>
           {LL.PRIVACY_CONTACT_EMAIL()}
-        </MuiLink>
+        </a>
         .
       </PrivacyParagraph>
     </PrivacySection>
@@ -81,26 +74,18 @@ export const PrivacyPageContent: React.FC<PrivacyPageContentProps> = ({
     <PrivacySection title={LL.PRIVACY_COOKIES_SECTION_TITLE()}>
       <PrivacyParagraph>{LL.PRIVACY_COOKIES_OVERVIEW_BODY()}</PrivacyParagraph>
 
-      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1 }}>
-        {LL.PRIVACY_COOKIES_ESSENTIAL_TITLE()}
-      </Typography>
+      <h3>{LL.PRIVACY_COOKIES_ESSENTIAL_TITLE()}</h3>
       <PrivacyParagraph>{LL.PRIVACY_COOKIES_ESSENTIAL_BODY()}</PrivacyParagraph>
 
-      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1 }}>
-        {LL.PRIVACY_COOKIES_PREFERENCES_TITLE()}
-      </Typography>
+      <h3>{LL.PRIVACY_COOKIES_PREFERENCES_TITLE()}</h3>
       <PrivacyParagraph>
         {LL.PRIVACY_COOKIES_PREFERENCES_BODY()}
       </PrivacyParagraph>
 
-      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1 }}>
-        {LL.PRIVACY_COOKIES_ANALYTICS_TITLE()}
-      </Typography>
+      <h3>{LL.PRIVACY_COOKIES_ANALYTICS_TITLE()}</h3>
       <PrivacyParagraph>{LL.PRIVACY_COOKIES_ANALYTICS_BODY()}</PrivacyParagraph>
 
-      <Typography variant="h6" component="h3" sx={{ mt: 3, mb: 1 }}>
-        {LL.PRIVACY_COOKIE_TABLE_TITLE()}
-      </Typography>
+      <h3>{LL.PRIVACY_COOKIE_TABLE_TITLE()}</h3>
       <PrivacyParagraph>{LL.PRIVACY_COOKIE_TABLE_INTRO()}</PrivacyParagraph>
       <PrivacyCookieInventoryTable LL={LL} />
     </PrivacySection>
@@ -113,10 +98,10 @@ export const PrivacyPageContent: React.FC<PrivacyPageContentProps> = ({
       <PrivacyParagraph>{LL.PRIVACY_CCPA_BODY()}</PrivacyParagraph>
     </PrivacySection>
 
-    <Typography variant="body2" color="text.secondary" sx={{ mt: 4 }}>
+    <p>
       <Link href={homePath} style={{ color: "inherit" }}>
         {LL.DASHBOARD()}
       </Link>
-    </Typography>
-  </Container>
+    </p>
+  </article>
 );

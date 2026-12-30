@@ -1,4 +1,3 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signIn, useSession } from "next-auth/react";
@@ -8,7 +7,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type * as SharedHooks from "#/shared/hooks";
 import { mockUseI18nContext } from "#/shared/testUtils";
 import { makeStore } from "#/store/makeStore";
-import { theme } from "#/themes";
 
 import { MainAppBar } from "../MainAppBar";
 
@@ -65,11 +63,7 @@ vi.mock("#/features/project/ui/ProjectBrowser/ProjectBrowserContext", () => ({
 
 const renderWithProviders = (ui: React.ReactElement) => {
   const store = makeStore();
-  return render(
-    <ReduxProvider store={store}>
-      <ThemeProvider theme={theme}>{ui}</ThemeProvider>
-    </ReduxProvider>,
-  );
+  return render(<ReduxProvider store={store}>{ui}</ReduxProvider>);
 };
 
 describe("MainAppBar", () => {
@@ -85,7 +79,7 @@ describe("MainAppBar", () => {
   it("shows error snackbar when signIn throws on mobile playground", async () => {
     vi.mocked(signIn).mockRejectedValueOnce(new Error("Network error"));
 
-    renderWithProviders(<MainAppBar toolbarVariant="dense" />);
+    renderWithProviders(<MainAppBar />);
 
     await userEvent.click(screen.getByRole("button", { name: "SIGN_IN" }));
 
@@ -97,7 +91,7 @@ describe("MainAppBar", () => {
   it("shows localized fallback when signIn throws non-Error on mobile playground", async () => {
     vi.mocked(signIn).mockRejectedValueOnce("Unknown error");
 
-    renderWithProviders(<MainAppBar toolbarVariant="dense" />);
+    renderWithProviders(<MainAppBar />);
 
     await userEvent.click(screen.getByRole("button", { name: "SIGN_IN" }));
 
