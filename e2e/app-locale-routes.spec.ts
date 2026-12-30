@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { openMetadataDocument } from "./helpers/metadataDocument";
 import { hasCanonicalPlaygroundSlugPath } from "./helpers/playgroundRoute";
 
 /**
@@ -10,7 +11,7 @@ import { hasCanonicalPlaygroundSlugPath } from "./helpers/playgroundRoute";
  */
 test.describe("app/[lang] public routes (non-default locales)", () => {
   test("de home is indexable with locale canonical", async ({ page }) => {
-    await page.goto("/de");
+    await openMetadataDocument(page, "/de");
     await expect(page).toHaveTitle(/dStruct/);
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
@@ -22,13 +23,13 @@ test.describe("app/[lang] public routes (non-default locales)", () => {
   test("ar home sets rtl document direction from proxy locale header", async ({
     page,
   }) => {
-    await page.goto("/ar");
+    await openMetadataDocument(page, "/ar");
     await expect(page.locator("html")).toHaveAttribute("lang", "ar");
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
   });
 
   test("de privacy is indexable with locale canonical", async ({ page }) => {
-    await page.goto("/de/privacy");
+    await openMetadataDocument(page, "/de/privacy");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -37,7 +38,7 @@ test.describe("app/[lang] public routes (non-default locales)", () => {
   });
 
   test("de daily is indexable with locale canonical", async ({ page }) => {
-    await page.goto("/de/daily");
+    await openMetadataDocument(page, "/de/daily");
     await expect(page.locator('meta[name="robots"]')).toHaveCount(0);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",

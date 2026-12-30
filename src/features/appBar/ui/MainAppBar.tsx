@@ -53,13 +53,15 @@ export type MainAppBarProps = {
 };
 
 const LogoBrand: React.FC<{
+  prefetch?: false;
   alt: string;
   showName?: boolean;
   logoSize?: number;
-}> = ({ alt, showName = true, logoSize = 32 }) => (
+}> = ({ alt, showName = true, logoSize = 32, prefetch }) => (
   <MuiLink
     component={Link}
     href="/"
+    prefetch={prefetch}
     data-testid="app-bar-home-link"
     sx={{
       display: "flex",
@@ -203,6 +205,7 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
             }}
           >
             <LogoBrand
+              prefetch={isPlayground ? false : undefined}
               alt={LL.DSTRUCT_LOGO()}
               showName={!useCompactNav}
               logoSize={isCompact ? 24 : 32}
@@ -242,6 +245,7 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
                       key={page.href}
                       component={Link}
                       href={page.href}
+                      prefetch={isPlayground ? false : undefined}
                       onClick={handleCloseNavMenu}
                     >
                       <Typography
@@ -270,6 +274,7 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
                     key={page.href}
                     component={Link}
                     href={page.href}
+                    prefetch={isPlayground ? false : undefined}
                     data-testid={
                       page.href === "/playground"
                         ? "app-bar-nav-playground"

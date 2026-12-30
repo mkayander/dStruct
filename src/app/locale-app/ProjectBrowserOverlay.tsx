@@ -1,7 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import React from "react";
+import React, { useState } from "react";
+
+import { useProjectBrowserContext } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 
 const ProjectBrowser = dynamic(
   () =>
@@ -11,5 +13,10 @@ const ProjectBrowser = dynamic(
   { ssr: false },
 );
 
-/** Global project browser modal — loaded client-only so the page shell stays a Server Component. */
-export const ProjectBrowserOverlay: React.FC = () => <ProjectBrowser />;
+export const ProjectBrowserOverlay: React.FC = () => {
+  const { isOpen } = useProjectBrowserContext();
+  // Defer the chunk until the first open, then let Drawer handle exit and focus restoration.
+  const [hasOpened, setHasOpened] = useState(isOpen);
+  if (isOpen && !hasOpened) setHasOpened(true);
+  return hasOpened ? <ProjectBrowser /> : null;
+};
