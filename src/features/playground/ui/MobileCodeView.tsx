@@ -1,6 +1,4 @@
 "use client";
-
-import { Box } from "@mui/material";
 import Head from "next/head";
 import React, { useState } from "react";
 
@@ -11,6 +9,7 @@ import { ProjectInfo } from "#/features/project/ui/ProjectInfo";
 import { TestCaseSelectBar } from "#/features/project/ui/TestCaseSelectBar";
 
 import { CollapsiblePanel } from "./CollapsiblePanel";
+import styles from "./layout.module.css";
 
 type MobileCodeViewProps = {
   short: boolean;
@@ -26,20 +25,13 @@ export const MobileCodeView: React.FC<MobileCodeViewProps> = ({
   const [collapsed, setCollapsed] = useState(false);
   const [compactCollapsed, setCompactCollapsed] = useState(true);
   const argsHeader = (
-    <Box sx={{ minWidth: 0, overflow: "hidden" }}>
+    <div className={styles.clip}>
       <ProjectInfo project={selectedProject.data} />
-    </Box>
+    </div>
   );
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        overflow: "hidden",
-      }}
-    >
+    <div className={styles.stack}>
       <Head>
         <title>
           {selectedProject.data
@@ -52,21 +44,15 @@ export const MobileCodeView: React.FC<MobileCodeViewProps> = ({
         collapsed={short ? compactCollapsed : collapsed}
         onToggle={short ? setCompactCollapsed : setCollapsed}
       >
-        <Box
-          sx={{
-            p: 1.5,
-            maxHeight: "min(35dvh, max(82px, 100dvh - 280px))",
-            overflowY: "auto",
-          }}
-        >
+        <div className={styles.arguments}>
           <TestCaseSelectBar selectedProject={selectedProject} />
           <ArgsEditor selectedCase={selectedCase} />
-        </Box>
+        </div>
       </CollapsiblePanel>
 
-      <Box sx={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
+      <div className={styles.grow}>
         <CodePanel onRunComplete={onRunComplete} />
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 };
