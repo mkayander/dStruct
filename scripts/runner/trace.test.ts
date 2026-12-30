@@ -676,3 +676,85 @@ for (const language of ["javascript", "python"]) {
     },
   );
 }
+
+test("QuickJS follows function-scoped var across blocks, loops and a redeclared parameter", async () => {
+  const code = `function sum(items, total){
+    function add(){ total += current }
+    for(var index=0; index<items.length; index++){
+      if(items[index]){ var current = items[index]; var total; add() }
+    }
+    current++;
+    total += index;
+    return total + current
+  }`;
+  const trace = await javascript(code, "sum", [[1, 2], 4]);
+  expect({ ...trace, events: [] }).toEqual(
+    await javascript(code, "sum", [[1, 2], 4], false),
+  );
+  expect(trace.value).toBe("12");
+  const steps = replay(trace.events);
+  for (const name of ["current", "index", "total"]) {
+    const ids = steps.flatMap((step) =>
+      step.changes
+        .filter((change) => change.name === name)
+        .map((change) => change.id),
+    );
+    expect(new Set(ids).size).toBe(1);
+  }
+  expect(
+    steps
+      .find((step) => step.event.line === 6)
+      ?.changes.find((change) => change.name === "current")?.after?.value,
+  ).toBe(3);
+  const increments = steps.filter(
+    (step) =>
+      step.event.scope === "add" &&
+      step.changes.some((change) => change.name === "total"),
+  );
+  expect(increments.map((step) => step.event.line)).toEqual([2, 2]);
+});
+
+test("QuickJS carries switch lexical bindings through fallthrough and restores the outer scope", async () => {
+  const code = `function pick(key){
+    let value=10;
+    switch(key){
+      case 1: let value=2;
+      case 2: value++;
+              key=value; break;
+    }
+    return key + value
+  }`;
+  const trace = await javascript(code, "pick", [1]);
+  expect({ ...trace, events: [] }).toEqual(
+    await javascript(code, "pick", [1], false),
+  );
+  expect(trace.value).toBe("13");
+  const writes = replay(trace.events).flatMap((step) =>
+    step.changes
+      .filter((change) => change.name === "value")
+      .map((change) => [step.event.line, change.after?.value]),
+  );
+  expect(writes).toEqual([
+    [2, 10],
+    [4, 2],
+    [5, 3],
+  ]);
+});
+
+test("QuickJS completes a large local loop after the observation cap", async () => {
+  const code = `function summarize(items){
+    const first=1,second=2,third=3,fourth=4,fifth=5,sixth=6,seventh=7,eighth=8,ninth=9,tenth=10;
+    let score=0;
+    for(let index=0; index<500000; index++){
+      score += index % (first + second + third + fourth + fifth + sixth + seventh + eighth + ninth + tenth)
+    }
+    items.push(score)
+    return score
+  }`;
+  const off = await javascript(code, "summarize", [[]], false);
+  const trace = await javascript(code, "summarize", [[]]);
+  expect(trace.events).toHaveLength(256);
+  expect(trace.limited).toBe(true);
+  expect(trace.value).toBe(off.value);
+  expect(trace.argumentsAfter).toBe(off.argumentsAfter);
+}, 15000);

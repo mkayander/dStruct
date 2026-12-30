@@ -15,6 +15,7 @@ test("only the local sandbox document delegates isolation to its runner", async 
   for (const url of [
     app + "/",
     app + "/playground",
+    app + "/playground?view=sandbox&view=pip",
     "http://127.0.0.1:3113" + "/playground?view=sandbox",
   ]) {
     const response = await request.get(url);
@@ -34,6 +35,15 @@ test("only the local sandbox document delegates isolation to its runner", async 
   expect(headers["permissions-policy"]).toBe(
     'cross-origin-isolated=(self "' + runner + '")',
   );
+  await page.evaluate(() => {
+    window.addEventListener("message", (event) => {
+      if (
+        event.origin === "http://127.0.0.1:4174" &&
+        event.data?.type === "ready"
+      )
+        document.body.dataset.interruptible = String(event.data.interruptible);
+    });
+  });
   await page.getByText("Inputs, limits and runtime", { exact: true }).click();
   await page.getByRole("button", { name: "Prepare next run" }).click();
   await expect(page.getByText("Ready", { exact: true })).toBeVisible({
@@ -43,6 +53,10 @@ test("only the local sandbox document delegates isolation to its runner", async 
   const iframe = page.locator('iframe[title="Isolated execution"]');
   await expect(iframe).toHaveAttribute("src", runner + "/#javascript");
   if (browserName === "chromium") {
+    await expect(page.locator("body")).toHaveAttribute(
+      "data-interruptible",
+      "true",
+    );
     const body = iframe.contentFrame().locator("body");
     expect(await body.evaluate(() => location.origin)).toBe(runner);
     expect(await body.evaluate(() => crossOriginIsolated)).toBe(true);

@@ -6,7 +6,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test.each(["hosted", "not isolated", "unavailable", "clone refused"])(
+test.each(["not isolated", "unavailable", "clone refused"])(
   "starts without shared memory when %s",
   (condition) => {
     vi.stubGlobal("crossOriginIsolated", condition !== "not isolated");
@@ -18,9 +18,7 @@ test.each(["hosted", "not isolated", "unavailable", "clone refused"])(
       postMessage.mockImplementationOnce(() => {
         throw new DOMException("Unsupported", "DataCloneError");
       });
-    expect(
-      startWorker({ postMessage }, assets, condition !== "hosted"),
-    ).toBeUndefined();
+    expect(startWorker({ postMessage }, assets)).toBeUndefined();
     expect(postMessage).toHaveBeenLastCalledWith(assets, [assets.runtime]);
     expect(postMessage).toHaveBeenCalledTimes(
       condition === "clone refused" ? 2 : 1,
@@ -33,7 +31,7 @@ test("SIGINT stays private to one worker and never transfers with the v3 assets"
   function prepare() {
     const postMessage = vi.fn();
     const assets = { "pyodide-lock.json": new ArrayBuffer(16) };
-    const stop = startWorker({ postMessage }, assets, true);
+    const stop = startWorker({ postMessage }, assets);
     const [bootstrap, transfer] = postMessage.mock.calls[0]!;
     expect(bootstrap["pyodide-lock.json"]).toBe(assets["pyodide-lock.json"]);
     expect(transfer).toEqual(Object.values(assets));
