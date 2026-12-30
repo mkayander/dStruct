@@ -1,6 +1,6 @@
 import type { IncomingHttpHeaders, ServerResponse } from "node:http";
 
-import type { SsrDeviceType } from "#/themes";
+export type SsrDeviceType = "mobile" | "desktop";
 
 const mobileUserAgentRegex =
   /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i;
@@ -78,7 +78,7 @@ export const resolveSsrDeviceType = (
   return "desktop";
 };
 
-/** Parses proxy-set {@link APP_ROUTER_SSR_DEVICE_TYPE_HEADER} for playground SSR theme. */
+/** Parses proxy-set {@link APP_ROUTER_SSR_DEVICE_TYPE_HEADER} for playground SSR layout. */
 export const parseSsrDeviceTypeHeader = (
   value: string | null,
 ): SsrDeviceType | undefined => {

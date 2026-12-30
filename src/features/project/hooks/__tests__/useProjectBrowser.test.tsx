@@ -10,7 +10,7 @@ import {
   ProjectBrowserProvider,
   useProjectBrowserContext,
 } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
-import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
+import type * as SharedHooks from "#/shared/hooks";
 
 vi.mock("next-auth/react", () => ({
   useSession: () => ({ data: null, status: "unauthenticated" }),
@@ -18,8 +18,7 @@ vi.mock("next-auth/react", () => ({
 
 // Setup mocks at top level (vi.mock() must be hoisted)
 vi.mock("#/shared/hooks", async (importOriginal) => {
-  // eslint-disable-next-line @typescript-eslint/consistent-type-imports
-  const actual = await importOriginal<typeof import("#/shared/hooks")>();
+  const actual = await importOriginal<typeof SharedHooks>();
   return {
     ...actual,
     useSearchParam: (param: string) => mockUseSearchParam(param),
@@ -35,9 +34,7 @@ vi.mock("next/router", () => ({
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <StateThemeProvider>
-    <ProjectBrowserProvider>{children}</ProjectBrowserProvider>
-  </StateThemeProvider>
+  <ProjectBrowserProvider>{children}</ProjectBrowserProvider>
 );
 
 /**

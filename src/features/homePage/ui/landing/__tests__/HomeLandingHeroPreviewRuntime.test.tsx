@@ -6,7 +6,6 @@ import { fallbackProxy } from "#/context/I18nContext";
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
 import { callstackSlice } from "#/features/callstack/model/callstackSlice";
 import { HomeLandingHeroPreviewRuntime } from "#/features/homePage/ui/landing/HomeLandingHeroPreviewRuntime";
-import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
 import type { RootState } from "#/store/makeStore";
 import { rootReducer } from "#/store/rootReducer";
 
@@ -33,12 +32,10 @@ describe("HomeLandingHeroPreviewRuntime", () => {
     });
 
     render(
-      <StateThemeProvider>
-        <HomeLandingHeroPreviewRuntime
-          LL={fallbackProxy}
-          pageScrollViewport={null}
-        />
-      </StateThemeProvider>,
+      <HomeLandingHeroPreviewRuntime
+        LL={fallbackProxy}
+        pageScrollViewport={null}
+      />,
     );
 
     expect(
@@ -94,12 +91,10 @@ describe("HomeLandingHeroPreviewRuntime", () => {
     createLandingHeroPreviewStoreMock.mockReturnValueOnce(store);
 
     render(
-      <StateThemeProvider>
-        <HomeLandingHeroPreviewRuntime
-          LL={fallbackProxy}
-          pageScrollViewport={null}
-        />
-      </StateThemeProvider>,
+      <HomeLandingHeroPreviewRuntime
+        LL={fallbackProxy}
+        pageScrollViewport={null}
+      />,
     );
 
     fireEvent.click(screen.getByRole("button", { name: "REPLAY" }));
@@ -160,12 +155,10 @@ describe("HomeLandingHeroPreviewRuntime", () => {
     createLandingHeroPreviewStoreMock.mockReturnValueOnce(store);
 
     render(
-      <StateThemeProvider>
-        <HomeLandingHeroPreviewRuntime
-          LL={fallbackProxy}
-          pageScrollViewport={null}
-        />
-      </StateThemeProvider>,
+      <HomeLandingHeroPreviewRuntime
+        LL={fallbackProxy}
+        pageScrollViewport={null}
+      />,
     );
 
     // TreeViewer is mocked, so simulate playback finishing at the last frame.

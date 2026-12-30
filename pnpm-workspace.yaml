@@ -8,9 +8,6 @@ allowBuilds:
   esbuild: true
   prisma: true
   sharp: true
-minimumReleaseAgeExclude:
-  - '@mui/x-charts@9.3.0'
-  - '@mui/x-internal-gestures@9.3.0'
 overrides:
   dompurify: 3.5.1
   handlebars: 4.7.10

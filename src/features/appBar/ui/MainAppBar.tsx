@@ -72,11 +72,9 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
     try {
       await signIn();
     } catch (error: unknown) {
-      {
-        const message =
-          error instanceof Error ? error.message : LL.SIGN_IN_FAILED();
-        enqueueSnackbar(message, { variant: "error" });
-      }
+      const message =
+        error instanceof Error ? error.message : LL.SIGN_IN_FAILED();
+      enqueueSnackbar(message, { variant: "error" });
     }
   };
 

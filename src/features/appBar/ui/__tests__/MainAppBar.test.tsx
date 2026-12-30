@@ -1,12 +1,15 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signIn, useSession } from "next-auth/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { Provider as ReduxProvider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type * as SharedHooks from "#/shared/hooks";
 import { mockUseI18nContext } from "#/shared/testUtils";
 import { makeStore } from "#/store/makeStore";
+
+import { RuntimeDeviceHintProvider } from "#/app/locale-app/RuntimeDeviceHintContext";
 
 import { MainAppBar } from "../MainAppBar";
 
@@ -67,6 +70,20 @@ const renderWithProviders = (ui: React.ReactElement) => {
 };
 
 describe("MainAppBar", () => {
+  it.each(["desktop", "mobile"] as const)(
+    "renders the %s navigation before hydration",
+    (device) => {
+      const view = renderToStaticMarkup(
+        <ReduxProvider store={makeStore()}>
+          <RuntimeDeviceHintProvider initialSsrDeviceType={device}>
+            <MainAppBar />
+          </RuntimeDeviceHintProvider>
+        </ReduxProvider>,
+      );
+      expect(view.includes("app-bar-compact-nav")).toBe(device === "mobile");
+      expect(view.includes("app-bar-nav-daily")).toBe(device === "desktop");
+    },
+  );
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(useSession).mockReturnValue({
