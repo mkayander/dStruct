@@ -182,7 +182,7 @@ const goals = [
   "Find the shortest route through a different maze.",
   "Is the beacon reachable? Submit an empty route if blocked.",
   "Cut diagonally. Use the fewest cells from 0 to 24.",
-  "Break one violet wall. Minimize moves from 0 to 24.",
+  "One charge breaks one raised wall. Minimize moves from 0 to 24.",
   "Find the earliest time Pip can swim from the top left to the bottom right.",
   "Cross from any top tile to any bottom tile. Find the last day a dry path remains.",
 ];

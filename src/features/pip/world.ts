@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 
-import { heights } from "./levels";
+import { elevation, heights } from "./levels";
 
 export type Frame = {
   level: number;
@@ -28,8 +28,9 @@ export function mount(
   const scene = new THREE.Scene(),
     camera = new THREE.OrthographicCamera(-4, 4, 4, -4, 0.1, 80);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+  const tops = new Float32Array(25);
   const toPoint = (id: number) =>
-    new THREE.Vector3((id % 5) - 2, 0.05, Math.floor(id / 5) - 2);
+    new THREE.Vector3((id % 5) - 2, tops[id]! + 0.065, Math.floor(id / 5) - 2);
   const block = new RoundedBoxGeometry(0.95, 0.36, 0.95, 2, 0.07);
   const ball = new THREE.SphereGeometry(1, 24, 16);
   function sphere(
@@ -142,6 +143,7 @@ export function mount(
   scene.add(strip);
   scene.add(rimBase);
   const ring = new THREE.TorusGeometry(0.44, 0.012, 6, 40);
+  const print = new THREE.PlaneGeometry(0.7, 0.7);
   const tiles = Array.from({ length: 25 }, (_, id) => {
     const tile = new THREE.Mesh(
       block,
@@ -153,16 +155,17 @@ export function mount(
     edge.rotation.x = Math.PI / 2;
     edge.position.y = 0.185;
     tile.add(edge);
-    const label = new THREE.Sprite(
-      new THREE.SpriteMaterial({
+    const label = new THREE.Mesh(
+      print,
+      new THREE.MeshBasicMaterial({
         map: texture(String(read().level === 6 ? heights[id] : id)),
-        depthTest: false,
+        depthWrite: false,
         transparent: true,
       }),
     );
     label.renderOrder = 5;
-    label.scale.setScalar(0.48);
-    label.position.y = 0.25;
+    label.rotation.x = -Math.PI / 2;
+    label.position.y = 0.182;
     tile.add(label);
     return { tile, edge, label };
   });
@@ -214,8 +217,9 @@ export function mount(
     scene.add(line);
     return line;
   });
+  const initialTilt = read().level === 6 ? 1.05 : 0.84;
   let angle = 0.57,
-    tilt = 0.84,
+    tilt = initialTilt,
     drag:
       { left: number; top: number; angle: number; tilt: number } | undefined;
   const ray = new THREE.Raycaster();
@@ -269,6 +273,8 @@ export function mount(
     previous: number[] | undefined,
     request = 0,
     paint = 0;
+  const direction = new THREE.Vector3(),
+    axis = new THREE.Vector3(1, 0, 0);
   const base = new THREE.Vector3();
   const celebration = glow(scene, gold, 2.4);
   celebration.position.copy(toPoint(24));
@@ -318,6 +324,18 @@ export function mount(
       start = now;
       previous = path;
     }
+    // Anchor each column to the plinth. The mesh, route and actors share one surface.
+    for (let id = 0; id < 25; id++) {
+      const blocked = !!grid[Math.floor(id / 5)]![id % 5];
+      const wet = level === 6 ? !blocked : level === 7 && blocked;
+      const top =
+        elevation(level, id, blocked, visited.has(id)) +
+        (wet ? Math.sin(time * 2 + id * 0.7) * 0.012 : 0);
+      tops[id] = top;
+      const tile = tiles[id]!.tile;
+      tile.scale.y = (top + 0.36) / 0.36;
+      tile.position.y = (top - 0.36) / 2;
+    }
     const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 245);
     const fraction = progress * progress * (3 - 2 * progress);
     base
@@ -350,7 +368,7 @@ export function mount(
         : 0;
 
     beacon.rotation.y = time * 1.6;
-    beacon.position.y = 0.48 + 0.055 * Math.sin(time * 3);
+    beacon.position.y += 0.44 + 0.055 * Math.sin(time * 3);
     const end = step === path.length - 1;
     tiles.forEach(({ tile, label, edge }, id) => {
       const blocked = !!grid[Math.floor(id / 5)]![id % 5];
@@ -359,11 +377,6 @@ export function mount(
       const wall = blocked && level < 6 && !(level === 5 && visited.has(id));
       const active = visited.has(id);
       const error = end && id === bad;
-      tile.position.y = wet
-        ? -0.17 + Math.sin(time * 2 + id * 0.7) * 0.024
-        : wall
-          ? 0.01
-          : -0.19;
       tile.material.roughness = wet ? 0.15 : 0.38;
       tile.material.emissiveIntensity = wet
         ? 1 + 0.38 * Math.sin(time * 2.7 + (id % 5) + Math.floor(id / 5))
@@ -402,10 +415,8 @@ export function mount(
       edge.material.color.setHex(
         error ? 0xff839c : id === target ? gold : mint,
       );
-      label.visible =
-        plain ||
-        level >= 6 ||
-        (!(!wall && id === (path[step] ?? 0)) && id !== target);
+      label.visible = true;
+      label.material.opacity = id === path[step] && !plain ? 0.68 : 1;
     });
     trail.forEach((line, index) => {
       line.visible = index < Math.max(from, step);
@@ -414,8 +425,12 @@ export function mount(
         right = toPoint(path[index + 1]!);
       if (index === Math.min(from, step) && from !== step) right.copy(base);
       line.position.copy(left).lerp(right, 0.5);
-      line.rotation.y = Math.abs(left.z - right.z) > 0.001 ? Math.PI / 2 : 0;
-      line.scale.x = left.distanceTo(right);
+      direction.subVectors(right, left);
+      const length = direction.length();
+      line.visible = length > 0.38;
+      if (!line.visible) return;
+      line.quaternion.setFromUnitVectors(axis, direction.normalize());
+      line.scale.x = length - 0.38;
     });
     renderer.render(scene, camera);
   }
@@ -423,7 +438,7 @@ export function mount(
   return {
     reset() {
       angle = 0.57;
-      tilt = 0.84;
+      tilt = initialTilt;
     },
     dispose() {
       cancelAnimationFrame(request);
