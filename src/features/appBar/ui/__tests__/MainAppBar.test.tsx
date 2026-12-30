@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { signIn, useSession } from "next-auth/react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -69,6 +69,29 @@ const renderWithProviders = (ui: React.ReactElement) => {
   return render(<ReduxProvider store={store}>{ui}</ReduxProvider>);
 };
 
+const signInWithImage = (image: string | null, bucketImage: string | null) => {
+  vi.mocked(useSession).mockReturnValue({
+    data: {
+      expires: "2099-01-01T00:00:00.000Z",
+      user: {
+        id: "avatar-test",
+        name: "Test User",
+        image,
+        bucketImage,
+        email: null,
+        emailVerified: null,
+        isAdmin: false,
+        usesLightMode: false,
+        leetCodeUsername: null,
+        createdAt: new Date(0),
+        updatedAt: new Date(0),
+      },
+    },
+    status: "authenticated",
+    update: vi.fn(),
+  });
+};
+
 describe("MainAppBar", () => {
   it.each(["desktop", "mobile"] as const)(
     "renders the %s navigation before hydration",
@@ -93,6 +116,38 @@ describe("MainAppBar", () => {
     } as ReturnType<typeof useSession>);
   });
 
+  it("uses the provider photo on first sign-in and the stored photo after upload", () => {
+    const image = "https://lh3.googleusercontent.com/test-avatar";
+    signInWithImage(image, null);
+    const view = renderWithProviders(<MainAppBar />);
+    expect(screen.getByAltText("Test User")).toHaveAttribute("src", image);
+    view.unmount();
+    signInWithImage(image, "avatars/test.png");
+    renderWithProviders(<MainAppBar />);
+    expect(screen.getByAltText("Test User").getAttribute("src")).toMatch(
+      /\/avatars\/test\.png$/,
+    );
+  });
+
+  it("shows an initial without requesting a placeholder when no photo exists", () => {
+    signInWithImage(null, null);
+    renderWithProviders(<MainAppBar />);
+    const options = screen.getByRole("button", { name: "OPEN_OPTIONS" });
+    expect(options).toHaveTextContent("T");
+    expect(screen.queryByAltText("Test User")).not.toBeInTheDocument();
+  });
+
+  it("recovers from a broken stored photo and provider URL", () => {
+    const provider = "https://example.com/avatar.png";
+    signInWithImage(provider, "avatars/missing.png");
+    renderWithProviders(<MainAppBar />);
+    fireEvent.error(screen.getByAltText("Test User"));
+    expect(screen.getByAltText("Test User")).toHaveAttribute("src", provider);
+    fireEvent.error(screen.getByAltText("Test User"));
+    expect(
+      screen.getByRole("button", { name: "OPEN_OPTIONS" }),
+    ).toHaveTextContent("T");
+  });
   it("shows error snackbar when signIn throws on mobile playground", async () => {
     vi.mocked(signIn).mockRejectedValueOnce(new Error("Network error"));
 
