@@ -15,6 +15,23 @@ it("plots milliseconds from zero and exposes each original sample", () => {
     "4",
   );
 });
+it("keeps the readout concise without losing the raw measurement", () => {
+  render(
+    <RuntimePlot
+      title="Runtime"
+      axis="Iteration"
+      values={[3.700000047683716, 2]}
+    />,
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("Iteration 0 · 3.7 ms");
+  expect(screen.getByRole("slider")).toHaveAttribute(
+    "aria-valuetext",
+    "0 · 3.7 ms",
+  );
+  expect(screen.getAllByRole("cell", { hidden: true })[0]).toHaveTextContent(
+    "3.700000047683716",
+  );
+});
 it("centers a single zero and handles empty data", () => {
   const { rerender } = render(
     <RuntimePlot title="Runtime" axis="Iteration" values={[0]} />,

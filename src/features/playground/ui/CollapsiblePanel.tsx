@@ -16,10 +16,6 @@ type CollapsiblePanelProps = {
   collapsed?: boolean;
   /** Called when the collapse toggle is clicked */
   onToggle?: (collapsed: boolean) => void;
-  /** When true, hide the header row. Toggle must be rendered elsewhere (e.g. in parent header). Requires controlled mode (collapsed + onToggle). */
-  hideHeaderRow?: boolean;
-  /** Content to render when collapsed (e.g. tab bar that expands on click). Replaces the minimal expand button. */
-  collapsedContent?: React.ReactNode;
 };
 
 export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
@@ -29,8 +25,6 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
   defaultCollapsed = false,
   collapsed: controlledCollapsed,
   onToggle,
-  hideHeaderRow = false,
-  collapsedContent,
 }) => {
   const [internalCollapsed, setInternalCollapsed] = useState(defaultCollapsed);
 
@@ -44,21 +38,14 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
 
   return (
     <div className={styles.disclosure}>
-      {!hideHeaderRow && (
-        <div className={styles.header}>
-          <div className={styles.grow}>{header}</div>
-          <CollapsiblePanelToggle
-            label={toggleLabel}
-            isCollapsed={isCollapsed}
-            onToggle={handleToggle}
-          />
-        </div>
-      )}
-      {hideHeaderRow &&
-        isCollapsed &&
-        (collapsedContent ?? (
-          <CollapsiblePanelToggle isCollapsed onToggle={handleToggle} />
-        ))}
+      <div className={styles.header}>
+        <div className={styles.grow}>{header}</div>
+        <CollapsiblePanelToggle
+          label={toggleLabel}
+          isCollapsed={isCollapsed}
+          onToggle={handleToggle}
+        />
+      </div>
       <div hidden={isCollapsed}>{children}</div>
     </div>
   );

@@ -120,6 +120,33 @@ test("a runtime failure clears the previous match and a corrected run restores p
 
 test.describe("phone playground", () => {
   test.use({ hasTouch: true, viewport: { width: 360, height: 740 } });
+  test("example playback fits landscape and output tabs keep focus when expanded", async ({
+    page,
+  }) => {
+    const tab = (name: string) => page.getByRole("tab", { name, exact: true });
+    await page.goto(
+      "/playground/studio-graph-bfs-v1/case-1/solution-1?view=code&demo=graph-bfs-v1",
+    );
+    await dismissCookieBannerIfVisible(page);
+    await waitForPlaygroundMonacoEditor(page);
+    await tab("Results").tap();
+    await expect(
+      page.getByRole("button", { name: "Show live input" }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 568, height: 320 });
+    const next = page.getByRole("button", { name: "Next graph step" });
+    await expect(next).toBeInViewport({ ratio: 0.99 });
+    await next.tap();
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(
+      page.getByRole("button", { name: "Expand output" }),
+    ).toBeVisible();
+    await tab("Output").press("ArrowRight");
+    await expect(tab("Operations")).toBeFocused();
+    await expect(
+      page.getByRole("button", { name: "Collapse output" }),
+    ).toBeVisible();
+  });
   test("guest draft survives an immediate reload and runs the restored code", async ({
     page,
   }) => {

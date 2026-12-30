@@ -292,7 +292,13 @@ export function createArt(host) {
   const blocks = batch(new RoundedBoxGeometry(1, 1, 1, 1, 0.066), 480);
   const water = batch(new RoundedBoxGeometry(1, 1, 1, 1, 0.053), 450, true);
   const balls = batch(new THREE.SphereGeometry(0.5, 54, 38), 44);
-  let width, height, ratio, units;
+  let width, height, units;
+  // Windows WebKit can stop compositing a WebGL canvas after its backing
+  // buffer changes size. Keep that buffer and resize the projection and CSS
+  // box instead. Other ports can use the full resolution after every resize.
+  const fixedBuffer =
+    navigator.platform === "Win32" &&
+    navigator.vendor === "Apple Computer, Inc.";
   function opacityPoints() {
     const geo = new THREE.BufferGeometry(),
       attrs = {};
@@ -501,12 +507,13 @@ export function createArt(host) {
       linesGeo.attributes.color.needsUpdate = true;
     renderer.render(scene, camera);
   }
+  let initialized = false;
   function resize(widthValue, heightValue, res) {
     width = widthValue;
     height = heightValue;
-    ratio = res;
-    renderer.setPixelRatio(ratio);
-    renderer.setSize(widthValue, heightValue, false);
+    if (fixedBuffer && initialized) return;
+    renderer.setDrawingBufferSize(widthValue, heightValue, res);
+    initialized = true;
   }
   return {
     begin,

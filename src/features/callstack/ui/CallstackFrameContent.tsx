@@ -26,7 +26,7 @@ export const CallstackNodeBadge: React.FC<CallstackNodeBadgeProps> = ({
   const nodeData = useAppSelector(selectNodeDataById(treeName, id));
   const dispatch = useAppDispatch();
 
-  if (!nodeData) return <span>{id}</span>;
+  if (!nodeData) return <span title={showTooltip ? id : undefined}>{id}</span>;
 
   const handleMouseEnter: React.MouseEventHandler<HTMLSpanElement> = () => {
     dispatch(

@@ -27,6 +27,13 @@
 }
 .tools button {
   min-width: 44px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--ds-secondary);
+}
+.tools button[aria-pressed],
+.tools button:first-child {
+  background: var(--ds-panel);
 }
 .tools select {
   height: 44px;
@@ -35,16 +42,16 @@
   border: 1px solid var(--border);
   background: var(--panel);
   border-radius: 8px;
-  padding-inline: 8px;
+  padding-inline-start: 8px;
 }
-.tools span {
+.tools > span:last-child {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .surface {
   position: absolute;
-  inset: 54px 0 84px;
+  inset: 56px 0 62px;
 }
 .surface canvas {
   display: block;
@@ -56,7 +63,7 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  bottom: 116px;
+  bottom: 68px;
 }
 .interactive:active {
   cursor: grabbing;

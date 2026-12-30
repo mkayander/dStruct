@@ -23,6 +23,7 @@ export function RuntimePlot({ values, title, axis }: SeriesProps) {
   if (!points.length) return null;
   const index = Math.min(selected, points.length - 1);
   const point = points[index]!;
+  const sample = Number(values[index]!.toPrecision(4));
   return (
     <figure className={styles.plot} aria-labelledby={id}>
       <figcaption id={id}>{title}</figcaption>
@@ -81,12 +82,12 @@ export function RuntimePlot({ values, title, axis }: SeriesProps) {
           max={values.length - 1}
           value={index}
           aria-label={title + " · " + axis}
-          aria-valuetext={index + " · " + values[index] + " ms"}
+          aria-valuetext={index + " · " + sample + " ms"}
           onChange={(event) => setSelected(event.currentTarget.valueAsNumber)}
         />
       )}
       <output>
-        {axis} {index} · {values[index]} ms
+        {axis} {index} · {sample} ms
       </output>
       <details>
         <summary>Runtime (ms)</summary>

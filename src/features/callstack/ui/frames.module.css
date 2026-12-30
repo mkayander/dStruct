@@ -1,4 +1,5 @@
 .table {
+  container-type: inline-size;
   height: 100%;
   overflow: hidden;
   font: 400 13px/1.5 var(--ds-font-body);
@@ -6,13 +7,35 @@
 .table table {
   width: 100%;
   border-collapse: collapse;
+  table-layout: fixed;
 }
 .table :is(th, td) {
   padding: 9px 12px;
   text-align: left;
   border-bottom: 1px solid var(--ds-outline);
-  white-space: nowrap;
+  overflow-wrap: anywhere;
   font-variant-numeric: tabular-nums;
+}
+.table th[scope="row"] span[title] {
+  display: block;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+@container (max-width:480px) {
+  .table :is(th, td) {
+    padding: 8px 5px;
+    font-size: 12px;
+  }
+  .table th:first-child {
+    width: 18%;
+  }
+  .table th:nth-child(2) {
+    width: 29%;
+  }
+  .table th:nth-child(3) {
+    width: 27%;
+  }
 }
 .table thead th {
   background: var(--ds-panel);

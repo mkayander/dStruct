@@ -82,8 +82,6 @@ export type OutputPanelProps = {
   onTabChange?: (newValue: string) => void;
   /** When true, render only the tab bar (for collapsed state on mobile) */
   headerOnly?: boolean;
-  /** When headerOnly, called when the tab bar is clicked (e.g. to expand on active tab click) */
-  onTabBarClick?: () => void;
 };
 
 export const OutputPanel: React.FC<OutputPanelProps> = ({
@@ -91,7 +89,6 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   value: controlledValue,
   onTabChange,
   headerOnly = false,
-  onTabBarClick,
 }) => {
   const [internalValue, setInternalValue] = useState("1");
   const value = controlledValue ?? internalValue;
@@ -149,10 +146,7 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
               aria-selected={value === key}
               aria-controls={headerOnly ? undefined : id + "panel" + key}
               tabIndex={value === key ? 0 : -1}
-              onClick={() => {
-                handleChange(key);
-                if (headerOnly) onTabBarClick?.();
-              }}
+              onClick={() => handleChange(key)}
               onKeyDown={(event) => {
                 const next =
                   event.key === "Home"
@@ -174,84 +168,89 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
           );
         })}
       </div>
-      {!headerOnly && trailingHeaderActions}
+      {trailingHeaderActions}
     </div>
   );
-  if (headerOnly) return tabBar;
+
   return (
     <PanelWrapper>
-      <LoadingSkeletonOverlay />
+      {!headerOnly && <LoadingSkeletonOverlay />}
       {tabBar}
-      <div
-        role="tabpanel"
-        hidden={value !== "1"}
-        aria-labelledby={id + "1"}
-        id={id + "panel1"}
-        tabIndex={0}
-        className={styles.body}
-      >
-        {value === "1" &&
-          (!isReady ? (
-            <div className={styles.empty}>
-              {LL.YOU_NEED_TO_RUN_THE_CODE_FIRST()}
-            </div>
-          ) : error ? (
-            <div className={styles.error} role="alert">
-              <strong>
-                {error.name}: {error.message}
-              </strong>
-              {error.stack && <pre>{error.stack}</pre>}
-            </div>
-          ) : (
-            <>
-              <div className={styles.row}>
-                <strong
-                  className={
-                    checked
-                      ? matches
-                        ? styles.success
-                        : styles.warning
-                      : undefined
-                  }
-                >
-                  {benchmark
-                    ? LL.TIMING_ONLY()
-                    : !checked
-                      ? LL.RAN_UNCHECKED()
-                      : matches
-                        ? LL.RESULT_MATCH()
-                        : LL.RESULT_DIFF()}
-                </strong>
-                {typeof runtime === "number" && (
-                  <span>
-                    {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
-                  </span>
-                )}
-              </div>
-              {checked && !matches && (
-                <div className={styles.warning}>
-                  {LL.EXPECTED_RESULT()} <code>{expected}</code>
+      {!headerOnly && (
+        <>
+          {" "}
+          <div
+            role="tabpanel"
+            hidden={value !== "1"}
+            aria-labelledby={id + "1"}
+            id={id + "panel1"}
+            tabIndex={0}
+            className={styles.body}
+          >
+            {value === "1" &&
+              (!isReady ? (
+                <div className={styles.empty}>
+                  {LL.YOU_NEED_TO_RUN_THE_CODE_FIRST()}
                 </div>
-              )}
-              {checked && checkedSlug === lessonSlug && (
-                <Lesson key={String(result)} matches={matches} />
-              )}
-              <ConsoleOutput />
-              <div>
-                {LL.RETURNED()}:<pre>{result}</pre>
-              </div>
-            </>
-          ))}
-      </div>
-      <div
-        role="tabpanel"
-        hidden={value !== "2"}
-        aria-labelledby={id + "2"}
-        id={id + "panel2"}
-        className={styles.operations}
-      >
-        {value === "2" && <CallstackTable />}
-      </div>
+              ) : error ? (
+                <div className={styles.error} role="alert">
+                  <strong>
+                    {error.name}: {error.message}
+                  </strong>
+                  {error.stack && <pre>{error.stack}</pre>}
+                </div>
+              ) : (
+                <>
+                  <div className={styles.row}>
+                    <strong
+                      className={
+                        checked
+                          ? matches
+                            ? styles.success
+                            : styles.warning
+                          : undefined
+                      }
+                    >
+                      {benchmark
+                        ? LL.TIMING_ONLY()
+                        : !checked
+                          ? LL.RAN_UNCHECKED()
+                          : matches
+                            ? LL.RESULT_MATCH()
+                            : LL.RESULT_DIFF()}
+                    </strong>
+                    {typeof runtime === "number" && (
+                      <span>
+                        {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
+                      </span>
+                    )}
+                  </div>
+                  {checked && !matches && (
+                    <div className={styles.warning}>
+                      {LL.EXPECTED_RESULT()} <code>{expected}</code>
+                    </div>
+                  )}
+                  {checked && checkedSlug === lessonSlug && (
+                    <Lesson key={String(result)} matches={matches} />
+                  )}
+                  <ConsoleOutput />
+                  <div>
+                    {LL.RETURNED()}:<pre>{result}</pre>
+                  </div>
+                </>
+              ))}
+          </div>
+          <div
+            role="tabpanel"
+            hidden={value !== "2"}
+            aria-labelledby={id + "2"}
+            id={id + "panel2"}
+            className={styles.operations}
+          >
+            {value === "2" && <CallstackTable />}
+          </div>
+        </>
+      )}
     </PanelWrapper>
   );
 };

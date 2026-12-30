@@ -5,7 +5,9 @@
   padding-inline: 16px 6px;
   border-bottom: 1px solid var(--ds-outline);
   background: var(--ds-panel);
-  border-radius: 8px 8px 0 0;
+  border-start-start-radius: inherit;
+  border-start-end-radius: inherit;
+  min-height: 51px;
 }
 .title {
   min-width: 0;
@@ -34,7 +36,7 @@
 .body {
   min-height: 0;
   overflow: auto;
-  padding: 8px 16px 12px;
+  padding: 12px 16px;
   scrollbar-width: thin;
 }
 .info {
@@ -44,7 +46,7 @@
   min-width: 0;
 }
 .info strong {
-  font: 600 16px/1.35 var(--ds-font-display);
+  font: 650 17px/1.35 var(--ds-font-display);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
