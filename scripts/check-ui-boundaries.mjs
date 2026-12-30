@@ -37,6 +37,8 @@ for (const [filePath, dependency, blocked] of [
     "#/shared/hooks/useI18nContext",
     false,
   ],
+  ["src/features/playground/ui/MobilePlayground.tsx", "@mui/material", true],
+  ["src/shared/ui/templates/PanelWrapper.tsx", "@emotion/styled", true],
   [home, "@mui/material/Button", true],
   [home, "@emotion/react", true],
   [home, "#/shared/hooks", true],

@@ -1,6 +1,5 @@
 "use client";
 
-import { darken, useTheme } from "@mui/material";
 import React, { type ReactNode, useRef } from "react";
 
 import { MainAppBar } from "#/features/appBar/ui/MainAppBar";
@@ -23,7 +22,7 @@ export const PlaygroundPageShell: React.FC<PlaygroundPageShellProps> = ({
   children,
 }) => {
   const draftRef = useRef<PlaygroundDraft | null>(null);
-  const theme = useTheme();
+
   const isMobile = usePlaygroundMobileLayout();
 
   return (
@@ -36,7 +35,7 @@ export const PlaygroundPageShell: React.FC<PlaygroundPageShellProps> = ({
       }
       style={{
         height: "100dvh",
-        background: darken(theme.palette.background.default, 0.1),
+        background: "var(--ds-surface)",
       }}
     >
       <MainAppBar toolbarVariant="dense" />

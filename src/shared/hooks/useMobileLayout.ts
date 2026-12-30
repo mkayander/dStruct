@@ -1,4 +1,12 @@
-import { type Theme, useMediaQuery } from "@mui/material";
+import { useContext } from "react";
 
-export const useMobileLayout = () =>
-  useMediaQuery<Theme>((theme) => theme.breakpoints.down("sm"));
+import { RuntimeDeviceHintContext } from "#/app/locale-app/RuntimeDeviceHintContext";
+
+import { useMediaMatch } from "./useMediaMatch";
+
+export const MOBILE_QUERY = "(max-width: 599.95px)";
+
+export function useMobileLayout() {
+  const hint = useContext(RuntimeDeviceHintContext);
+  return useMediaMatch(MOBILE_QUERY, hint?.ssrDeviceType === "mobile");
+}

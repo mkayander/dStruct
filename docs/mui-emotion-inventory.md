@@ -2,25 +2,6 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 3 — Layout (16)
-
-- `src/features/playground/hooks/usePlaygroundMobileLayout.ts`
-- `src/features/playground/ui/CollapsiblePanel.tsx`
-- `src/features/playground/ui/MobileBrowseView.tsx`
-- `src/features/playground/ui/MobileCodeView.tsx`
-- `src/features/playground/ui/MobilePlayground.tsx`
-- `src/features/playground/ui/MobileResultsView.tsx`
-- `src/features/playground/ui/PlaygroundPageShell.tsx`
-- `src/features/playground/ui/PlaygroundPageView.tsx`
-- `src/features/playground/ui/PlaygroundPanelsGate.tsx`
-- `src/features/playground/ui/PlaygroundPanelsSkeleton.tsx`
-- `src/shared/hooks/useMobileLayout.ts`
-- `src/shared/ui/atoms/LoadingSkeletonOverlay.tsx`
-- `src/shared/ui/atoms/ResizeHandle.tsx`
-- `src/shared/ui/templates/PanelWrapper.tsx`
-- `src/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayout.tsx`
-- `src/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayoutSkeleton.tsx`
-
 ## Step 4 — Editing (24)
 
 - `src/features/argsEditor/ui/AddArgumentButton.tsx`
