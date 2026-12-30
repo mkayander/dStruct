@@ -1,0 +1,39 @@
+.header {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding-inline: 16px 6px;
+  border-bottom: 1px solid var(--ds-outline);
+  background: var(--ds-panel);
+  border-radius: 8px 8px 0 0;
+}
+.title {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+}
+.header button {
+  background: none;
+  color: var(--ds-secondary);
+  border: 0;
+  display: grid;
+  place-items: center;
+  min-width: var(--ds-touch);
+  height: var(--ds-touch);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.header button:hover {
+  color: var(--ds-action);
+  background: #5bf4d112;
+}
+.header button:focus-visible {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -3px;
+}
+.body {
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 16px 12px;
+  scrollbar-width: thin;
+}

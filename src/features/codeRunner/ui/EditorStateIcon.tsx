@@ -1,12 +1,6 @@
-import CloudDone from "@mui/icons-material/CloudDone";
-import CloudQueue from "@mui/icons-material/CloudQueue";
-import CloudSync from "@mui/icons-material/CloudSync";
-import SaveOutlined from "@mui/icons-material/SaveOutlined";
-import SdCardAlert from "@mui/icons-material/SdCardAlert";
-import { Tooltip } from "@mui/material";
-import React from "react";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
-import { useI18nContext } from "#/shared/hooks";
+import styles from "./editor.module.css";
 
 export enum EditorState {
   INITIAL,
@@ -26,48 +20,43 @@ export const EditorStateIcon: React.FC<EditorStateIconProps> = ({
   isLoading,
 }) => {
   const { LL } = useI18nContext();
-  let icon: React.ReactElement;
-  let text: string;
 
-  if (isLoading) {
-    icon = <CloudSync />;
-    text = `${LL.SYNCING_WITH_SERVER()}...`;
-  } else {
-    switch (state) {
-      case EditorState.INITIAL:
-        return null;
-      case EditorState.SAVED_ON_SERVER:
-        icon = <CloudDone />;
-        text = `${LL.SAVED_IN_THE_CLOUD()} ✅`;
-        break;
-
-      case EditorState.PENDING_CHANGES:
-        icon = <CloudQueue />;
-        text = `${LL.PENDING_CHANGES()}...`;
-        break;
-
-      case EditorState.LOCAL:
-        icon = <SaveOutlined titleAccess={LL.DRAFT_SAVED_LOCALLY()} />;
-        text = LL.DRAFT_SAVED_LOCALLY();
-        break;
-      case EditorState.MEMORY_ONLY:
-        icon = (
-          <SdCardAlert color="warning" titleAccess={LL.DRAFT_MEMORY_ONLY()} />
-        );
-        text = LL.DRAFT_MEMORY_ONLY();
-        break;
-    }
-  }
-
+  if (!isLoading && state === EditorState.INITIAL) return null;
+  const labels = {
+    [EditorState.INITIAL]: "",
+    [EditorState.PENDING_CHANGES]: LL.PENDING_CHANGES(),
+    [EditorState.SAVED_ON_SERVER]: LL.SAVED_IN_THE_CLOUD(),
+    [EditorState.LOCAL]: LL.DRAFT_SAVED_LOCALLY(),
+    [EditorState.MEMORY_ONLY]: LL.DRAFT_MEMORY_ONLY(),
+  };
+  const label = isLoading ? LL.SYNCING_WITH_SERVER() : labels[state];
+  const pending = isLoading || state === EditorState.PENDING_CHANGES;
+  const warning = state === EditorState.MEMORY_ONLY;
   return (
-    <Tooltip
-      title={text.split("\n").map((str) => (
-        <div key={str}>{str}</div>
-      ))}
-      arrow
-      placement="left"
-    >
-      {icon}
-    </Tooltip>
+    <span className={styles.state} title={label} data-warning={warning}>
+      <svg
+        role="img"
+        aria-label={label}
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="9" />
+        <path
+          d={
+            pending
+              ? "M12 7v5l3 2"
+              : warning
+                ? "M12 7v5m0 4h.01"
+                : "m8 12 3 3 5-6"
+          }
+        />
+      </svg>
+    </span>
   );
 };

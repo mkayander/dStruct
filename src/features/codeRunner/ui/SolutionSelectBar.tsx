@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnDragEndResponder } from "@hello-pangea/dnd";
-import type { StackProps } from "@mui/material";
 import React, { useState } from "react";
 
 import { SolutionModal } from "#/features/codeRunner/ui/SolutionModal";
@@ -12,8 +11,8 @@ import type { UseTRPCQueryResult } from "#/server/api/trpc";
 import type { PlaygroundSolution } from "#/server/db/generated/browser";
 import { api } from "#/shared/api";
 import type { RouterOutputs } from "#/shared/api";
-import { usePlaygroundSlugs } from "#/shared/hooks";
-import { useI18nContext } from "#/shared/hooks";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
 import { useAppSelector } from "#/store/hooks";
 
 type SolutionBrief = Pick<
@@ -21,13 +20,12 @@ type SolutionBrief = Pick<
   "id" | "slug" | "title" | "order"
 >;
 
-type SolutionSelectBarProps = StackProps & {
+type SolutionSelectBarProps = {
   selectedProject: UseTRPCQueryResult<RouterOutputs["project"]["getBySlug"]>;
 };
 
 export const SolutionSelectBar: React.FC<SolutionSelectBarProps> = ({
   selectedProject,
-  ...restProps
 }) => {
   const { LL } = useI18nContext();
 
@@ -147,7 +145,6 @@ export const SolutionSelectBar: React.FC<SolutionSelectBarProps> = ({
         addItemTitle={LL.ADD_NEW_SOLUTION()}
         handleAddItem={handleAddSolution}
         isEditable={isEditable}
-        {...restProps}
       >
         {(_, droppableSnapshot) =>
           solutions?.map((solution, index) => (

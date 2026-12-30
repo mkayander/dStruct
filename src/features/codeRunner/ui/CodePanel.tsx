@@ -1,21 +1,5 @@
-import AutoFixHigh from "@mui/icons-material/AutoFixHigh";
-import ContentCopy from "@mui/icons-material/ContentCopy";
-import PlayArrow from "@mui/icons-material/PlayArrow";
-import { TabContext, TabList } from "@mui/lab";
-import {
-  Box,
-  Button,
-  IconButton,
-  type SelectChangeEvent,
-  Stack,
-  Tab,
-  ToggleButton,
-  ToggleButtonGroup,
-  Tooltip,
-} from "@mui/material";
 import type * as monaco from "monaco-editor";
 import { useSession } from "next-auth/react";
-import Image from "next/image";
 import { useSnackbar } from "notistack";
 import React, {
   startTransition,
@@ -44,7 +28,6 @@ import { usePythonFormatCode } from "#/features/codeRunner/hooks/usePythonFormat
 import { createLatestOnlyTimeoutController } from "#/features/codeRunner/lib/createLatestOnlyTimeoutController";
 import { codePrefixLinesCount } from "#/features/codeRunner/lib/setGlobalRuntimeContext";
 import { syncSolutionParameterNamesFromCode } from "#/features/codeRunner/lib/syncSolutionParameterNames";
-import prettierIcon from "#/features/codeRunner/ui/assets/prettierIcon.svg";
 import { CodeRunner } from "#/features/codeRunner/ui/CodeRunner";
 import { EditorLanguageSelect } from "#/features/codeRunner/ui/EditorLanguageSelect";
 import {
@@ -69,27 +52,23 @@ import {
 } from "#/features/project/model/projectSlice";
 import { selectIsEditingNodes } from "#/features/treeViewer/model/editorSlice";
 import { api } from "#/shared/api";
-import {
-  useI18nContext,
-  usePlaygroundSlugs,
-  useSearchParam,
-} from "#/shared/hooks";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
+import { useSearchParam } from "#/shared/hooks/useSearchParam";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { SolutionComplexityLabel } from "#/shared/ui/atoms/SolutionComplexityLabel";
+import { Glyph } from "#/shared/ui/studio/Controls";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
 import { type PanelContentProps } from "#/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayout";
-import { StyledTabPanel } from "#/shared/ui/templates/StyledTabPanel";
-import { TabListWrapper } from "#/shared/ui/templates/TabListWrapper";
 import { useAppDispatch, useAppSelector, useAppStore } from "#/store/hooks";
+
+import styles from "./editor.module.css";
 
 type CodePanelProps = PanelContentProps & {
   onRunComplete?: () => void;
 };
 
-export const CodePanel: React.FC<CodePanelProps> = ({
-  verticalSize,
-  onRunComplete,
-}) => {
+export const CodePanel: React.FC<CodePanelProps> = ({ onRunComplete }) => {
   const dispatch = useAppDispatch();
   const session = useSession();
   const trpcUtils = api.useUtils();
@@ -113,7 +92,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     },
   );
   usePlaygroundPyodideWarmup(language === "python");
-  const [tabValue, setTabValue] = useState("1");
+
   const [codeInput, setCodeInput] = useState("");
   const [monacoInstance, setMonacoInstance] = useState<typeof monaco | null>(
     null,
@@ -397,13 +376,9 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     }
   }, [editorInstance, monacoInstance, playbackSourceLine, textModel]);
 
-  const handleTabChange = (_: React.SyntheticEvent, newValue: string) => {
-    setTabValue(newValue);
-  };
-
-  const handleLanguageChange = (event: SelectChangeEvent) => {
+  const handleLanguageChange = (next: ProgrammingLanguage) => {
     cancelInFlightFormatting();
-    setLanguage(event.target.value);
+    setLanguage(next);
   };
 
   const handleRunCode = async () => {
@@ -571,220 +546,121 @@ export const CodePanel: React.FC<CodePanelProps> = ({
     currentSolution.isLoading ||
     updateSolution.isPending;
 
-  const editorHeight: number | string = verticalSize
-    ? verticalSize * 9 * (window.innerHeight / 1010)
-    : "100%";
-
+  const formatTitle =
+    language === "python"
+      ? LL.FORMAT_CODE_WITH_BLACK()
+      : LL.FORMAT_CODE_WITH() + " Prettier";
+  const showSolutions =
+    isEditable || (selectedProject.data?.solutions.length ?? 0) > 1;
   return (
     <PanelWrapper
-      onKeyDown={(ev) => {
-        if (ev.code === "KeyS" && ev.ctrlKey) {
-          ev.preventDefault();
-          handleRunCode();
+      className={styles.panel}
+      onKeyDown={(event) => {
+        if (event.code === "KeyS" && event.ctrlKey) {
+          event.preventDefault();
+          void handleRunCode();
         }
       }}
     >
       <LoadingSkeletonOverlay />
-      <TabContext value={tabValue}>
-        <TabListWrapper
-          sx={
-            isMobile
-              ? {
-                  px: 1,
-                  minHeight: 44,
-                  justifyContent: "flex-end",
-                  "& .MuiTabs-root": { display: "none" },
-                  "& > .MuiStack-root": {
-                    width: "100%",
-                    justifyContent: "space-between",
-                  },
-                }
-              : {}
-          }
-        >
-          <TabList onChange={handleTabChange} aria-label={LL.PANEL_TABS()}>
-            <Tab label={LL.CODE_RUNNER()} value="1" />
-          </TabList>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-            }}
-          >
-            {isMobile && (
-              <ToggleButtonGroup
-                value={runMode}
-                exclusive
-                onChange={(_, value) => {
-                  if (value) setRunMode(value);
-                }}
-                size="small"
-              >
-                <ToggleButton
-                  value="structure"
-                  aria-label="Structure"
-                  title="Structure"
-                >
-                  Struct
-                </ToggleButton>
-                <ToggleButton
-                  value="benchmark"
-                  aria-label="Benchmark"
-                  title="Benchmark"
-                  disabled={language !== "javascript"}
-                >
-                  Bench
-                </ToggleButton>
-              </ToggleButtonGroup>
-            )}
-            {isProcessing && (
-              <Button color="warning" onClick={stop}>
-                {LL.CANCEL()}
-              </Button>
-            )}
-            <Button
-              variant="text"
-              color="success"
-              title={LL.RUN_CODE()}
-              disabled={runDisabled}
-              endIcon={<PlayArrow />}
-              loading={isProcessing}
-              loadingPosition="end"
-              onClick={handleRunCode}
-              sx={{ height: "100%", borderRadius: "0 8px 0 0" }}
+      <div className={styles.toolbar}>
+        <EditorLanguageSelect
+          language={language}
+          handleLanguageChange={handleLanguageChange}
+        />
+        {isMobile && (
+          <div className={styles.modes}>
+            <button
+              type="button"
+              aria-pressed={runMode === "structure"}
+              aria-label="Structure"
+              title="Structure"
+              onClick={() => setRunMode("structure")}
             >
-              {LL.RUN()}
-            </Button>
-          </Stack>
-        </TabListWrapper>
-        <StyledTabPanel
-          value="1"
-          useScroll={false}
-          scrollContainerStyle={{ zIndex: 1000, overflowY: "hidden" }}
-          scrollViewportStyle={{ zIndex: 100, overflowY: "hidden" }}
-          sx={{
-            p: 0,
-            overflowY: "hidden",
-            flex: isMobile ? 1 : "unset",
-            minHeight: isMobile ? 0 : "unset",
-            height: isMobile ? "auto" : "unset",
-          }}
-        >
-          <Box
-            sx={{
-              mx: 2,
-              my: 1,
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
+              <Glyph name="tree" />
+            </button>
+            <button
+              type="button"
+              aria-pressed={runMode === "benchmark"}
+              aria-label="Benchmark"
+              title="Benchmark"
+              disabled={language !== "javascript"}
+              onClick={() => setRunMode("benchmark")}
+            >
+              <Glyph name="chart" />
+            </button>
+          </div>
+        )}
+        <div className={styles.actions}>
+          <EditorStateIcon
+            state={editorState}
+            isLoading={updateSolution.isPending}
+          />
+          <button
+            type="button"
+            aria-label={LL.COPY_CODE_TO_CLIPBOARD()}
+            title={LL.COPY_CODE_TO_CLIPBOARD()}
+            onClick={copyCode}
           >
+            <Glyph name="copy" />
+          </button>
+          <button
+            type="button"
+            aria-label={formatTitle}
+            title={formatTitle}
+            aria-busy={formatUiPending}
+            disabled={
+              !isFormattingAvailable ||
+              !isLanguageValid(language) ||
+              formatUiPending
+            }
+            onClick={handleFormatCode}
+          >
+            <Glyph name="format" />
+          </button>
+        </div>
+        {isProcessing ? (
+          <button className={styles.stop} type="button" onClick={stop}>
+            {LL.CANCEL()}
+          </button>
+        ) : (
+          <button
+            className={styles.run}
+            type="button"
+            title={LL.RUN_CODE()}
+            disabled={runDisabled}
+            onClick={handleRunCode}
+          >
+            <Glyph name="play" />
+            {LL.RUN()}
+          </button>
+        )}
+      </div>
+      {(showSolutions ||
+        currentSolution.data?.timeComplexity ||
+        currentSolution.data?.spaceComplexity) && (
+        <div className={styles.solutions}>
+          {showSolutions && (
             <SolutionSelectBar selectedProject={selectedProject} />
-
-            <SolutionComplexityLabel solution={currentSolution} />
-          </Box>
-          <Box
-            sx={{
-              position: "relative",
-              flex: isMobile ? 1 : "unset",
-              minHeight: isMobile ? 0 : "unset",
-            }}
-          >
-            {identity && (
-              <CodeRunner
-                language={language}
-                height={editorHeight}
-                value={codeInput}
-                onChange={handleChangeCode}
-                isUpdating={isLoading}
-                setMonacoInstance={setMonacoInstance}
-                setEditorInstance={setEditorInstance}
-                setTextModel={setTextModel}
-                onEditorUnmount={handleMonacoUnmount}
-              />
-            )}
-            <Stack
-              spacing={1}
-              sx={{
-                position: "absolute",
-                top: "6px",
-                right: "20px",
-                opacity: 0.7,
-                alignItems: "end",
-              }}
-            >
-              <Tooltip title="Programming Language" arrow placement="left">
-                <Box>
-                  <EditorLanguageSelect
-                    language={language}
-                    handleLanguageChange={handleLanguageChange}
-                  />
-                </Box>
-              </Tooltip>
-              <EditorStateIcon
-                state={editorState}
-                isLoading={updateSolution.isPending}
-              />
-              <Tooltip
-                title={LL.COPY_CODE_TO_CLIPBOARD()}
-                arrow
-                placement="left"
-              >
-                <IconButton
-                  onClick={copyCode}
-                  style={{ marginRight: "-6px", marginTop: "2px" }}
-                >
-                  <ContentCopy fontSize="small" />
-                </IconButton>
-              </Tooltip>
-              <Tooltip
-                title={
-                  <Box
-                    sx={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "3px",
-                    }}
-                  >
-                    {language === "javascript" ? (
-                      <>
-                        {LL.FORMAT_CODE_WITH()} <b>Prettier</b>{" "}
-                        <Image
-                          src={prettierIcon}
-                          alt={`'Prettier' ${LL.FORMATTING_ICON()}`}
-                          width={22}
-                          height={22}
-                        />
-                      </>
-                    ) : language === "python" ? (
-                      <span>{LL.FORMAT_CODE_WITH_BLACK()}</span>
-                    ) : (
-                      <span>
-                        Formatting is only available for JavaScript and Python
-                      </span>
-                    )}
-                  </Box>
-                }
-                arrow
-                placement="left"
-              >
-                <IconButton
-                  disabled={
-                    !isFormattingAvailable ||
-                    (language !== "javascript" && language !== "python")
-                  }
-                  loading={formatUiPending}
-                  onClick={handleFormatCode}
-                  style={{ marginRight: "-6px", marginTop: "2px" }}
-                >
-                  <AutoFixHigh fontSize="small" />
-                </IconButton>
-              </Tooltip>
-            </Stack>
-          </Box>
-        </StyledTabPanel>
-      </TabContext>
+          )}
+          <SolutionComplexityLabel solution={currentSolution} />
+        </div>
+      )}
+      <div className={styles.content}>
+        {identity && (
+          <CodeRunner
+            language={language}
+            height="100%"
+            value={codeInput}
+            onChange={handleChangeCode}
+            isUpdating={isLoading}
+            setMonacoInstance={setMonacoInstance}
+            setEditorInstance={setEditorInstance}
+            setTextModel={setTextModel}
+            onEditorUnmount={handleMonacoUnmount}
+          />
+        )}
+      </div>
     </PanelWrapper>
   );
 };

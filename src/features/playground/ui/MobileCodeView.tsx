@@ -7,6 +7,7 @@ import { CodePanel } from "#/features/codeRunner/ui/CodePanel";
 import { useProjectPanelData } from "#/features/project/hooks/useProjectPanelData";
 import { ProjectInfo } from "#/features/project/ui/ProjectInfo";
 import { TestCaseSelectBar } from "#/features/project/ui/TestCaseSelectBar";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
 import { CollapsiblePanel } from "./CollapsiblePanel";
 import styles from "./layout.module.css";
@@ -22,7 +23,8 @@ export const MobileCodeView: React.FC<MobileCodeViewProps> = ({
 }) => {
   const { selectedProject, selectedCase } = useProjectPanelData();
 
-  const [collapsed, setCollapsed] = useState(false);
+  const { LL } = useI18nContext();
+  const [collapsed, setCollapsed] = useState(true);
   const [compactCollapsed, setCompactCollapsed] = useState(true);
   const argsHeader = (
     <div className={styles.clip}>
@@ -41,6 +43,7 @@ export const MobileCodeView: React.FC<MobileCodeViewProps> = ({
       </Head>
       <CollapsiblePanel
         header={argsHeader}
+        toggleLabel={LL.ARGUMENTS()}
         collapsed={short ? compactCollapsed : collapsed}
         onToggle={short ? setCompactCollapsed : setCollapsed}
       >

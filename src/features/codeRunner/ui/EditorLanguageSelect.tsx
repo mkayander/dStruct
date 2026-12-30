@@ -1,54 +1,37 @@
-import { MenuItem, Select, type SelectChangeEvent } from "@mui/material";
-import Image from "next/image";
-
 import type { ProgrammingLanguage } from "#/features/codeRunner/hooks/useCodeExecution";
-import javaScriptLogo from "#/features/codeRunner/ui/assets/javaScriptLogo.svg";
-import pythonLogo from "#/features/codeRunner/ui/assets/pythonLogo.svg";
+import { useI18nContext } from "#/shared/hooks/useI18nContext";
+import { Glyph } from "#/shared/ui/studio/Controls";
+
+import styles from "./editor.module.css";
 
 export type EditorLanguageSelectProps = {
   language: ProgrammingLanguage | "";
-  handleLanguageChange: (event: SelectChangeEvent<ProgrammingLanguage>) => void;
+  handleLanguageChange: (language: ProgrammingLanguage) => void;
 };
-
-export const EditorLanguageSelect: React.FC<EditorLanguageSelectProps> = ({
+export function EditorLanguageSelect({
   language,
   handleLanguageChange,
-}) => {
+}: EditorLanguageSelectProps) {
+  const { LL } = useI18nContext();
   return (
-    <Select
-      size="small"
-      value={language}
-      onChange={handleLanguageChange}
-      sx={{
-        height: 32,
-        width: 48,
-        overflow: "hidden",
-        fontSize: "8px",
-        "& [data-testid=ArrowDropDownIcon]": {
-          marginRight: "-6px",
-        },
-        "& [role=combobox]": {
-          padding: "8px",
-          color: "transparent",
-          "& > svg": {
-            color: "text.primary",
-          },
-        },
-      }}
-    >
-      <MenuItem value="javascript">
-        <Image
-          src={javaScriptLogo}
-          alt="JavaScript Logo"
-          width={16}
-          height={16}
-        />
-        &nbsp; JavaScript
-      </MenuItem>
-      <MenuItem value="python">
-        <Image src={pythonLogo} alt="Python Logo" width={16} height={16} />
-        &nbsp; Python
-      </MenuItem>
-    </Select>
+    <label className={styles.language}>
+      <span aria-hidden="true">{language === "python" ? "Py" : "JS"}</span>
+      <span aria-hidden="true">
+        {language === "python" ? "Python" : "JavaScript"}
+      </span>
+      <Glyph name="chevron" />
+      <select
+        value={language}
+        aria-label={LL.LANGUAGE()}
+        onChange={(event) => {
+          const value = event.currentTarget.value;
+          if (value === "javascript" || value === "python")
+            handleLanguageChange(value);
+        }}
+      >
+        <option value="javascript">JavaScript</option>
+        <option value="python">Python</option>
+      </select>
+    </label>
   );
-};
+}
