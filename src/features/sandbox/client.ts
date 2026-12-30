@@ -63,7 +63,7 @@ export function prepare(
   frame.setAttribute("sandbox", "allow-scripts allow-same-origin");
   frame.title = "Isolated execution";
   frame.referrerPolicy = "no-referrer";
-  if (location.origin === local && window.crossOriginIsolated)
+  if (window.crossOriginIsolated)
     frame.allow = "cross-origin-isolated " + origin;
   frame.hidden = true;
   frame.src = origin + "/#" + language;
@@ -135,6 +135,12 @@ export function prepare(
         approval.until <= Date.now()
       ) {
         fail("Sandbox settings changed. Reload before running.");
+        return;
+      }
+      // A stale frame, a missing worker capability or soft navigation from
+      // an ordinary document must never receive hosted guest source.
+      if (!window.crossOriginIsolated || event.data.interruptible !== true) {
+        fail("Isolated execution unavailable. Reload or switch browsers.");
         return;
       }
       release = approval.release;
