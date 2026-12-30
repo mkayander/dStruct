@@ -235,3 +235,62 @@
     order: 1;
   }
 }
+.track {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-top: 12px;
+  isolation: isolate;
+  position: relative;
+}
+.track::before {
+  content: "";
+  position: absolute;
+  inset: 50% 5% auto;
+  height: 2px;
+  background: linear-gradient(90deg, #4de9d6, #9185ff, #ffcd76);
+  z-index: -1;
+}
+.track button {
+  min-width: 0;
+  padding: 0;
+  position: relative;
+  border-radius: 16px;
+  background: linear-gradient(#1b3150, #101931);
+  color: #bacbe7;
+  font: 600 14px monospace;
+}
+.track button[data-done="true"] {
+  color: #86ffe6;
+  border-color: #288779;
+  background: linear-gradient(#145054, #0c2838);
+}
+.track button[data-done="true"]::after {
+  content: "✓";
+  position: absolute;
+  font-size: 11px;
+  top: 0;
+  right: 4px;
+}
+.track button[aria-current] {
+  background: linear-gradient(140deg, #adfff1, #47dccb);
+  color: #052137;
+  box-shadow: 0 0 18px #42ffe642;
+  border-color: #bafff7;
+}
+.board button[data-wet="true"] {
+  background: linear-gradient(#186ba9, #0a4396);
+  border-color: #58dafa;
+}
+.shell pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 375px) {
+  .track {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  .track::before {
+    display: none;
+  }
+}
