@@ -191,13 +191,12 @@ export function StudioHero({
         ) : (
           <>
             {scene.mode === 2 && (
-              <Link
-                prefetch={false}
+              <a
                 href={localePathForPage(locale, "/playground?view=pip")}
                 className={ui.control}
               >
                 Help Pip escape · New maze ↗
-              </Link>
+              </a>
             )}
             <Comparison key={scene.mode} scene={scene} choose={choose} />
             <Player

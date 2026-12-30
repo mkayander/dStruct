@@ -9,7 +9,6 @@ import { startWorker } from "./channel";
 
 declare const __WORKERS__: Record<Job["language"], string>;
 declare const __RUNNER_PARENT__: string;
-declare const __LOCAL_INTERRUPTS__: boolean;
 const parentOrigin = __RUNNER_PARENT__;
 const language = location.hash.slice(1);
 if (
@@ -97,7 +96,12 @@ async function boot(language: Job["language"]) {
       timer = setTimeout(() => finish("Unused runtime expired."), 90000);
       window.addEventListener("message", accept);
       window.parent.postMessage(
-        { version: PROTOCOL_VERSION, type: "ready", language },
+        {
+          version: PROTOCOL_VERSION,
+          type: "ready",
+          language,
+          interruptible: !!interrupt && reply.data.interruptible === true,
+        },
         parentOrigin,
       );
       return;
@@ -135,7 +139,7 @@ async function boot(language: Job["language"]) {
         ),
       );
     }
-    if (!ended) interrupt = startWorker(worker, assets, __LOCAL_INTERRUPTS__);
+    if (!ended) interrupt = startWorker(worker, assets);
   } catch {
     finish("Runtime unavailable. Check the isolated host.");
   }
