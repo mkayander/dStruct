@@ -1,5 +1,3 @@
-import { Box, LinearProgress, Typography } from "@mui/material";
-
 import { useAppSelector } from "#/store/hooks";
 
 /**
@@ -13,13 +11,9 @@ export const PyodideLoadingSnackbarContent: React.FC = () => {
   };
 
   return (
-    <Box sx={{ minWidth: 220 }}>
-      <Typography variant="body2">Loading Pyodide: {progress.stage}</Typography>
-      <LinearProgress
-        variant="determinate"
-        value={Math.min(100, Math.max(0, progress.value))}
-        sx={{ mt: 1 }}
-      />
-    </Box>
+    <label>
+      Loading Pyodide: {progress.stage}
+      <progress max={100} value={Math.min(100, Math.max(0, progress.value))} />
+    </label>
   );
 };

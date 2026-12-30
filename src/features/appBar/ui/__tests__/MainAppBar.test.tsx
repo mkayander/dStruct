@@ -25,7 +25,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: vi.fn(() => new URLSearchParams()),
 }));
 
-vi.mock("notistack", () => ({
+vi.mock("#/shared/ui/providers/ClientSnackbarProvider", () => ({
   useSnackbar: () => ({ enqueueSnackbar: mockEnqueueSnackbar }),
 }));
 

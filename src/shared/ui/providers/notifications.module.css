@@ -1,0 +1,60 @@
+.stack {
+  position: fixed;
+  inset: auto auto calc(16px + env(safe-area-inset-bottom)) 12px;
+  max-width: min(400px, calc(100vw - 24px));
+  display: grid;
+  gap: 8px;
+  z-index: 1400;
+  pointer-events: none;
+}
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 6px 4px 14px;
+  min-height: 50px;
+  color: var(--ds-text);
+  background: var(--ds-panel);
+  box-shadow: var(--ds-elevation-overlay);
+  border-radius: 10px;
+  border-inline-start: 3px solid var(--ds-action);
+  font: 500 14px/1.5 var(--ds-font-body);
+  pointer-events: auto;
+}
+.notice[data-variant="error"] {
+  border-color: var(--ds-negative);
+}
+.notice[data-variant="warning"] {
+  border-color: var(--ds-warning);
+}
+.notice > div {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notice button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  color: var(--ds-action);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font: inherit;
+}
+.notice button:focus-visible {
+  outline: 2px solid currentColor;
+}
+.notice progress {
+  display: block;
+  width: 100%;
+  margin-top: 5px;
+  height: 7px;
+  accent-color: var(--ds-action);
+}
+@media (max-width: 899px), (max-height: 540px) {
+  .stack {
+    bottom: calc(58px + env(safe-area-inset-bottom));
+  }
+}

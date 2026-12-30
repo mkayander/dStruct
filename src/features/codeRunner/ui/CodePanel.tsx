@@ -1,6 +1,5 @@
 import type * as monaco from "monaco-editor";
 import { useSession } from "next-auth/react";
-import { useSnackbar } from "notistack";
 import React, {
   startTransition,
   useCallback,
@@ -57,6 +56,7 @@ import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
 import { useSearchParam } from "#/shared/hooks/useSearchParam";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { SolutionComplexityLabel } from "#/shared/ui/atoms/SolutionComplexityLabel";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { Glyph } from "#/shared/ui/studio/Controls";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
 import { type PanelContentProps } from "#/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayout";

@@ -1,11 +1,9 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type * as SharedHooks from "#/shared/hooks";
 import { mockUseI18nContext } from "#/shared/testUtils";
-import { theme } from "#/themes";
 
 import { CookieConsentBanner } from "../CookieConsentBanner";
 
@@ -27,14 +25,14 @@ const renderBanner = (options?: { isSettingsView?: boolean }) => {
   const onClose = vi.fn();
 
   render(
-    <ThemeProvider theme={theme}>
+    <>
       <CookieConsentBanner
         isSettingsView={options?.isSettingsView ?? false}
         onAcceptAll={onAcceptAll}
         onRejectNonEssential={onRejectNonEssential}
         onClose={onClose}
       />
-    </ThemeProvider>,
+    </>,
   );
 
   return { onAcceptAll, onRejectNonEssential, onClose };

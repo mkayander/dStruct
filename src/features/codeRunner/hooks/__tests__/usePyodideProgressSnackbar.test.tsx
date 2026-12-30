@@ -9,7 +9,7 @@ import { makeStore } from "#/store/makeStore";
 const mockEnqueueSnackbar = vi.fn();
 const mockCloseSnackbar = vi.fn();
 
-vi.mock("notistack", () => ({
+vi.mock("#/shared/ui/providers/ClientSnackbarProvider", () => ({
   useSnackbar: () => ({
     enqueueSnackbar: mockEnqueueSnackbar,
     closeSnackbar: mockCloseSnackbar,

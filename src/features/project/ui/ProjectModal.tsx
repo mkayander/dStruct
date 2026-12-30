@@ -1,6 +1,5 @@
 import { TRPCClientError } from "@trpc/client";
 import { useFormik } from "formik";
-import { useSnackbar } from "notistack";
 import React, { useEffect, useState } from "react";
 import slugify from "slugify";
 import * as yup from "yup";
@@ -17,6 +16,7 @@ import type { RouterOutputs } from "#/shared/api";
 import { api } from "#/shared/api";
 import { usePlaygroundSlugs, usePrevious } from "#/shared/hooks";
 import { Description, Field } from "#/shared/ui/molecules/Field";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { Control, Select } from "#/shared/ui/studio/Controls";
 import { Modal } from "#/shared/ui/studio/Modal";
 import styles from "#/shared/ui/studio/modal.module.css";
