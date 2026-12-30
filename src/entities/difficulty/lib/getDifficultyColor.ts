@@ -1,19 +1,11 @@
-import { ProjectDifficulty } from "#/server/db/generated/enums";
-import type { theme as muiTheme } from "#/themes";
+import type { ProjectDifficulty } from "#/server/db/generated/enums";
 
-export const getDifficultyColor = (
-  theme: typeof muiTheme,
-  difficulty?: ProjectDifficulty | null,
-) => {
-  switch (difficulty) {
-    case ProjectDifficulty.EASY:
-      return theme.palette.question.Easy.main;
-    case ProjectDifficulty.MEDIUM:
-      return theme.palette.question.Medium.main;
-    case ProjectDifficulty.HARD:
-      return theme.palette.question.Hard.main;
-
-    default:
-      return theme.palette.question.All.main;
-  }
-};
+export function getDifficultyColor(difficulty?: ProjectDifficulty | null) {
+  return difficulty
+    ? {
+        EASY: "var(--ds-positive)",
+        MEDIUM: "var(--ds-warning)",
+        HARD: "var(--ds-negative)",
+      }[difficulty]
+    : "var(--ds-secondary)";
+}

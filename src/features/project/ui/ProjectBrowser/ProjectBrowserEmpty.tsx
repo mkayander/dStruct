@@ -1,7 +1,8 @@
-import { Box, Stack, Typography } from "@mui/material";
 import React from "react";
 
 import { useI18nContext } from "#/shared/hooks";
+
+import styles from "./browser.module.css";
 
 type ProjectBrowserEmptyProps = {
   searchQuery?: string;
@@ -25,30 +26,8 @@ export const ProjectBrowserEmpty: React.FC<ProjectBrowserEmptyProps> = ({
   };
 
   return (
-    <Box
-      sx={{
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        minHeight: 200,
-        p: 4,
-      }}
-    >
-      <Stack
-        spacing={1}
-        sx={{
-          alignItems: "center",
-        }}
-      >
-        <Typography
-          variant="body1"
-          sx={{
-            color: "text.secondary",
-          }}
-        >
-          {getMessage()}
-        </Typography>
-      </Stack>
-    </Box>
+    <p role="status" className={styles.empty}>
+      {getMessage()}
+    </p>
   );
 };

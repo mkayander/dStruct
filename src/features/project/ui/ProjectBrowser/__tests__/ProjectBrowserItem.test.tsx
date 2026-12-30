@@ -1,11 +1,9 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import { Provider as ReduxProvider } from "react-redux";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConfigContext } from "#/context";
 import { makeStore } from "#/store/makeStore";
-import { theme } from "#/themes";
 
 import { createMockProject } from "../../../__tests__/mocks/projectMocks";
 import { ProjectBrowserItem } from "../ProjectBrowserItem";
@@ -19,15 +17,13 @@ const renderWithProviders = (ui: React.ReactElement) => {
   const store = makeStore();
   return render(
     <ReduxProvider store={store}>
-      <ThemeProvider theme={theme}>
-        <ConfigContext.Provider
-          value={{
-            newProjectMarginMs: 7 * 24 * 60 * 60 * 1000, // 7 days
-          }}
-        >
-          {ui}
-        </ConfigContext.Provider>
-      </ThemeProvider>
+      <ConfigContext.Provider
+        value={{
+          newProjectMarginMs: 7 * 24 * 60 * 60 * 1000, // 7 days
+        }}
+      >
+        {ui}
+      </ConfigContext.Provider>
     </ReduxProvider>,
   );
 };
@@ -132,8 +128,7 @@ describe("ProjectBrowserItem", () => {
     );
 
     const item = screen.getByRole("button");
-    // Selected item should be rendered (checking it exists with selected state)
-    expect(item).toBeInTheDocument();
+    expect(item).toHaveAttribute("aria-current", "true");
   });
 
   it("should display 'New' label for recent projects", () => {

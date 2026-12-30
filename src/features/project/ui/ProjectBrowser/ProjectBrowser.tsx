@@ -1,21 +1,12 @@
-import Close from "@mui/icons-material/Close";
-import {
-  alpha,
-  Box,
-  Button,
-  Divider,
-  Drawer,
-  IconButton,
-  Stack,
-  Typography,
-  useTheme,
-} from "@mui/material";
 import Link from "next/link";
-import React, { useCallback, useEffect, useRef } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 
 import { localePathForPage } from "#/i18n/localePathForPage";
 import { useI18nContext, usePlaygroundSlugs } from "#/shared/hooks";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
 
+import styles from "./browser.module.css";
 import { ProjectBrowserContent } from "./ProjectBrowserContent";
 import { useProjectBrowserContext } from "./ProjectBrowserContext";
 
@@ -27,7 +18,6 @@ export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
   onSelectProject,
 }) => {
   const { LL, locale } = useI18nContext();
-  const theme = useTheme();
 
   const { isOpen, closeBrowser } = useProjectBrowserContext();
   const { setProject } = usePlaygroundSlugs();
@@ -47,18 +37,19 @@ export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Keyboard navigation: Escape to close, Ctrl/Cmd+F to focus search
+  const dialog = useRef<HTMLDialogElement>(null);
+  // Restore focus to the launcher on close. Native cancel handles the topmost dialog.
+  useLayoutEffect(() => {
+    const panel = dialog.current;
+    if (!panel || !isOpen) return;
+    panel.showModal();
+    return () => panel.close();
+  }, [isOpen]);
+  // Redirect Find to project search while browsing.
   useEffect(() => {
     if (!isOpen) return;
 
     const handleKeyDown = (ev: KeyboardEvent) => {
-      // Escape to close browser
-      if (ev.key === "Escape") {
-        ev.preventDefault();
-        handleClose();
-        return;
-      }
-
       // Ctrl/Cmd + F to focus search
       if ((ev.ctrlKey || ev.metaKey) && ev.key === "f") {
         ev.preventDefault();
@@ -74,69 +65,35 @@ export const ProjectBrowser: React.FC<ProjectBrowserProps> = ({
   }, [isOpen, handleClose]);
 
   return (
-    <Drawer
-      anchor="left"
-      open={isOpen}
-      onClose={handleClose}
+    <dialog
       aria-label="Project browser"
-      slotProps={{
-        paper: {
-          sx: {
-            width: { xs: "100%", md: "800px" },
-            maxWidth: { xs: "100vw", md: "90vw" },
-            minWidth: { md: 300 }, // Minimum width for usability
-            background: alpha(theme.appDesign.surfaceLow, 0.9),
-            backdropFilter: "blur(18px)",
-          },
-        },
+      className={ui.theme + " " + styles.drawer}
+      ref={dialog}
+      onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
       }}
-      ModalProps={{
-        keepMounted: false, // Better performance on mobile
+      onClick={(event) => {
+        if (event.target === event.currentTarget) handleClose();
       }}
     >
-      <Stack
-        sx={{
-          height: "100%",
-          display: "flex",
-          flexDirection: "column",
-        }}
-      >
-        {/* Drawer Header */}
-        <Box
-          sx={{
-            p: 2,
-            pb: 1.5,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <Typography variant="h6" component="h2" sx={{ fontWeight: 600 }}>
-            {LL.PROJECT_BROWSER()}
-          </Typography>
-          <Button
-            size="small"
-            sx={{ ml: "auto", mr: 1 }}
-            component={Link}
-            href={localePathForPage(locale, "/projects")}
-          >
-            {LL.HOME_SECTION_TRY_DEMOS()}
-          </Button>
-          <IconButton
-            onClick={handleClose}
-            size="small"
-            aria-label="Close project browser"
-          >
-            <Close />
-          </IconButton>
-        </Box>
-        <Divider />
-
-        <ProjectBrowserContent
-          onSelectProject={handleSelectProject}
-          searchInputRef={searchInputRef}
-        />
-      </Stack>
-    </Drawer>
+      {isOpen && (
+        <div className={styles.sheet}>
+          <header className={styles.header}>
+            <h2>{LL.PROJECT_BROWSER()}</h2>
+            <Link href={localePathForPage(locale, "/projects")}>
+              {LL.HOME_SECTION_TRY_DEMOS()}
+            </Link>
+            <Control onClick={handleClose} aria-label="Close project browser">
+              <Glyph name="close" />
+            </Control>
+          </header>
+          <ProjectBrowserContent
+            onSelectProject={handleSelectProject}
+            searchInputRef={searchInputRef}
+          />
+        </div>
+      )}
+    </dialog>
   );
 };

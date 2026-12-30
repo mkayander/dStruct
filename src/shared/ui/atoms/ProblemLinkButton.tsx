@@ -1,9 +1,7 @@
-import Source from "@mui/icons-material/Source";
-import { Tooltip } from "@mui/material";
 import Image from "next/image";
 import React from "react";
 
-import { IconButton } from "#/shared/ui/atoms/IconButton";
+import { Glyph } from "#/shared/ui/studio/Controls";
 
 const ICON_SIZE = 24;
 
@@ -37,7 +35,7 @@ const getSiteFromUrl = (url: string): SiteData => {
 
     default:
       result.title = `Open this problem on ${name}`;
-      result.icon = <Source fontSize="small" />;
+      result.icon = <Glyph name="arrow" />;
   }
 
   return result;
@@ -50,17 +48,18 @@ type ProblemLinkButtonProps = {
 export const ProblemLinkButton: React.FC<ProblemLinkButtonProps> = ({
   problemLink,
 }) => {
+  if (!URL.canParse(problemLink) || !/^https?:\/\//i.test(problemLink))
+    return null;
   const site = getSiteFromUrl(problemLink);
-
   return (
-    <Tooltip title={site.title} arrow>
-      <IconButton
-        icon={site.icon}
-        onClick={(event) => {
-          event.preventDefault();
-          window.open(problemLink, "_blank", "noopener,noreferrer");
-        }}
-      />
-    </Tooltip>
+    <a
+      title={site.title}
+      aria-label={site.title}
+      href={problemLink}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      {site.icon}
+    </a>
   );
 };

@@ -37,3 +37,29 @@
   padding: 8px 16px 12px;
   scrollbar-width: thin;
 }
+.info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.info strong {
+  font: 600 16px/1.35 var(--ds-font-display);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-right: auto;
+}
+.info img {
+  border-radius: 50%;
+}
+.info a {
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  min-width: 40px;
+  color: var(--ds-action);
+}
+.info small {
+  font-size: 12px;
+}

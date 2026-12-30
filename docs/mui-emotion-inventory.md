@@ -6,28 +6,6 @@
 
 - `src/shared/ui/templates/DataSection.tsx`
 
-## Step 7 — Projects (19)
-
-- `src/app/locale-app/pages/projectsPage.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowser.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserCategoryBar.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserContent.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserEmpty.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserFilters.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserHeader.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserItem.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserItemSkeleton.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserList.tsx`
-- `src/features/project/ui/ProjectBrowser/ProjectBrowserTopicFilters.tsx`
-- `src/features/project/ui/ProjectBrowser/__tests__/ProjectBrowserFilters.test.tsx`
-- `src/features/project/ui/ProjectBrowser/__tests__/ProjectBrowserItem.test.tsx`
-- `src/features/project/ui/ProjectInfo.tsx`
-- `src/shared/ui/atoms/NewLabel.tsx`
-- `src/shared/ui/atoms/ProblemLinkButton.tsx`
-- `src/shared/ui/atoms/RatingButtons.tsx`
-- `src/shared/ui/atoms/SolutionComplexityLabel.tsx`
-- `src/shared/ui/atoms/TopicTag.tsx`
-
 ## Step 8 — Profile and charts (7)
 
 - `src/features/benchmark/ui/BenchmarkChart.tsx`
@@ -38,7 +16,7 @@
 - `src/features/profile/ui/UserSettings.tsx`
 - `src/shared/ui/atoms/CircularPercentage/CircularPercentage.tsx`
 
-## Step 9 — Shell and marketing (29)
+## Step 9 — Shell and marketing (28)
 
 - `src/app/(default-locale)/(marketing)/loading.tsx`
 - `src/app/(default-locale)/(marketing)/privacy/loading.tsx`
@@ -47,7 +25,6 @@
 - `src/features/appBar/ui/MainAppBar.tsx`
 - `src/features/appBar/ui/__tests__/MainAppBar.test.tsx`
 - `src/features/homePage/hooks/useLandingDecor3dMobileEntrance.ts`
-- `src/features/homePage/lib/landingPlaygroundDemos.ts`
 - `src/features/homePage/ui/DailyPageSkeleton.tsx`
 - `src/features/homePage/ui/landing/HomeLandingBrandDecor.tsx`
 - `src/features/homePage/ui/landing/HomeLandingFaq.tsx`
