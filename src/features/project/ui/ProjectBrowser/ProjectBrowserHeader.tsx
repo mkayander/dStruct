@@ -6,7 +6,6 @@ import {
   Box,
   Button,
   IconButton,
-  InputAdornment,
   Menu,
   MenuItem,
   Stack,
@@ -158,32 +157,17 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
         >
           <Box sx={{ flex: 1 }}>
             <DebouncedInput
-              inputRef={searchInputRef}
+              ref={searchInputRef}
               label={LL.SEARCH_PROJECTS()}
               title={LL.SEARCH_PROJECTS()}
               name="search-project-browser"
-              size="small"
-              fullWidth
+
               value={searchValue}
               onChange={handleChange}
               onClick={handlePropagation}
               onKeyDown={handlePropagation}
-              sx={{
-                pointerEvents: "auto",
-                "& .MuiOutlinedInput-notchedOutline": {
-                  borderColor: "text.secondary",
-                },
-              }}
               timeout={200}
-              slotProps={{
-                input: {
-                  startAdornment: (
-                    <InputAdornment position="start">
-                      <Search sx={{ color: "text.secondary", fontSize: 20 }} />
-                    </InputAdornment>
-                  ),
-                },
-              }}
+              leading={<Search fontSize="small" />}
             />
           </Box>
           <IconButton

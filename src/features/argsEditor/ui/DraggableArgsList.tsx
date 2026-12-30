@@ -3,8 +3,9 @@ import {
   Droppable,
   type OnDragEndResponder,
 } from "@hello-pangea/dnd";
-import { Stack } from "@mui/material";
 import React from "react";
+
+import styles from "./arguments.module.css";
 
 type DraggableArgsListProps = {
   onDragEnd: OnDragEndResponder;
@@ -21,18 +22,15 @@ export const DraggableArgsList: React.FC<DraggableArgsListProps> = ({
     <DragDropContext onDragEnd={onDragEnd}>
       <Droppable droppableId="args-list">
         {(provided) => (
-          <Stack
+          <div
             {...provided.droppableProps}
             ref={provided.innerRef}
-            spacing={1}
-            sx={{
-              mt: 1,
-            }}
+            className={styles.list}
           >
             {children}
             {provided.placeholder}
             {renderAddButton?.()}
-          </Stack>
+          </div>
         )}
       </Droppable>
     </DragDropContext>

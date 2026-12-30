@@ -1,22 +1,10 @@
-import FilterCenterFocus from "@mui/icons-material/FilterCenterFocus";
-import ZoomIn from "@mui/icons-material/ZoomIn";
-import ZoomOut from "@mui/icons-material/ZoomOut";
-import { TabContext, TabList } from "@mui/lab";
-import {
-  alpha,
-  Box,
-  Button,
-  IconButton,
-  Stack,
-  Tab,
-  useTheme,
-} from "@mui/material";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import React, { useRef, useState } from "react";
 
 import { hasGraphArgumentsSelector } from "#/entities/dataStructures/node/model/nodeSlice";
 import { selectCallstackIsReady } from "#/features/callstack/model/callstackSlice";
+import { usePlaygroundMobileLayout } from "#/features/playground/hooks/usePlaygroundMobileLayout";
 import liveStyles from "#/features/studio/live.module.css";
 import {
   editorSlice,
@@ -26,12 +14,10 @@ import { PlayerControls } from "#/features/treeViewer/ui/PlayerControls";
 import { TreeViewer } from "#/features/treeViewer/ui/TreeViewer";
 import { useI18nContext, useSearchParam } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
-import { glassOverlaySx } from "#/shared/ui/styles/glassOverlayStyles";
-import { iconButtonHoverSx } from "#/shared/ui/styles/iconButtonHoverStyles";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
 import { PannableViewer } from "#/shared/ui/templates/PannableViewer";
-import { StyledTabPanel } from "#/shared/ui/templates/StyledTabPanel";
-import { TabListWrapper } from "#/shared/ui/templates/TabListWrapper";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 import {
@@ -41,6 +27,7 @@ import {
   type ViewerPanHandle,
 } from "../hooks";
 import { resetStructuresState } from "../lib";
+import styles from "./viewer.module.css";
 
 // Keep the charting library out of the default Structure Viewer tab.
 const BenchmarkView = dynamic(() =>
@@ -68,60 +55,24 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
   viewerPanRef,
   isViewAtDefault,
 }) => {
-  const theme = useTheme();
-
   return (
-    <Box
-      sx={{
-        position: "absolute",
-        right: 12,
-        top: "50%",
-        transform: "translateY(-50%)",
-        zIndex: 60,
-        display: "flex",
-        flexDirection: "column",
-        gap: 0.5,
-        padding: 0.5,
-        borderRadius: 2,
-        ...glassOverlaySx(theme),
-      }}
-    >
-      <IconButton
-        title="Zoom in"
-        onClick={() => viewerPanRef.current?.zoomIn()}
-        size="small"
-        sx={iconButtonHoverSx(theme)}
-      >
-        <ZoomIn fontSize="small" />
-      </IconButton>
-      <IconButton
-        title="Zoom out"
-        onClick={() => viewerPanRef.current?.zoomOut()}
-        size="small"
-        sx={iconButtonHoverSx(theme)}
-      >
-        <ZoomOut fontSize="small" />
-      </IconButton>
-      <Box
-        sx={{
-          height: 1,
-          mx: 0.5,
-          background: alpha(theme.palette.divider, 0.5),
-        }}
-      />
-      <IconButton
+    <div className={styles.zoom}>
+      <Control title="Zoom in" onClick={() => viewerPanRef.current?.zoomIn()}>
+        <Glyph name="plus" />
+      </Control>
+      <Control title="Zoom out" onClick={() => viewerPanRef.current?.zoomOut()}>
+        <Glyph name="minus" />
+      </Control>
+      <Control
         title="Reset view (pan and zoom)"
         onClick={() => viewerPanRef.current?.resetView()}
         disabled={isViewAtDefault}
-        size="small"
-        sx={iconButtonHoverSx(theme)}
       >
-        <FilterCenterFocus fontSize="small" />
-      </IconButton>
-    </Box>
+        <Glyph name="reset" />
+      </Control>
+    </div>
   );
 };
-
 type ControlsOverlayProps = {
   sliderValue: number;
   setSliderValue: (value: number) => void;
@@ -147,7 +98,7 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
   const isEditingNodes = useAppSelector(selectIsEditingNodes);
   const { LL } = useI18nContext();
   const hasGraphArguments = useAppSelector(hasGraphArgumentsSelector);
-  const theme = useTheme();
+
   const { saveGraphNodePositions, clearGraphNodePositions } =
     useArgumentsNodeData();
 
@@ -167,68 +118,40 @@ const ControlsOverlay: React.FC<ControlsOverlayProps> = ({
         isViewAtDefault={isViewAtDefault}
       />
       {hasGraphArguments && (
-        <Box
-          sx={{
-            position: "absolute",
-            top: 62,
-            right: 8,
-            zIndex: 50,
-          }}
-        >
-          <Stack
-            sx={{
-              gap: 1,
-            }}
-          >
-            <Button
-              title={
-                isEditingNodes
-                  ? LL.GRAPH_POSITION_SAVE()
-                  : LL.GRAPH_POSITION_EDIT()
-              }
-              color={isEditingNodes ? "success" : "info"}
-              onClick={handleEditButtonClick}
-            >
-              {isEditingNodes
+        <div className={styles.edit}>
+          <Control
+            title={
+              isEditingNodes
                 ? LL.GRAPH_POSITION_SAVE()
-                : LL.GRAPH_POSITION_EDIT()}
-            </Button>
-            {isEditingNodes && (
-              <Button
-                title={LL.GRAPH_RECALCULATE()}
-                color="warning"
-                onClick={clearGraphNodePositions}
-              >
-                {LL.GRAPH_RECALCULATE()}
-              </Button>
-            )}
-          </Stack>
-        </Box>
+                : LL.GRAPH_POSITION_EDIT()
+            }
+            aria-pressed={isEditingNodes}
+            onClick={handleEditButtonClick}
+          >
+            {isEditingNodes
+              ? LL.GRAPH_POSITION_SAVE()
+              : LL.GRAPH_POSITION_EDIT()}
+          </Control>
+          {isEditingNodes && (
+            <Control
+              title={LL.GRAPH_RECALCULATE()}
+
+              onClick={clearGraphNodePositions}
+            >
+              {LL.GRAPH_RECALCULATE()}
+            </Control>
+          )}
+        </div>
       )}
-      <Box
-        sx={{
-          position: "absolute",
-          maxWidth: "94%",
-          width: "400px",
-          bottom: 0,
-          left: "50%",
-          transform: "translateX(-50%)",
-          borderRadius: "12px 12px 0 0",
-          zIndex: 70,
-          ...glassOverlaySx(theme),
-          borderBottom: "none",
-        }}
-      >
-        <PlayerControls
-          disabled={isEditingNodes}
-          sliderValue={sliderValue}
-          setSliderValue={setSliderValue}
-          handlePlay={handlePlay}
-          handleReplay={handleReplay}
-          handleStepBack={handleStepBack}
-          handleStepForward={handleStepForward}
-        />
-      </Box>
+      <PlayerControls
+        disabled={isEditingNodes}
+        sliderValue={sliderValue}
+        setSliderValue={setSliderValue}
+        handlePlay={handlePlay}
+        handleReplay={handleReplay}
+        handleStepBack={handleStepBack}
+        handleStepForward={handleStepForward}
+      />
     </>
   );
 };
@@ -251,6 +174,7 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
 }) => {
   const { LL } = useI18nContext();
 
+  const mobile = usePlaygroundMobileLayout();
   const [tabValue, setTabValue] = useSearchParam<TabName>("mode", {
     defaultValue: "structure",
     validate: isValidTabName,
@@ -283,10 +207,6 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
     handleStepForward,
   } = usePlayerControls();
 
-  const handleTabChange = (_: React.SyntheticEvent, newValue: string) => {
-    setTabValue(newValue);
-  };
-
   const isReady = isCallstackReady && !isEditingNodes;
 
   const liveView =
@@ -305,66 +225,39 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
   );
 
   return (
-    <PanelWrapper onKeyDown={handleKeyDown}>
+    <PanelWrapper
+      className={ui.theme + " " + styles.viewer}
+      onKeyDown={handleKeyDown}
+    >
       <LoadingSkeletonOverlay />
-      <TabContext value={tabValue}>
-        <TabListWrapper
-          sx={{
-            display: "none",
-
-            xs: {
-              display: "none",
-            },
-            md: {
-              display: "flex",
-            },
-          }}
-        >
-          <TabList onChange={handleTabChange} aria-label={LL.PANEL_TABS()}>
-            <Tab label={"Structure Viewer"} value="structure" />
-            <Tab label={"Benchmark"} value="benchmark" />
-          </TabList>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{
-              alignItems: "center",
-            }}
-          >
-            {trailingHeaderActions}
-            {tabValue === "structure" && (
-              <Button
-                title={LL.RESET_DATA_STRUCTURES()}
-                disabled={!isReady}
-                color="inherit"
-                onClick={handleReset}
-                sx={{ height: "100%" }}
-              >
-                {LL.RESET()}
-              </Button>
-            )}
-          </Stack>
-        </TabListWrapper>
-        <StyledTabPanel
-          value="structure"
-          keepMounted
-          sx={{
-            position: "relative",
-            height: "100%",
-            p: 0,
-            flexGrow: 1,
-          }}
-          overlay={
-            <>
-              {overlay}
-              {showExample ? (
-                <ExamplePreview>{liveView}</ExamplePreview>
-              ) : (
-                liveView
-              )}
-            </>
-          }
-        >
+      {!mobile && (
+        <div className={styles.nav}>
+          <div role="group" aria-label={LL.PANEL_TABS()}>
+            <Control
+              aria-pressed={tabValue === "structure"}
+              onClick={() => setTabValue("structure")}
+            >
+              Structure Viewer
+            </Control>
+            <Control
+              aria-pressed={tabValue === "benchmark"}
+              onClick={() => setTabValue("benchmark")}
+            >
+              Benchmark
+            </Control>
+          </div>
+          {trailingHeaderActions}
+          {tabValue === "structure" && isReady && (
+            <Control title={LL.RESET_DATA_STRUCTURES()} onClick={handleReset}>
+              {LL.RESET()}
+            </Control>
+          )}
+        </div>
+      )}
+      <div className={styles.stage} hidden={tabValue !== "structure"}>
+        {overlay}
+        {showExample ? <ExamplePreview>{liveView}</ExamplePreview> : liveView}
+        <div className={styles.canvas}>
           <div
             ref={viewerRef}
             className={liveStyles.flatViewer}
@@ -390,11 +283,13 @@ export const TreeViewPanel: React.FC<TreeViewPanelProps> = ({
               <TreeViewer playbackInterval={sliderValue} />
             </PannableViewer>
           </div>
-        </StyledTabPanel>
-        <StyledTabPanel value="benchmark">
+        </div>
+      </div>
+      {tabValue === "benchmark" && (
+        <div className={styles.benchmark}>
           <BenchmarkView />
-        </StyledTabPanel>
-      </TabContext>
+        </div>
+      )}
     </PanelWrapper>
   );
 };

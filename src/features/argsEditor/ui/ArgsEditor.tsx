@@ -1,16 +1,6 @@
 "use client";
 
 import type { OnDragEndResponder } from "@hello-pangea/dnd";
-import DeleteForever from "@mui/icons-material/DeleteForever";
-import DragIndicator from "@mui/icons-material/DragIndicator";
-import {
-  Box,
-  CircularProgress,
-  Divider,
-  IconButton,
-  Stack,
-  Typography,
-} from "@mui/material";
 import { useSnackbar } from "notistack";
 import React, { useEffect } from "react";
 import { generate } from "short-uuid";
@@ -44,7 +34,11 @@ import { useMobileLayout } from "#/shared/hooks";
 import { usePlaygroundSlugs } from "#/shared/hooks";
 import { useI18nContext } from "#/shared/hooks";
 import { usePrevious } from "#/shared/hooks";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
+
+import styles from "./arguments.module.css";
 
 type ArgsEditorProps = {
   selectedCase: UseTRPCQueryResult<RouterOutputs["project"]["getCaseBySlug"]>;
@@ -66,6 +60,7 @@ export const ArgsEditor: React.FC<ArgsEditorProps> = ({ selectedCase }) => {
 
   const updateCase = api.project.updateCase.useMutation();
 
+  // Reset playback when loading the selected case.
   useEffect(() => {
     if (
       caseSlug &&
@@ -93,6 +88,7 @@ export const ArgsEditor: React.FC<ArgsEditorProps> = ({ selectedCase }) => {
     selectedCase.data?.args,
   ]);
 
+  // Save settled edits and ignore responses for superseded drafts.
   useEffect(() => {
     if (!isEditable || !selectedCase.data || !isCaseEdited) return;
 
@@ -171,21 +167,12 @@ export const ArgsEditor: React.FC<ArgsEditorProps> = ({ selectedCase }) => {
     ) : null;
 
   return (
-    <Box>
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          alignItems: "center",
-          mt: 1,
-          mb: 2,
-        }}
-      >
-        <Typography variant="caption">{LL.ARGUMENTS()}</Typography>
-        {isLoading && <CircularProgress size={14} />}
-        <Divider sx={{ flexGrow: 1 }} />
+    <div className={ui.theme + " " + styles.args}>
+      <div className={styles.head} aria-busy={isLoading}>
+        {LL.ARGUMENTS()}
+        {isLoading && <span>…</span>}
         {isMobile && addButton}
-      </Stack>
+      </div>
       <DraggableArgsList
         onDragEnd={handleDragEnd}
         renderAddButton={() => (isMobile ? null : addButton)}
@@ -198,71 +185,39 @@ export const ArgsEditor: React.FC<ArgsEditorProps> = ({ selectedCase }) => {
             isDragDisabled={!isEditable}
           >
             {(provided) => (
-              <Stack
-                direction="row"
-                spacing={1}
-                sx={{
-                  justifyContent: "space-between",
-                  alignItems: "start",
-                }}
-              >
-                <Box
-                  sx={{
-                    display: "flex",
-                    flexDirection: "row",
-                    flexGrow: 1,
-                  }}
-                >
-                  {isEditable && (
-                    <Box
-                      {...provided.dragHandleProps}
-                      sx={{
-                        display: "flex",
-                        alignItems: "center",
-                        height: "37px",
-                        cursor: "grab",
-                        "&:active": {
-                          cursor: "grabbing",
-                        },
-                      }}
-                    >
-                      <DragIndicator
-                        fontSize="small"
-                        sx={{ color: "text.secondary" }}
-                      />
-                    </Box>
-                  )}
-                  <ArgInput arg={arg} parameterNames={parameterNames} />
-                </Box>
+              <div className={styles.row}>
                 {isEditable && (
-                  <Stack
-                    direction="row"
-                    spacing={1}
-                    sx={{
-                      alignItems: "center",
-                    }}
+                  <span
+                    {...provided.dragHandleProps}
+                    aria-label={getArgumentDisplayLabel(arg, parameterNames)}
+                    className={styles.grip}
                   >
+                    <Glyph name="grip" />
+                  </span>
+                )}
+                <ArgInput arg={arg} parameterNames={parameterNames} />
+                {isEditable && (
+                  <div className={styles.actions}>
                     <ArgumentTypeSelect
                       value={arg.type}
                       onChange={(type) => handleArgTypeChange(arg, type)}
                     />
-                    <IconButton
+                    <Control
+                      className={styles.tool}
                       title={LL.DELETE_X_ARGUMENT({
                         name: getArgumentDisplayLabel(arg, parameterNames),
                       })}
                       onClick={() => handleDeleteArg(arg)}
-                      size="small"
-                      sx={{ top: -2 }}
                     >
-                      <DeleteForever fontSize="small" />
-                    </IconButton>
-                  </Stack>
+                      <Glyph name="trash" />
+                    </Control>
+                  </div>
                 )}
-              </Stack>
+              </div>
             )}
           </DraggableItem>
         ))}
       </DraggableArgsList>
-    </Box>
+    </div>
   );
 };

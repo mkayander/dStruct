@@ -1,5 +1,3 @@
-import type { DialogProps } from "@mui/material/Dialog";
-import TextField from "@mui/material/TextField";
 import { TRPCClientError } from "@trpc/client";
 import { useFormik } from "formik";
 import { useSnackbar } from "notistack";
@@ -10,6 +8,7 @@ import * as yup from "yup";
 import { selectProjectId } from "#/features/project/model/projectSlice";
 import { api } from "#/shared/api";
 import { useI18nContext, usePlaygroundSlugs } from "#/shared/hooks";
+import { Description, Field } from "#/shared/ui/molecules/Field";
 import { EditFormModal } from "#/shared/ui/organisms/EditFormModal";
 import { useAppSelector } from "#/store/hooks";
 
@@ -29,9 +28,7 @@ const validationSchema = yup.object({
     .max(190, "Case description must be at most 200 characters"),
 });
 
-export type CaseModalProps = DialogProps & {
-  onClose: () => void;
-};
+export type CaseModalProps = { open: boolean; onClose: () => void };
 
 export const CaseModal: React.FC<CaseModalProps> = ({ onClose, ...props }) => {
   const { LL } = useI18nContext();
@@ -117,6 +114,7 @@ export const CaseModal: React.FC<CaseModalProps> = ({ onClose, ...props }) => {
     },
   });
 
+  // Refresh form values when the selected record changes.
   useEffect(() => {
     if (currentCase.data) {
       formik.setValues({
@@ -163,14 +161,13 @@ export const CaseModal: React.FC<CaseModalProps> = ({ onClose, ...props }) => {
       isDeleting={deleteCase.isPending}
       onClose={onClose}
       onDelete={handleCaseDelete}
-      fullWidth
       {...props}
     >
-      <TextField
+      <Field
         id="caseName"
         name="caseName"
         label={LL.NAME()}
-        variant="outlined"
+
         required
         disabled={formik.isSubmitting}
         value={formik.values.caseName}
@@ -186,11 +183,11 @@ export const CaseModal: React.FC<CaseModalProps> = ({ onClose, ...props }) => {
           LL.TEST_CASE_NAME_HELPER_TEXT()
         }
       />
-      <TextField
+      <Field
         id="caseSlug"
         name="caseSlug"
         label={LL.SLUG()}
-        variant="outlined"
+
         disabled={formik.isSubmitting}
         value={formik.values.caseSlug}
         onChange={formik.handleChange}
@@ -201,14 +198,11 @@ export const CaseModal: React.FC<CaseModalProps> = ({ onClose, ...props }) => {
           LL.TEST_CASE_SLUG_HELPER_TEXT()
         }
       />
-      <TextField
+      <Description
         id="caseDescription"
         name="caseDescription"
         label={LL.DESCRIPTION()}
-        variant="outlined"
-        multiline
-        minRows={2}
-        maxRows={8}
+
         disabled={formik.isSubmitting}
         value={formik.values.caseDescription}
         onChange={formik.handleChange}

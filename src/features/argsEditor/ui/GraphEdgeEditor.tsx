@@ -1,23 +1,16 @@
-import DeleteOutline from "@mui/icons-material/DeleteOutlined";
-import Timeline from "@mui/icons-material/Timeline";
-import {
-  Button,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  IconButton,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 
 import {
   type GraphInput,
   parseEdges,
 } from "#/entities/dataStructures/graph/lib/graphInput";
 import { useI18nContext } from "#/shared/hooks";
+import { Field } from "#/shared/ui/molecules/Field";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import { Modal } from "#/shared/ui/studio/Modal";
+import dialog from "#/shared/ui/studio/modal.module.css";
+
+import styles from "./arguments.module.css";
 
 type Row = { from: string; to: string; weight: string };
 const emptyRow: Row = { from: "", to: "", weight: "" };
@@ -39,7 +32,7 @@ export const GraphEdgeEditor: React.FC<{
   onApply: (value: string) => void;
 }> = ({ input, onApply }) => {
   const { LL } = useI18nContext();
-  const heading = useId();
+
   const [rows, setRows] = useState<Row[] | null>(null);
   const [invalid, setInvalid] = useState(false);
   const open = () => {
@@ -62,70 +55,63 @@ export const GraphEdgeEditor: React.FC<{
   };
   return (
     <>
-      <IconButton
+      <Control
+        className={styles.tool}
         title={LL.GRAPH_EDIT()}
         aria-label={LL.GRAPH_EDIT()}
-        size="small"
         onClick={open}
       >
-        <Timeline fontSize="small" />
-      </IconButton>
-      <Dialog
-        open={rows !== null}
-        onClose={close}
-        aria-labelledby={heading}
-        maxWidth="sm"
-        fullWidth
-      >
-        <DialogTitle id={heading}>{LL.GRAPH_EDIT()}</DialogTitle>
-        <DialogContent>
-          {invalid ? (
-            <Typography color="error">{LL.GRAPH_INVALID()}</Typography>
-          ) : (
-            <Stack spacing={2} sx={{ pt: 1 }}>
-              {rows?.map((row, index) => (
-                <Stack key={index} direction="row" spacing={1}>
-                  {(["from", "to", "weight"] as const).map((field) => (
-                    <TextField
-                      key={field}
-                      size="small"
-                      type="number"
-                      label={labels[field]}
-                      slotProps={{ htmlInput: { step: "any" } }}
-                      required={field !== "weight"}
-                      value={row[field]}
-                      onChange={(event) => {
-                        const value = event.target.value;
-                        setRows(
-                          rows.map((item, position) =>
-                            position === index
-                              ? { ...item, [field]: value }
-                              : item,
-                          ),
-                        );
-                      }}
-                    />
-                  ))}
-                  <IconButton
-                    aria-label={LL.DELETE()}
-                    onClick={() =>
-                      setRows(rows.filter((_, position) => position !== index))
-                    }
-                  >
-                    <DeleteOutline />
-                  </IconButton>
-                </Stack>
-              ))}
-              <Button onClick={() => setRows([...(rows ?? []), emptyRow])}>
-                {LL.GRAPH_ADD()}
-              </Button>
-            </Stack>
-          )}
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={close}>{LL.CANCEL()}</Button>
-          <Button
-            variant="contained"
+        <Glyph name="edges" />
+      </Control>
+      <Modal open={rows !== null} onClose={close} title={LL.GRAPH_EDIT()}>
+        {invalid ? (
+          <p role="alert">{LL.GRAPH_INVALID()}</p>
+        ) : (
+          <div className={dialog.form}>
+            {rows?.map((row, index) => (
+              <div key={index} className={styles.edge}>
+                {(["from", "to", "weight"] as const).map((field) => (
+                  <Field
+                    key={field}
+
+                    type="number"
+                    label={labels[field]}
+                    step="any"
+                    required={field !== "weight"}
+                    value={row[field]}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setRows(
+                        rows.map((item, position) =>
+                          position === index
+                            ? { ...item, [field]: value }
+                            : item,
+                        ),
+                      );
+                    }}
+                  />
+                ))}
+                <Control
+                  className={styles.tool}
+                  aria-label={LL.DELETE()}
+                  onClick={() =>
+                    setRows(rows.filter((_, position) => position !== index))
+                  }
+                >
+                  <Glyph name="trash" />
+                </Control>
+              </div>
+            ))}
+            <Control onClick={() => setRows([...(rows ?? []), emptyRow])}>
+              {LL.GRAPH_ADD()}
+            </Control>
+          </div>
+        )}
+
+        <div className={dialog.actions}>
+          <Control onClick={close}>{LL.CANCEL()}</Control>
+          <Control
+            data-primary="true"
             disabled={invalid || !serialized}
             onClick={() => {
               if (serialized && !invalid) onApply(serialized);
@@ -133,9 +119,9 @@ export const GraphEdgeEditor: React.FC<{
             }}
           >
             {LL.GRAPH_APPLY()}
-          </Button>
-        </DialogActions>
-      </Dialog>
+          </Control>
+        </div>
+      </Modal>
     </>
   );
 };

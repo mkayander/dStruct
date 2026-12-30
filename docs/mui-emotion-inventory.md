@@ -2,28 +2,15 @@
 
 [Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
-## Step 4 — Editing (18)
+## Step 4 — Editing (5)
 
-- `src/features/argsEditor/ui/AddArgumentButton.tsx`
-- `src/features/argsEditor/ui/ArgInput.tsx`
 - `src/features/argsEditor/ui/ArgsEditor.tsx`
-- `src/features/argsEditor/ui/ArgumentRenameSuffix.tsx`
-- `src/features/argsEditor/ui/ArgumentTypeSelect.tsx`
-- `src/features/argsEditor/ui/DraggableArgsList.tsx`
-- `src/features/argsEditor/ui/DraggableItem.tsx`
-- `src/features/argsEditor/ui/GraphEdgeEditor.tsx`
 - `src/features/codeRunner/ui/CodePanel.tsx`
 - `src/features/codeRunner/ui/SolutionModal.tsx`
 - `src/features/project/ui/CaseModal.tsx`
 - `src/features/project/ui/TestCaseSelectBar.tsx`
-- `src/shared/ui/atoms/BooleanToggleInput.tsx`
-- `src/shared/ui/molecules/JsonInput.tsx`
-- `src/shared/ui/organisms/EditFormModal.tsx`
-- `src/shared/ui/templates/StyledTabPanel.tsx`
-- `src/shared/ui/templates/TabContentScrollContainer.tsx`
-- `src/shared/ui/templates/TabListWrapper.tsx`
 
-## Step 5 — Playback (22)
+## Step 5 — Playback (15)
 
 - `src/entities/dataStructures/array/ui/ArrayItem.tsx`
 - `src/entities/dataStructures/array/ui/ArrayStructureView.tsx`
@@ -33,16 +20,9 @@
 - `src/entities/dataStructures/map/ui/MapStructureView.tsx`
 - `src/entities/dataStructures/matrix/ui/MatrixRow.tsx`
 - `src/entities/dataStructures/matrix/ui/MatrixStructureView.tsx`
-- `src/features/callstack/ui/CallstackFrameContent.tsx`
-- `src/features/callstack/ui/CallstackTable.tsx`
-- `src/features/callstack/ui/CompactCallstackList.tsx`
-- `src/features/callstack/ui/__tests__/CallstackTable.test.tsx`
-- `src/features/output/ui/OutputPanel.tsx`
 - `src/features/treeViewer/ui/NodeBase.tsx`
 - `src/features/treeViewer/ui/NodeOverlay.tsx`
 - `src/features/treeViewer/ui/NodesView.tsx`
-- `src/features/treeViewer/ui/PlayerControls.tsx`
-- `src/features/treeViewer/ui/TreeViewPanel.tsx`
 - `src/features/treeViewer/ui/TreeViewer.tsx`
 - `src/shared/hooks/useNodeColors.ts`
 - `src/shared/lib/getNodeColors.ts`
@@ -66,7 +46,7 @@
 - `src/shared/ui/snackbarClosability.ts`
 - `src/styles/globals.css`
 
-## Step 7 — Projects (23)
+## Step 7 — Projects (21)
 
 - `src/app/locale-app/pages/projectsPage.tsx`
 - `src/features/project/hooks/useBrowseProjects.tsx`
@@ -89,8 +69,6 @@
 - `src/shared/ui/atoms/RatingButtons.tsx`
 - `src/shared/ui/atoms/SolutionComplexityLabel.tsx`
 - `src/shared/ui/atoms/TopicTag.tsx`
-- `src/shared/ui/molecules/DebouncedInput.tsx`
-- `src/shared/ui/molecules/SearchInput.tsx`
 
 ## Step 8 — Profile and charts (7)
 

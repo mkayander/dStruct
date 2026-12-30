@@ -1,4 +1,3 @@
-import { alpha, Box, Tooltip, useTheme } from "@mui/material";
 import React from "react";
 
 import {
@@ -8,6 +7,8 @@ import {
 import type { CallFrame } from "#/features/callstack/model/callstackSlice";
 import { safeStringify } from "#/shared/lib/stringifySolutionResult";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
+
+import styles from "./frames.module.css";
 
 type CallstackNodeBadgeProps = {
   treeName: string;
@@ -22,7 +23,6 @@ export const CallstackNodeBadge: React.FC<CallstackNodeBadgeProps> = ({
   size = 32,
   showTooltip = true,
 }) => {
-  const theme = useTheme();
   const nodeData = useAppSelector(selectNodeDataById(treeName, id));
   const dispatch = useAppDispatch();
 
@@ -56,33 +56,23 @@ export const CallstackNodeBadge: React.FC<CallstackNodeBadgeProps> = ({
     );
   };
 
-  const badge = (
-    <Box
-      component="span"
+  return (
+    <span
+      title={showTooltip ? `id: ${id}` : undefined}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      sx={{
+      style={{
         width: size,
         height: size,
         display: "inline-grid",
         placeItems: "center",
-        background: alpha(theme.palette.primary.main, 0.1),
+        background: "color-mix(in srgb,var(--ds-action) 12%,transparent)",
         borderRadius: "50%",
         fontSize: size <= 24 ? "0.72rem" : "0.8rem",
       }}
     >
       {nodeData.value}
-    </Box>
-  );
-
-  if (!showTooltip) {
-    return badge;
-  }
-
-  return (
-    <Tooltip title={`id: ${id}`} arrow>
-      {badge}
-    </Tooltip>
+    </span>
   );
 };
 
@@ -114,22 +104,9 @@ export const CallstackArgumentsValue: React.FC<
     default: {
       const value = safeStringify(frame.args);
       return (
-        <Box
-          sx={{
-            overflow: "hidden",
-            maxWidth: "70vh",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}
-        >
-          {showTooltip ? (
-            <Tooltip title={<pre>{value}</pre>} arrow>
-              <Box component="span">{value}</Box>
-            </Tooltip>
-          ) : (
-            value
-          )}
-        </Box>
+        <span className={styles.value} title={showTooltip ? value : undefined}>
+          {value}
+        </span>
       );
     }
   }

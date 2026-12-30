@@ -56,19 +56,19 @@ export const SplitPanelsLayout: React.FC<SplitPanelsLayoutProps> = ({
       style={{ height: `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)` }}
     >
       <Group autoSave="main-horizontal" orientation="horizontal">
-        <Panel defaultSize={60}>
+        <Panel defaultSize="60%">
           <Group autoSave="main-vertical-left" orientation="vertical">
-            <ControlledPanel defaultSize={15} Child={TopLeft} />
+            <ControlledPanel defaultSize="25%" Child={TopLeft} />
             <ResizeHandle />
-            <ControlledPanel defaultSize={30} Child={BottomLeft} />
+            <ControlledPanel defaultSize="75%" Child={BottomLeft} />
           </Group>
         </Panel>
         <ResizeHandle />
-        <Panel defaultSize={40}>
+        <Panel defaultSize="40%">
           <Group autoSave="main-vertical-right" orientation="vertical">
-            <ControlledPanel defaultSize={80} Child={TopRight} />
+            <ControlledPanel defaultSize="74%" Child={TopRight} />
             <ResizeHandle />
-            <ControlledPanel defaultSize={30} Child={BottomRight} />
+            <ControlledPanel defaultSize="26%" Child={BottomRight} />
           </Group>
         </Panel>
       </Group>

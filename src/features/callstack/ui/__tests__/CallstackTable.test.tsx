@@ -1,4 +1,3 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { configureStore } from "@reduxjs/toolkit";
 import { act, render, screen } from "@testing-library/react";
 import React, { useLayoutEffect } from "react";
@@ -12,10 +11,8 @@ import {
   type CallstackState,
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
-import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
 import type { RootState } from "#/store/makeStore";
 import { rootReducer } from "#/store/rootReducer";
-import { theme } from "#/themes";
 
 const mockScrollToIndex = vi.fn();
 
@@ -84,11 +81,7 @@ const renderWithProviders = (callstack: Partial<CallstackState>) => {
     store,
     ...render(
       <ReduxProvider store={store}>
-        <StateThemeProvider>
-          <ThemeProvider theme={theme}>
-            <CallstackTable />
-          </ThemeProvider>
-        </StateThemeProvider>
+        <CallstackTable />
       </ReduxProvider>,
     ),
   };
@@ -182,9 +175,7 @@ describe("CallstackTable", () => {
       });
 
       expect(
-        screen.getByText(
-          /Here you will see a table of runtime actions once the code is executed/,
-        ),
+        screen.getByText("YOU_NEED_TO_RUN_THE_CODE_FIRST"),
       ).toBeInTheDocument();
     });
   });

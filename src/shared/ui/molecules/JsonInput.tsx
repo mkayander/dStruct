@@ -1,19 +1,18 @@
 "use client";
 
-import { type TextFieldProps } from "@mui/material";
 import Joi from "joi";
 import React, { useState } from "react";
 
-import { useI18nContext } from "#/shared/hooks";
 import { DebouncedInput } from "#/shared/ui/molecules/DebouncedInput";
 
-type JsonInputProps = Omit<TextFieldProps, "onChange"> & {
+import type { FieldProps } from "./Field";
+
+type JsonInputProps = Omit<FieldProps, "onChange"> & {
   value: string;
   onChange: (value: string) => void;
   validationSchema: Joi.Schema;
   /** Debounce for persisting JSON text (passed to `DebouncedInput`). */
   timeout?: number;
-  /** Rendered in `slotProps.input.endAdornment` before any inherited adornment (e.g. rename control). */
   suffixSlot?: React.ReactNode;
 };
 
@@ -22,10 +21,9 @@ export const JsonInput: React.FC<JsonInputProps> = ({
   validationSchema,
   timeout,
   suffixSlot,
-  slotProps,
+
   ...restProps
 }) => {
-  const { LL } = useI18nContext();
   const [inputError, setInputError] = useState<string | null>(null);
 
   const handleChange = (value: string) => {
@@ -49,37 +47,15 @@ export const JsonInput: React.FC<JsonInputProps> = ({
     }
   };
 
-  const inputSlotProps = slotProps?.input;
-  const inheritedEndAdornment =
-    typeof inputSlotProps === "object" &&
-    inputSlotProps !== null &&
-    "endAdornment" in inputSlotProps
-      ? inputSlotProps.endAdornment
-      : null;
-
   return (
     <DebouncedInput
-      label={LL.INPUT()}
       placeholder="e.g.: [1,2,3,null,5]"
       onChange={handleChange}
       error={!!inputError}
       helperText={inputError}
-      fullWidth
+      data-code=""
       timeout={timeout}
-      slotProps={{
-        ...slotProps,
-        input: {
-          ...(typeof inputSlotProps === "object" && inputSlotProps !== null
-            ? inputSlotProps
-            : {}),
-          endAdornment: (
-            <>
-              {suffixSlot}
-              {inheritedEndAdornment}
-            </>
-          ),
-        },
-      }}
+      suffix={suffixSlot}
       {...restProps}
     />
   );

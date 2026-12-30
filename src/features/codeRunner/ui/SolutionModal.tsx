@@ -1,6 +1,3 @@
-import { Stack } from "@mui/material";
-import type { DialogProps } from "@mui/material/Dialog";
-import TextField from "@mui/material/TextField";
 import { TRPCClientError } from "@trpc/client";
 import { useFormik } from "formik";
 import { useSnackbar } from "notistack";
@@ -12,6 +9,7 @@ import { selectProjectId } from "#/features/project/model/projectSlice";
 import { api } from "#/shared/api";
 import { usePlaygroundSlugs } from "#/shared/hooks";
 import { useI18nContext } from "#/shared/hooks";
+import { Description, Field } from "#/shared/ui/molecules/Field";
 import { EditFormModal } from "#/shared/ui/organisms/EditFormModal";
 import { useAppSelector } from "#/store/hooks";
 
@@ -47,9 +45,7 @@ const validationSchema = yup.object({
     .max(200, "Solution description must be at most 200 characters"),
 });
 
-export type SolutionModalProps = DialogProps & {
-  onClose: () => void;
-};
+export type SolutionModalProps = { open: boolean; onClose: () => void };
 
 export const SolutionModal: React.FC<SolutionModalProps> = ({
   onClose,
@@ -150,6 +146,7 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
     },
   });
 
+  // Refresh form values when the selected record changes.
   useEffect(() => {
     formik.resetForm();
     if (currentSolution.data) {
@@ -197,14 +194,13 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
       isDeleting={deleteSolution.isPending}
       onClose={onClose}
       onDelete={handleSolutionDelete}
-      fullWidth
       {...props}
     >
-      <TextField
+      <Field
         id="solutionName"
         name="solutionName"
         label={LL.NAME()}
-        variant="outlined"
+
         required
         disabled={formik.isSubmitting}
         value={formik.values.solutionName}
@@ -222,11 +218,11 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
           "The name of your solution"
         }
       />
-      <TextField
+      <Field
         id="solutionSlug"
         name="solutionSlug"
         label={LL.SLUG()}
-        variant="outlined"
+
         disabled={formik.isSubmitting}
         value={formik.values.solutionSlug}
         onChange={formik.handleChange}
@@ -238,56 +234,50 @@ export const SolutionModal: React.FC<SolutionModalProps> = ({
           "You can edit a slug that's used in the URL to this solution"
         }
       />
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
-        <TextField
-          id="solutionTimeComplexity"
-          name="solutionTimeComplexity"
-          label={LL.TIME_COMPLEXITY()}
-          variant="outlined"
-          disabled={formik.isSubmitting}
-          value={formik.values.solutionTimeComplexity}
-          onChange={formik.handleChange}
-          error={
-            formik.touched.solutionTimeComplexity &&
-            Boolean(formik.errors.solutionTimeComplexity)
-          }
-          helperText={
-            (formik.touched.solutionTimeComplexity &&
-              formik.errors.solutionTimeComplexity) ||
-            "How input size affects the running time"
-          }
-          placeholder="E.g. O(n), O(n^2), O(n+m), etc."
-          sx={{ minWidth: 200, flexGrow: 1 }}
-        />
-        <TextField
-          id="solutionSpaceComplexity"
-          name="solutionSpaceComplexity"
-          label={LL.SPACE_COMPLEXITY()}
-          variant="outlined"
-          disabled={formik.isSubmitting}
-          value={formik.values.solutionSpaceComplexity}
-          onChange={formik.handleChange}
-          error={
-            formik.touched.solutionSpaceComplexity &&
-            Boolean(formik.errors.solutionSpaceComplexity)
-          }
-          helperText={
-            (formik.touched.solutionSpaceComplexity &&
-              formik.errors.solutionSpaceComplexity) ||
-            "How input size affects the memory usage"
-          }
-          placeholder="E.g. O(n), O(n^2), O(n+m), etc."
-          sx={{ minWidth: 200, flexGrow: 1 }}
-        />
-      </Stack>
-      <TextField
+
+      <Field
+        id="solutionTimeComplexity"
+        name="solutionTimeComplexity"
+        label={LL.TIME_COMPLEXITY()}
+
+        disabled={formik.isSubmitting}
+        value={formik.values.solutionTimeComplexity}
+        onChange={formik.handleChange}
+        error={
+          formik.touched.solutionTimeComplexity &&
+          Boolean(formik.errors.solutionTimeComplexity)
+        }
+        helperText={
+          (formik.touched.solutionTimeComplexity &&
+            formik.errors.solutionTimeComplexity) ||
+          "How input size affects the running time"
+        }
+        placeholder="E.g. O(n), O(n^2), O(n+m), etc."
+      />
+      <Field
+        id="solutionSpaceComplexity"
+        name="solutionSpaceComplexity"
+        label={LL.SPACE_COMPLEXITY()}
+
+        disabled={formik.isSubmitting}
+        value={formik.values.solutionSpaceComplexity}
+        onChange={formik.handleChange}
+        error={
+          formik.touched.solutionSpaceComplexity &&
+          Boolean(formik.errors.solutionSpaceComplexity)
+        }
+        helperText={
+          (formik.touched.solutionSpaceComplexity &&
+            formik.errors.solutionSpaceComplexity) ||
+          "How input size affects the memory usage"
+        }
+        placeholder="E.g. O(n), O(n^2), O(n+m), etc."
+      />
+      <Description
         id="solutionDescription"
         name="solutionDescription"
         label={LL.DESCRIPTION()}
-        variant="outlined"
-        multiline
-        minRows={2}
-        maxRows={8}
+
         disabled={formik.isSubmitting}
         value={formik.values.solutionDescription}
         onChange={formik.handleChange}
