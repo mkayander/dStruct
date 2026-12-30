@@ -15,7 +15,17 @@ export function Control({
   );
 }
 
+export function Select({ className = "", ...props }: ComponentProps<"select">) {
+  return (
+    <span className={styles.select}>
+      <select className={styles.control + " " + className} {...props} />
+      <Glyph name="chevron" />
+    </span>
+  );
+}
+
 const paths = {
+  chevron: "M6 9L12 15L18 9",
   menu: "M3 6H21M3 12H21M3 18H21",
   play: "M7 4 20 12 7 20Z",
   pause: "M8 5V19M16 5V19",
