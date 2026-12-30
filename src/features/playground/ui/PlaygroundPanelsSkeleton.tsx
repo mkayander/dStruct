@@ -1,28 +1,22 @@
 "use client";
-
-import { Box, Skeleton } from "@mui/material";
 import React from "react";
 
 import { MOBILE_APPBAR_HEIGHT } from "#/features/appBar/constants";
 import { usePlaygroundMobileLayout } from "#/features/playground/hooks/usePlaygroundMobileLayout";
 import { SplitPanelsLayoutSkeleton } from "#/shared/ui/templates/SplitPanelsLayout/SplitPanelsLayoutSkeleton";
 
+import styles from "./layout.module.css";
+
 const MobilePlaygroundPanelsSkeleton: React.FC = () => (
-  <Box
-    component="main"
-    sx={{
+  <main
+    className={styles.loading}
+    aria-busy="true"
+    style={{
       height: `calc(100dvh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`,
-      px: 1,
-      pb: 1,
-      overflow: "hidden",
     }}
   >
-    <Skeleton
-      variant="rounded"
-      animation="wave"
-      sx={{ height: "100%", borderRadius: 2, cursor: "wait" }}
-    />
-  </Box>
+    <div />
+  </main>
 );
 
 /** Playground panel-area skeleton (desktop split layout or mobile full-bleed). */

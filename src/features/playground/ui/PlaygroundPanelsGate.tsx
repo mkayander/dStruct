@@ -1,6 +1,4 @@
 "use client";
-
-import { Box } from "@mui/material";
 import React, { type ReactNode } from "react";
 
 import {
@@ -10,6 +8,8 @@ import {
 import { usePlaygroundMobileLayout } from "#/features/playground/hooks/usePlaygroundMobileLayout";
 import { usePlaygroundPanelsReady } from "#/features/playground/hooks/usePlaygroundPanelsReady";
 import { PlaygroundPanelsSkeleton } from "#/features/playground/ui/PlaygroundPanelsSkeleton";
+
+import styles from "./layout.module.css";
 
 type PlaygroundPanelsGateProps = {
   children: ReactNode;
@@ -30,23 +30,23 @@ export const PlaygroundPanelsGate: React.FC<PlaygroundPanelsGateProps> = ({
     : `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)`;
 
   return (
-    <Box sx={{ position: "relative" }}>
+    <div className={styles.gate}>
       {!panelsReady ? (
-        <Box sx={{ position: "absolute", inset: 0, zIndex: 2 }}>
+        <div className={styles.pending}>
           <PlaygroundPanelsSkeleton />
-        </Box>
+        </div>
       ) : null}
-      <Box
+      <div
         aria-busy={!panelsReady}
         aria-hidden={!panelsReady}
-        sx={{
+        style={{
           minHeight: panelAreaMinHeight,
           opacity: panelsReady ? 1 : 0,
           pointerEvents: panelsReady ? "auto" : "none",
         }}
       >
         {children}
-      </Box>
-    </Box>
+      </div>
+    </div>
   );
 };

@@ -122,7 +122,12 @@ const eslintConfig = [
   },
   {
     files: [
-      "src/features/playground/ui/MobilePhaseNavBar.tsx",
+      "src/features/playground/ui/*.tsx",
+      "src/features/playground/hooks/usePlaygroundMobileLayout.ts",
+      "src/shared/hooks/{useMediaMatch,useMobileLayout}.ts",
+      "src/shared/ui/atoms/{LoadingSkeletonOverlay,ResizeHandle}.tsx",
+      "src/shared/ui/templates/PanelWrapper.tsx",
+      "src/shared/ui/templates/SplitPanelsLayout/*.tsx",
       "src/features/playground/ui/__tests__/MobilePhaseNavBar.test.tsx",
       "src/features/studio/**/*.{js,ts,tsx}",
       "src/features/homePage/ui/studio/**/*.{ts,tsx}",

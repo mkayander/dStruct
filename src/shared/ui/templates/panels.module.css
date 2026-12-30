@@ -1,0 +1,67 @@
+.panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  border: 1px solid var(--ds-outline);
+  border-radius: 8px;
+}
+.handle {
+  flex: 0 0 12px;
+  position: relative;
+  min-width: 12px;
+  min-height: 12px;
+}
+.handle span {
+  position: absolute;
+  inset: 2px;
+  border-radius: 6px;
+}
+.handle:hover span {
+  background: color-mix(in srgb, var(--ds-text) 30%, transparent);
+}
+.handle:focus-visible {
+  outline: 2px solid var(--ds-focus);
+  outline-offset: -2px;
+}
+.handle:active span,
+.handle[data-separator="active"] span {
+  background: var(--ds-action);
+}
+.split {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0 8px 8px;
+  overflow: hidden;
+}
+.columns,
+.column {
+  display: flex;
+  gap: 12px;
+}
+.column {
+  flex-direction: column;
+}
+.placeholder,
+.overlay {
+  border-radius: 8px;
+  cursor: wait;
+  background: #ffffff0d;
+}
+.overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .placeholder,
+  .overlay {
+    animation: pulse 2s infinite ease-in-out;
+  }
+}
+@keyframes pulse {
+  50% {
+    background: #ffffff1a;
+  }
+}

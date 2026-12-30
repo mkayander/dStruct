@@ -1,31 +1,14 @@
 "use client";
-
-import { Box } from "@mui/material";
 import React, { useEffect, useRef, useState } from "react";
 
 import { MOBILE_APPBAR_HEIGHT } from "#/features/appBar/constants";
 
 import { useMobilePlaygroundView } from "../hooks/useMobilePlaygroundView";
+import styles from "./layout.module.css";
 import { MobileBrowseView } from "./MobileBrowseView";
 import { MobileCodeView } from "./MobileCodeView";
-import {
-  MOBILE_PHASE_NAV_HEIGHT,
-  MobilePhaseNavBar,
-} from "./MobilePhaseNavBar";
+import { MobilePhaseNavBar } from "./MobilePhaseNavBar";
 import { MobileResultsView } from "./MobileResultsView";
-
-const mainSx = {
-  position: "absolute",
-  top: 0,
-  left: 0,
-  right: 0,
-  bottom: `calc(${MOBILE_PHASE_NAV_HEIGHT}px + env(safe-area-inset-bottom, 0px))`,
-  paddingInlineStart: "env(safe-area-inset-left)",
-  paddingInlineEnd: "env(safe-area-inset-right)",
-  transition: "opacity 0.1s ease-in-out",
-} as const;
-const hiddenSx = { opacity: 0, pointerEvents: "none" } as const;
-const visibleSx = { opacity: 1 } as const;
 
 export const MobilePlayground: React.FC = () => {
   const { currentView, goToResults } = useMobilePlaygroundView();
@@ -50,46 +33,41 @@ export const MobilePlayground: React.FC = () => {
     return () => viewport.removeEventListener("resize", fit);
   }, []);
   return (
-    <Box
-      component="main"
+    <main
       ref={shell}
-      sx={{
-        position: "relative",
+      className={styles.mobile}
+      style={{
         height: `calc(100dvh - ${MOBILE_APPBAR_HEIGHT}px - env(safe-area-inset-top, 0px))`,
-        overflow: "hidden",
       }}
     >
-      <Box
+      <div
+        className={styles.phase}
         id="browse-view"
         role="tabpanel"
         aria-labelledby="browse-tab"
         inert={currentView !== "browse"}
-        sx={{ ...mainSx, ...(currentView === "browse" ? visibleSx : hiddenSx) }}
       >
         <MobileBrowseView />
-      </Box>
-      <Box
+      </div>
+      <div
+        className={styles.phase}
         id="code-view"
         role="tabpanel"
         aria-labelledby="code-tab"
         inert={currentView !== "code"}
-        sx={{ ...mainSx, ...(currentView === "code" ? visibleSx : hiddenSx) }}
       >
         <MobileCodeView short={short} onRunComplete={goToResults} />
-      </Box>
-      <Box
+      </div>
+      <div
+        className={styles.phase}
         id="results-view"
         role="tabpanel"
         aria-labelledby="results-tab"
         inert={currentView !== "results"}
-        sx={{
-          ...mainSx,
-          ...(currentView === "results" ? visibleSx : hiddenSx),
-        }}
       >
         <MobileResultsView />
-      </Box>
+      </div>
       <MobilePhaseNavBar />
-    </Box>
+    </main>
   );
 };
