@@ -3,11 +3,6 @@ import assert from "node:assert/strict";
 import { globSync, readFileSync } from "node:fs";
 import { sep } from "node:path";
 
-// Compare paths, so deleting one legacy dependency cannot hide a new consumer.
-const inventory = readFileSync("docs/mui-emotion-inventory.md", "utf8");
-const allowed = [...inventory.matchAll(/^- `(src\/[^`]+)`\r?$/gm)].map(
-  ([, file]) => file,
-);
 const consumers = globSync("src/**/*.{ts,tsx,js,jsx,mjs,cjs,css,scss}", {
   exclude: ["**/generated/**", "**/*.worker.js"],
 })
@@ -17,15 +12,22 @@ const consumers = globSync("src/**/*.{ts,tsx,js,jsx,mjs,cjs,css,scss}", {
   .map((file) => file.split(sep).join("/"));
 assert.deepEqual(
   consumers.sort(),
-  allowed.sort(),
-  "Use native controls and CSS Modules for new UI. Remove migrated paths from docs/mui-emotion-inventory.md.",
+  [],
+  "Use native controls and CSS Modules for new UI.",
 );
 
+const manifest = JSON.parse(readFileSync("package.json", "utf8"));
+for (const name of Object.keys({
+  ...manifest.dependencies,
+  ...manifest.devDependencies,
+})) {
+  assert.doesNotMatch(name, /^(?:@mui\/|@emotion\/|notistack$)/);
+}
 const engine = new ESLint();
 const linter = new Linter();
 const primitive = "src/shared/ui/studio/Controls.tsx";
 const home = "src/features/homePage/ui/studio/Home.tsx";
-const legacy = "src/features/appBar/ui/MainAppBar.tsx";
+const appBar = "src/features/appBar/ui/MainAppBar.tsx";
 for (const [filePath, dependency, blocked] of [
   [
     "src/features/playground/ui/MobilePhaseNavBar.tsx",
@@ -47,7 +49,9 @@ for (const [filePath, dependency, blocked] of [
   [primitive, "three", true],
   [primitive, "#/store/hooks", true],
   [home, "#/shared/ui/studio/Controls", false],
-  [legacy, "@mui/material/Button", false],
+  [appBar, "@mui/material/Button", true],
+  [appBar, "notistack", true],
+  [appBar, "next/link", false],
 ]) {
   // Resolve the real path-specific rule, then test only that rule on a
   // standalone JS import. This fixture has no dependency on generated TS types.

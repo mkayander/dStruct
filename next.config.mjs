@@ -35,29 +35,16 @@ const config = {
   bundlePagesRouterDependencies: true,
   experimental: {
     // Bundled docs: `node_modules/next/dist/docs/01-app/03-api-reference/05-config/01-next-config-js/optimizePackageImports.md`
-    // @mui/material and @mui/icons-material are optimized by default; add other @mui/* barrel-heavy packages.
     optimizePackageImports: [
       "@hello-pangea/dnd",
       "@monaco-editor/react",
-      "@mui/lab",
-      "@mui/system",
-      "@mui/utils",
-      "@mui/x-charts",
-      "@mui/x-internal-gestures",
       "overlayscrollbars-react",
     ],
   },
   transpilePackages: [
-    "@mui/material-nextjs",
     "@apollo/client",
     "@hello-pangea/dnd",
     "@monaco-editor/react",
-    "@mui/lab",
-    "@mui/material",
-    "@mui/system",
-    "@mui/utils",
-    "@mui/x-charts",
-    "@mui/x-internal-gestures",
     "@popperjs/core",
     "@react-three/fiber",
     "@tanstack/query-core",
