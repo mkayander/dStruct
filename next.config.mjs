@@ -9,6 +9,19 @@ void (
 
 /** @type {import("next").NextConfig} */
 const config = {
+  async headers() {
+    return [
+      {
+        source: "/generated/monaco/:version(\\d+\\.\\d+\\.\\d+)/vs/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+    ];
+  },
   reactStrictMode: true,
   productionBrowserSourceMaps: true,
   // L5: incremental Cache Components adoption (`instant = false` on runtime segments).

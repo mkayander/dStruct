@@ -118,13 +118,11 @@ export const config = {
     "/privacy",
     "/daily",
     "/playground/:path*",
+    "/sandbox",
     "/profile/:path*",
+    // Keep static chunks, editor workers, images and unrelated APIs out of Proxy.
     {
-      source: "/:locale",
-      locale: false,
-    },
-    {
-      source: "/:locale/:path*",
+      source: "/:locale([a-z]{2})/:path*",
       locale: false,
     },
   ],
