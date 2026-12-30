@@ -1,3 +1,10 @@
+# [1.411.0](https://github.com/mkayander/dStruct/compare/v1.410.1...v1.411.0) (2026-12-30)
+
+
+### Features
+
+* **pip:** add the eight-level maze world and local progression ([79a19f7](https://github.com/mkayander/dStruct/commit/79a19f79317b988f5573f27a4fb3c5303292e62f))
+
 ## [1.410.1](https://github.com/mkayander/dStruct/compare/v1.410.0...v1.410.1) (2026-12-30)
 
 

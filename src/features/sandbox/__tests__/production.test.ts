@@ -16,6 +16,7 @@ it.each([
 ])(
   "withholds source when production gates change after opening the editor",
   async (release) => {
+    vi.stubGlobal("crossOriginIsolated", true);
     const { execute } = await import("../client");
     const check = vi.fn().mockResolvedValue(Response.json(release));
     vi.stubGlobal("fetch", check);
@@ -42,7 +43,12 @@ it.each([
       new MessageEvent("message", {
         source,
         origin,
-        data: { version: 3, type: "ready", language: "javascript" },
+        data: {
+          version: 3,
+          type: "ready",
+          language: "javascript",
+          interruptible: true,
+        },
       }),
     );
     await expect(result).rejects.toThrow("settings changed");
@@ -62,6 +68,7 @@ it.each([
 it("starts a prepared production VM without a Run request and expires the permission", async () => {
   vi.useFakeTimers();
   try {
+    vi.stubGlobal("crossOriginIsolated", true);
     const { execute, prepare } = await import("../client");
     const release = {
       version: 3,
@@ -75,20 +82,41 @@ it("starts a prepared production VM without a Run request and expires the permis
       .mockResolvedValueOnce(new Response(null, { status: 404 }));
     vi.stubGlobal("fetch", check);
     const origin = "https://dstruct-runner.vercel.app";
-    function handshake() {
+    function handshake(interruptible: boolean | null = true) {
       const source = document.querySelector("iframe")!.contentWindow!;
       const send = vi.spyOn(source, "postMessage").mockImplementation(() => {});
       window.dispatchEvent(
         new MessageEvent("message", {
           source,
           origin,
-          data: { version: 3, type: "ready", language: "javascript" },
+          data: {
+            version: 3,
+            type: "ready",
+            language: "javascript",
+            ...(interruptible === null ? {} : { interruptible }),
+          },
         }),
       );
       return send;
     }
+    for (const [isolated, interruptible] of [
+      [false, true],
+      [true, false],
+      [true, null],
+    ] as const) {
+      vi.stubGlobal("crossOriginIsolated", isolated);
+      const denied = Promise.withResolvers<string>();
+      prepare("javascript", denied.resolve);
+      const blocked = handshake(interruptible);
+      expect(await denied.promise).toContain("Isolated execution unavailable");
+      expect(blocked).not.toHaveBeenCalled();
+      expect(document.querySelector("iframe")).toBeNull();
+    }
     const ready = Promise.withResolvers<string>();
     const prepared = prepare("javascript", ready.resolve);
+    expect(document.querySelector("iframe")!.allow).toBe(
+      "cross-origin-isolated " + origin,
+    );
     const send = handshake();
     expect(await ready.promise).toBe("Ready");
     expect(check).toHaveBeenCalledOnce();

@@ -6,7 +6,8 @@ import harness from "./trace.py";
 
 declare const loadPyodide: typeof loadRuntime;
 
-listen("python", async ({ interrupt, ...assets }) => {
+listen("python", async (assets) => {
+  const { interrupt } = assets;
   // Pyodide consumes only buffers supplied by the trusted bootstrap.
   // Worker response headers independently prohibit network and child workers.
   const base = location.origin + "/0.29.4/";
@@ -16,7 +17,15 @@ listen("python", async ({ interrupt, ...assets }) => {
     const key = url.slice(base.length);
     const content = assets[key];
     if (!(content instanceof ArrayBuffer)) throw Error("Missing runtime asset");
-    return new Response(content, {
+    // A Response built from an ArrayBuffer copies the entire payload.
+    // Give the trusted loader a view of the transferred buffer instead.
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array(content));
+        controller.close();
+      },
+    });
+    return new Response(stream, {
       headers: {
         "Content-Type": key.endsWith("wasm")
           ? "application/wasm"
@@ -24,13 +33,20 @@ listen("python", async ({ interrupt, ...assets }) => {
       },
     });
   };
-  const lock = assets["pyodide-lock.json"];
-  if (!(lock instanceof ArrayBuffer)) throw Error("Missing runtime asset");
-  const py = await loadPyodide({
-    indexURL: base,
-    lockFileContents: new TextDecoder().decode(lock),
-    jsglobals: Object.create(null),
-  });
+  let py: Awaited<ReturnType<typeof loadRuntime>>;
+  try {
+    const lock = assets["pyodide-lock.json"];
+    if (!(lock instanceof ArrayBuffer)) throw Error("Missing runtime asset");
+    py = await loadPyodide({
+      indexURL: base,
+      lockFileContents: new TextDecoder().decode(lock),
+      jsglobals: Object.create(null),
+    });
+  } finally {
+    // Drop the bootstrap's references even if the loader kept the fetch
+    // callback. It now rejects every request, including the pinned files.
+    for (const key of Object.keys(assets)) delete assets[key];
+  }
   if (interrupt) py.setInterruptBuffer(interrupt);
   return (request) => {
     const output = channel(request);

@@ -18,11 +18,9 @@ type Bootstrap = {
 export function startWorker(
   worker: Pick<Worker, "postMessage">,
   assets: Assets,
-  local: boolean,
 ): (() => void) | undefined {
   const transfers = Object.values(assets);
   if (
-    local &&
     globalThis.crossOriginIsolated &&
     typeof SharedArrayBuffer !== "undefined"
   ) {
@@ -49,6 +47,9 @@ export function listen(
   globalThis.onmessage = async ({ data }: MessageEvent<Bootstrap>) => {
     globalThis.onmessage = null;
     try {
+      // Boot may release its input table after installing the interrupt.
+      const interruptible =
+        !!data.interrupt && globalThis.crossOriginIsolated === true;
       const execute = await boot(data);
       globalThis.onmessage = ({ data: job }: MessageEvent<Job>) => {
         globalThis.onmessage = null;
@@ -60,6 +61,7 @@ export function listen(
       };
       globalThis.postMessage({
         type: "initialized",
+        interruptible,
         language,
         version: PROTOCOL_VERSION,
       });
