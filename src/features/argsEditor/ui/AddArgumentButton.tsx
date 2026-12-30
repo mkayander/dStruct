@@ -1,26 +1,22 @@
-import Add from "@mui/icons-material/Add";
-import { Box, IconButton } from "@mui/material";
-import React from "react";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
 
-type AddArgumentButtonProps = {
-  onClick: () => void;
-  title: string;
-};
+import styles from "./arguments.module.css";
 
-export const AddArgumentButton: React.FC<AddArgumentButtonProps> = ({
+export function AddArgumentButton({
   onClick,
   title,
-}) => {
+}: {
+  onClick: () => void;
+  title: string;
+}) {
   return (
-    <Box
-      sx={{
-        display: "flex",
-        justifyContent: "center",
-      }}
+    <Control
+      className={styles.tool}
+      onClick={onClick}
+      title={title}
+      aria-label={title}
     >
-      <IconButton title={title} onClick={onClick}>
-        <Add />
-      </IconButton>
-    </Box>
+      <Glyph name="plus" />
+    </Control>
   );
-};
+}

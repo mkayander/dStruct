@@ -1,35 +1,21 @@
-import { FormControlLabel, Switch, type SwitchProps } from "@mui/material";
-import React from "react";
-
-type BooleanToggleInputProps = Omit<SwitchProps, "value" | "onChange"> & {
-  value: string;
-  onChange(value: string): void;
-};
-
-export const BooleanToggleInput: React.FC<BooleanToggleInputProps> = ({
+export function BooleanToggleInput({
+  label,
   value,
   onChange,
-  ...restProps
-}) => {
-  const handleChange: React.EventHandler<
-    React.ChangeEvent<HTMLInputElement>
-  > = (ev) => {
-    onChange(ev.target.checked ? "true" : "false");
-  };
-
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
   return (
-    <FormControlLabel
-      control={
-        <Switch
-          checked={value === "true"}
-          onChange={handleChange}
-          size="small"
-          {...restProps}
-        />
-      }
-      label={value === "true" ? "True" : "False"}
-      labelPlacement="end"
-      sx={{ ml: 1 }}
-    />
+    <label>
+      <input
+        type="checkbox"
+        checked={value === "true"}
+        onChange={(event) => onChange(String(event.currentTarget.checked))}
+        style={{ accentColor: "var(--ds-action)" }}
+      />{" "}
+      {label}
+    </label>
   );
-};
+}

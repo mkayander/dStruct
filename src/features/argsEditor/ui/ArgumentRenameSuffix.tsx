@@ -1,19 +1,16 @@
 "use client";
 
-import DriveFileRenameOutline from "@mui/icons-material/DriveFileRenameOutline";
-import {
-  IconButton,
-  InputAdornment,
-  Popover,
-  TextField,
-  Tooltip,
-  Typography,
-} from "@mui/material";
-import React, { useCallback, useEffect, useId, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { caseSlice } from "#/entities/argument/model/caseSlice";
 import { useI18nContext } from "#/shared/hooks";
+import { Field } from "#/shared/ui/molecules/Field";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import { Modal } from "#/shared/ui/studio/Modal";
+import dialog from "#/shared/ui/studio/modal.module.css";
 import { useAppDispatch } from "#/store/hooks";
+
+import styles from "./arguments.module.css";
 
 const SAVE_DEBOUNCE_MS = 300;
 
@@ -33,7 +30,7 @@ export const ArgumentRenameSuffix: React.FC<ArgumentRenameSuffixProps> = ({
 }) => {
   const { LL } = useI18nContext();
   const dispatch = useAppDispatch();
-  const titleId = useId();
+
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [localDraft, setLocalDraft] = useState(labelDraft);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -91,52 +88,41 @@ export const ArgumentRenameSuffix: React.FC<ArgumentRenameSuffixProps> = ({
 
   return (
     <>
-      <Tooltip title={LL.ARGUMENT_RENAME()}>
-        <IconButton
-          edge="end"
-          size="small"
-          aria-label={LL.ARGUMENT_RENAME()}
-          onClick={handleOpen}
-        >
-          <DriveFileRenameOutline fontSize="small" />
-        </IconButton>
-      </Tooltip>
-      <Popover
-        open={open}
-        anchorEl={anchorEl}
-        onClose={handleClose}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
-        transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{
-          paper: {
-            "aria-labelledby": titleId,
-            sx: { p: 1.5, minWidth: 220 },
-          },
-        }}
+      <Control
+        className={styles.tool}
+        title={LL.ARGUMENT_RENAME()}
+        aria-label={LL.ARGUMENT_RENAME()}
+        onClick={handleOpen}
       >
-        <Typography id={titleId} variant="subtitle2" gutterBottom>
-          {LL.ARGUMENT_DISPLAY_NAME()}
-        </Typography>
-        <TextField
-          autoFocus
-          slotProps={{ htmlInput: { "aria-labelledby": titleId } }}
-          size="small"
-          fullWidth
-          value={localDraft}
-          onChange={(event) => setLocalDraft(event.target.value)}
-          placeholder={LL.ARGUMENT_DISPLAY_NAME_PLACEHOLDER()}
-          helperText={LL.ARGUMENT_DISPLAY_NAME_HELPER()}
-        />
-      </Popover>
+        <Glyph name="edit" />
+      </Control>
+      <Modal open={open} title={LL.ARGUMENT_RENAME()} onClose={handleClose}>
+        <form
+          className={dialog.form}
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleClose();
+          }}
+        >
+          <Field
+            autoFocus
+            label={LL.ARGUMENT_DISPLAY_NAME()}
+            value={localDraft}
+            onChange={(event) => setLocalDraft(event.target.value)}
+            placeholder={LL.ARGUMENT_DISPLAY_NAME_PLACEHOLDER()}
+            helperText={LL.ARGUMENT_DISPLAY_NAME_HELPER()}
+          />
+          <div className={dialog.actions}>
+            <Control type="submit" data-primary="true">
+              {LL.UPDATE()}
+            </Control>
+          </div>
+        </form>
+      </Modal>
     </>
   );
 };
-
 export const argumentRenameEndAdornment = (
   argumentId: string,
   labelDraft: string,
-): React.ReactNode => (
-  <InputAdornment position="end" sx={{ margin: 0 }}>
-    <ArgumentRenameSuffix argumentId={argumentId} labelDraft={labelDraft} />
-  </InputAdornment>
-);
+) => <ArgumentRenameSuffix argumentId={argumentId} labelDraft={labelDraft} />;

@@ -1,4 +1,6 @@
 .panel {
+  background: var(--ds-surface);
+  color: var(--ds-text);
   display: flex;
   flex-direction: column;
   height: 100%;

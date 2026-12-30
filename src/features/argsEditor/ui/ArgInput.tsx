@@ -1,6 +1,5 @@
 "use client";
 
-import { Stack, TextField, Typography } from "@mui/material";
 import Joi from "joi";
 import React from "react";
 
@@ -12,6 +11,7 @@ import type { ArgumentObject } from "#/entities/argument/model/types";
 import { argumentRenameEndAdornment } from "#/features/argsEditor/ui/ArgumentRenameSuffix";
 import { BooleanToggleInput } from "#/shared/ui/atoms/BooleanToggleInput";
 import { DebouncedInput } from "#/shared/ui/molecules/DebouncedInput";
+import { Field } from "#/shared/ui/molecules/Field";
 import { JsonInput } from "#/shared/ui/molecules/JsonInput";
 import { useAppDispatch } from "#/store/hooks";
 
@@ -66,7 +66,7 @@ export const ArgInput: React.FC<{
           value={arg.input}
           onChange={handleChange}
           validationSchema={validationSchemaMap[arg.type]}
-          size="small"
+
           placeholder={
             arg.type === ArgumentType.GRAPH
               ? "[[0,1],[1,2,5]]"
@@ -90,42 +90,35 @@ export const ArgInput: React.FC<{
       return (
         <DebouncedInput
           label={inputLabel}
-          fullWidth
-          size="small"
+
           onChange={handleChange}
           value={arg.input}
           timeout={300}
-          slotProps={{ input: { endAdornment: renameSuffix } }}
+          suffix={renameSuffix}
         />
       );
 
     case ArgumentType.BOOLEAN:
       return (
-        <Stack spacing={0.5} sx={{ width: "100%" }}>
-          <Stack
-            direction="row"
-            spacing={1}
-            sx={{ alignItems: "center", justifyContent: "space-between" }}
-          >
-            <Typography variant="caption" color="text.secondary">
-              {inputLabel}
-            </Typography>
-            {renameSuffix}
-          </Stack>
-          <BooleanToggleInput value={arg.input} onChange={handleChange} />
-        </Stack>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <BooleanToggleInput
+            label={inputLabel}
+            value={arg.input}
+            onChange={handleChange}
+          />
+          {renameSuffix}
+        </div>
       );
   }
 
   return (
-    <TextField
+    <Field
       label={inputLabel}
       value={arg.input}
       type={arg.type === ArgumentType.NUMBER ? "number" : "text"}
-      fullWidth
-      size="small"
+
       onChange={(ev) => handleChange(ev.target.value)}
-      slotProps={{ input: { endAdornment: renameSuffix } }}
+      suffix={renameSuffix}
     />
   );
 };

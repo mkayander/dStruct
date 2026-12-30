@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import React, { useCallback, useRef, useState } from "react";
 
 import "#/features/codeRunner/lib/configureMonacoLoader";
+import { tokens } from "#/shared/design-system/tokens/tokens";
 import { useDeferredClientMount } from "#/shared/hooks/useDeferredClientMount";
 import { useMobileLayout } from "#/shared/hooks/useMobileLayout";
 
@@ -78,6 +79,13 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
             theme="app-dark"
             options={{
               fontSize: 13,
+              lineHeight: 19,
+              padding: { top: 8, bottom: 8 },
+              scrollbar: {
+                verticalScrollbarSize: 10,
+                horizontalScrollbarSize: 10,
+              },
+              renderLineHighlightOnlyWhenFocus: true,
               minimap: { enabled: false },
               tabSize: 2,
               fixedOverflowWidgets: true,
@@ -88,6 +96,35 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
               wordWrap: "on",
             }}
             {...restProps}
+            beforeMount={(monaco) => {
+              monaco.editor.defineTheme("app-dark", {
+                base: "vs-dark",
+                inherit: true,
+                rules: [],
+                colors: {
+                  "editor.background": "#00000000",
+                  "editorGutter.background": "#00000000",
+                  "editor.foreground": tokens.text,
+                  "editor.lineHighlightBorder": "#00000000",
+                  "editor.lineHighlightBackground": tokens.panel,
+                  "editorLineNumber.foreground": tokens.secondary + "bf",
+                  "editorLineNumber.activeForeground": tokens.action,
+                  "editorCursor.foreground": tokens.action,
+                  "editor.selectionBackground": tokens.action + "40",
+                  "editor.inactiveSelectionBackground": tokens.secondary + "30",
+                  "editorIndentGuide.background1": tokens.outline,
+                  "editorIndentGuide.activeBackground1":
+                    tokens.secondary + "88",
+                  "scrollbarSlider.background": tokens.secondary + "30",
+                  "scrollbarSlider.hoverBackground": tokens.secondary + "55",
+                  "scrollbarSlider.activeBackground": tokens.secondary + "80",
+                  "editorWidget.background": tokens.panel,
+                  "editorWidget.border": tokens.outline,
+                  focusBorder: tokens.action,
+                },
+              });
+              restProps.beforeMount?.(monaco);
+            }}
             height={resolvedHeight}
             onValidate={(markers) => {
               setHasErrors(
@@ -110,18 +147,6 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
               setEditorInstance?.(mountedEditor);
               setMonacoInstance?.(monaco);
               setTextModel(model);
-
-              monaco.editor.defineTheme("app-dark", {
-                base: "vs-dark",
-                inherit: true,
-                rules: [],
-                colors: {
-                  "editor.background": "#00000000",
-                  focusBorder: "#00000000",
-                },
-              });
-
-              monaco.editor.setTheme("app-dark");
             }}
           />
         </div>

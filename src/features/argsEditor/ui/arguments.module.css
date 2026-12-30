@@ -1,0 +1,70 @@
+.args {
+  container-type: inline-size;
+}
+.head,
+.row,
+.edge,
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.head {
+  font-size: 13px;
+  font-weight: 600;
+  justify-content: space-between;
+}
+.list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin-top: 8px;
+}
+.row,
+.edge {
+  align-items: flex-end;
+}
+.row {
+  padding-block: 2px;
+}
+.actions {
+  margin-left: auto;
+}
+.grip {
+  cursor: grab;
+  color: var(--ds-secondary);
+  display: grid;
+  place-items: center;
+  height: 42px;
+}
+button.tool {
+  border: 0;
+  min-height: 34px;
+  min-width: 34px;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ds-secondary);
+  padding: 4px;
+}
+button.tool:hover:enabled {
+  color: var(--ds-action);
+  background: #5bf4d117;
+}
+button.tool:focus-visible {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -2px;
+}
+@container (max-width:440px) {
+  .row {
+    flex-wrap: wrap;
+  }
+  .grip + div {
+    flex: 1 1 70%;
+  }
+}
+@media (pointer: coarse) {
+  button.tool {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}

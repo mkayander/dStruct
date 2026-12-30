@@ -39,6 +39,13 @@ test.describe("playground runtime navigation", () => {
       );
       await waitForPlaygroundMonacoEditor(page);
 
+      const editor = visiblePlaygroundMonacoEditor(page);
+      for (const layer of [".monaco-editor-background", ".margin"]) {
+        await expect(editor.locator(layer).first()).toHaveCSS(
+          "background-color",
+          "rgba(0, 0, 0, 0)",
+        );
+      }
       await clickAppBarHomeLink(page);
       await page.waitForURL((url) => url.pathname === "/", {
         timeout: 30_000,

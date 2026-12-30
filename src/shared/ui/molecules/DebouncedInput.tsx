@@ -1,14 +1,10 @@
 "use client";
 
-import {
-  CircularProgress,
-  InputAdornment,
-  TextField,
-  type TextFieldProps,
-} from "@mui/material";
 import React, { useEffect, useState } from "react";
 
-type DebouncedInputProps = Omit<TextFieldProps, "onChange"> & {
+import { Field, type FieldProps } from "./Field";
+
+type DebouncedInputProps = Omit<FieldProps, "onChange"> & {
   value: string;
   onChange: (value: string) => void;
   timeout?: number;
@@ -18,8 +14,7 @@ export const DebouncedInput: React.FC<DebouncedInputProps> = ({
   value,
   onChange,
   timeout,
-  slotProps,
-  inputRef,
+
   ...restProps
 }) => {
   const [rawInput, setRawInput] = useState<string>(value);
@@ -33,7 +28,10 @@ export const DebouncedInput: React.FC<DebouncedInputProps> = ({
     }
   }
 
+  const [composing, setComposing] = useState(false);
+  // Persist only settled edits so IME composition and external updates cannot submit partial input.
   useEffect(() => {
+    if (composing || !hasPendingChanges) return;
     const timeoutId = setTimeout(() => {
       setHasPendingChanges(false);
       if (rawInput === value) return;
@@ -44,42 +42,21 @@ export const DebouncedInput: React.FC<DebouncedInputProps> = ({
     return () => {
       clearTimeout(timeoutId);
     };
-  }, [onChange, rawInput, restProps.error, timeout, value]);
+  }, [onChange, rawInput, composing, hasPendingChanges, timeout, value]);
 
   const handleChange = (ev: React.ChangeEvent<HTMLInputElement>) => {
     setRawInput(ev.target.value);
     setHasPendingChanges(true);
   };
 
-  const inputSlotProps = slotProps?.input;
-  const endAdornment =
-    typeof inputSlotProps === "object" &&
-    inputSlotProps !== null &&
-    "endAdornment" in inputSlotProps
-      ? inputSlotProps.endAdornment
-      : null;
-
   return (
-    <TextField
-      value={rawInput}
-      onChange={handleChange}
-      inputRef={inputRef}
-      slotProps={{
-        ...slotProps,
-        input: {
-          ...(typeof inputSlotProps === "object" && inputSlotProps !== null
-            ? inputSlotProps
-            : {}),
-          endAdornment: hasPendingChanges ? (
-            <InputAdornment position="end">
-              <CircularProgress size={24} />
-            </InputAdornment>
-          ) : (
-            endAdornment
-          ),
-        },
-      }}
+    <Field
       {...restProps}
+      value={rawInput}
+      pending={hasPendingChanges}
+      onChange={handleChange}
+      onCompositionStart={() => setComposing(true)}
+      onCompositionEnd={() => setComposing(false)}
     />
   );
 };
