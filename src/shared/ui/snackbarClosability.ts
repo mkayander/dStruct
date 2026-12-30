@@ -1,4 +1,4 @@
-import type { SnackbarKey } from "notistack";
+import type { SnackbarKey } from "#/shared/ui/providers/ClientSnackbarProvider";
 
 const NON_CLOSABLE_SNACKBAR_KEYS: readonly SnackbarKey[] = [
   "benchmark-progress",

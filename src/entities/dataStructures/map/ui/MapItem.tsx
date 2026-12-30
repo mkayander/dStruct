@@ -1,4 +1,3 @@
-import { alpha, Box } from "@mui/material";
 import React, { useRef } from "react";
 
 import { type ArrayItemData } from "#/entities/dataStructures/array/model/arraySlice";
@@ -6,6 +5,8 @@ import { NestedStructure } from "#/features/treeViewer/ui/NestedStructure";
 import { NodeOverlay } from "#/features/treeViewer/ui/NodeOverlay";
 import { useNodeAnimations, useNodeColors } from "#/shared/hooks";
 import { safeStringify } from "#/shared/lib/stringifySolutionResult";
+
+import styles from "../../structures.module.css";
 
 type MapItemProps = {
   item: ArrayItemData;
@@ -26,30 +27,14 @@ export const MapItem: React.FC<MapItemProps> = ({
   const isChildNested = Boolean(childName);
 
   return (
-    <Box
-      component="tr"
-      sx={{
-        position: "relative",
-        height: 44,
-        backgroundColor: nodeColor && alpha(nodeColor, 0.1),
-        td: {
-          minWidth: 22,
-          padding: "4px",
-          "&.arrow": {
-            opacity: 0.7,
-            minWidth: "initial",
-            padding: "initial",
-          },
-        },
+    <tr
+      style={{
+        backgroundColor: nodeColor
+          ? `color-mix(in srgb,${nodeColor} 18%,transparent)`
+          : undefined,
       }}
     >
-      <Box
-        component="td"
-        sx={{
-          textAlign: isObject ? "left" : "center",
-          color: isObject ? "primary.light" : undefined,
-        }}
-      >
+      <td>
         <NodeOverlay
           ref={ref}
           animation={nodeAnimation}
@@ -57,8 +42,8 @@ export const MapItem: React.FC<MapItemProps> = ({
         />
 
         {isObject ? JSON.stringify(key) : safeStringify(key)}
-      </Box>
-      <td className="arrow">{isObject ? ":" : "⇒"}</td>
+      </td>
+      <td className={styles.arrow}>{isObject ? ":" : "⇒"}</td>
       <td style={{ position: "relative", zIndex: 20 }}>
         {isChildNested ? (
           <NestedStructure item={item} />
@@ -68,6 +53,6 @@ export const MapItem: React.FC<MapItemProps> = ({
           safeStringify(value)
         )}
       </td>
-    </Box>
+    </tr>
   );
 };

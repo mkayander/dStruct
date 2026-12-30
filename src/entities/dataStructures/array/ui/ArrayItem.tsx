@@ -1,4 +1,3 @@
-import { alpha, Box, Typography } from "@mui/material";
 import clsx from "clsx";
 import React, { useRef } from "react";
 
@@ -6,6 +5,8 @@ import { type ArrayItemData } from "#/entities/dataStructures/array/model/arrayS
 import { NestedStructure } from "#/features/treeViewer/ui/NestedStructure";
 import { NodeOverlay } from "#/features/treeViewer/ui/NodeOverlay";
 import { useNodeAnimations, useNodeColors } from "#/shared/hooks";
+
+import styles from "../../structures.module.css";
 
 type ArrayItemProps = {
   item: ArrayItemData;
@@ -28,37 +29,14 @@ export const ArrayItem: React.FC<ArrayItemProps> = ({
   const animation = useNodeAnimations(ref, item.animation, item.animationCount);
 
   return (
-    <Box
-      className={clsx("array-item", { "grid-item": isGrid })}
-      sx={{
-        position: "relative",
+    <div
+      className={clsx(styles.item, isGrid && styles.grid)}
+      style={{
         minWidth: size,
         height: size,
-        marginLeft: isGrid ? 0 : "1px",
-        backgroundColor: nodeColor && alpha(nodeColor, 0.1),
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        transition: "background-color 0.1s",
-
-        "&:not(:last-child)": {
-          "&::before": {
-            content: '""',
-            position: "absolute",
-            right: -1,
-            width: "1px",
-            height: 32,
-            backgroundColor: "primary.light",
-            opacity: 0.6,
-          },
-
-          "&.grid-item": {
-            "&::before": {
-              height: "100%",
-              opacity: 0.3,
-            },
-          },
-        },
+        backgroundColor: nodeColor
+          ? `color-mix(in srgb,${nodeColor} 18%,transparent)`
+          : undefined,
       }}
     >
       <NodeOverlay
@@ -66,15 +44,13 @@ export const ArrayItem: React.FC<ArrayItemProps> = ({
         animation={animation}
         isChildNested={isChildNested}
       />
-      <Typography
-        sx={{ textAlign: "center", wordWrap: "none", pt: 0.32, mx: 1 }}
-      >
+      <div className={styles.value}>
         {isChildNested ? (
           <NestedStructure item={item} colorMap={colorMap} />
         ) : (
           item.value
         )}
-      </Typography>
-    </Box>
+      </div>
+    </div>
   );
 };

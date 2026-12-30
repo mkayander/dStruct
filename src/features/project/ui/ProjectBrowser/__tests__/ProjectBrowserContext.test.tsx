@@ -6,7 +6,6 @@ import {
   ProjectCategory,
   ProjectDifficulty,
 } from "#/server/db/generated/enums";
-import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
 
 import {
   parseBoolean,
@@ -54,9 +53,7 @@ vi.mock("next/router", () => ({
 }));
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <StateThemeProvider>
-    <ProjectBrowserProvider>{children}</ProjectBrowserProvider>
-  </StateThemeProvider>
+  <ProjectBrowserProvider>{children}</ProjectBrowserProvider>
 );
 
 describe("ProjectBrowserContext - Helper Functions", () => {

@@ -1,13 +1,13 @@
-import ExpandLess from "@mui/icons-material/ExpandLess";
-import ExpandMore from "@mui/icons-material/ExpandMore";
-import { alpha, Box, Button, Chip, useTheme } from "@mui/material";
 import React, { useMemo, useState } from "react";
 
 import { categoryLabels } from "#/entities/category/model/categoryLabels";
 import type { ProjectCategory } from "#/server/db/generated/enums";
 import type { RouterOutputs } from "#/shared/api";
 import { useI18nContext } from "#/shared/hooks";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import ui from "#/shared/ui/studio/controls.module.css";
 
+import styles from "./browser.module.css";
 import { useProjectBrowserContext } from "./ProjectBrowserContext";
 
 type ProjectBrief = RouterOutputs["project"]["allBrief"][number];
@@ -19,7 +19,6 @@ type ProjectBrowserCategoryBarProps = {
 export const ProjectBrowserCategoryBar: React.FC<
   ProjectBrowserCategoryBarProps
 > = ({ projects }) => {
-  const theme = useTheme();
   const { LL } = useI18nContext();
   const { selectedCategories, setSelectedCategories } =
     useProjectBrowserContext();
@@ -67,110 +66,47 @@ export const ProjectBrowserCategoryBar: React.FC<
     }
   };
 
-  const handleKeyDown = (
-    ev: React.KeyboardEvent,
-    category: ProjectCategory,
-  ) => {
-    if (ev.key === "Enter" || ev.key === " ") {
-      ev.preventDefault();
-      handleCategoryClick(category);
-    }
-  };
-
-  if (sortedCategories.length === 0) {
-    return null;
-  }
-
+  if (!sortedCategories.length) return null;
   return (
-    <Box
-      sx={{
-        borderBottom: 1,
-        borderColor: "divider",
-      }}
-      role="region"
+    <section
+      className={ui.theme + " " + styles.categories}
       aria-label="Category filters"
     >
-      <Box
-        sx={{
-          px: 2,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-        }}
-      >
-        <Button
+      <div className={styles.options}>
+        <Control
           onClick={() => setIsExpanded(!isExpanded)}
-          endIcon={isExpanded ? <ExpandLess /> : <ExpandMore />}
           aria-expanded={isExpanded}
-          sx={{ minHeight: 44, textTransform: "none" }}
         >
           {LL.SORT_CATEGORY()} ·{" "}
           {selectedCategories.length
             ? selectedCategories.map((key) => categoryLabels[key]).join(", ")
             : sortedCategories.length}
-        </Button>
+          <Glyph name="chevron" />
+        </Control>
         {selectedCategories.length > 0 && (
-          <Button onClick={() => setSelectedCategories([])}>
+          <Control onClick={() => setSelectedCategories([])}>
             {LL.SORT_CATEGORY()} ×
-          </Button>
+          </Control>
         )}
-      </Box>
+      </div>
       {isExpanded && (
-        <Box
-          sx={{
-            px: 2,
-            pb: 2,
-            display: "flex",
-            flexWrap: "wrap",
-            gap: 1,
-            maxHeight: "24dvh",
-            overflowY: "auto",
-          }}
-        >
+        <div className={styles.options}>
           {sortedCategories.map((category) => {
             const count = categoryCounts.get(category) || 0;
-            const isSelected = selectedCategories.includes(category);
             const label = categoryLabels[category] ?? String(category);
-
             return (
-              <Chip
+              <Control
                 key={category}
-                label={`${label}: ${count}`}
-                onClick={() => handleCategoryClick(category)}
-                onKeyDown={(ev) => handleKeyDown(ev, category)}
-                variant="filled"
-                sx={{
-                  cursor: "pointer",
-                  backgroundColor: isSelected
-                    ? theme.palette.info.main
-                    : alpha(theme.palette.info.main, 0.12),
-                  color: isSelected
-                    ? theme.palette.common.white
-                    : theme.palette.secondary.main,
-                  border: `1px solid ${
-                    isSelected
-                      ? theme.palette.info.main
-                      : alpha(theme.palette.secondary.main, 0.24)
-                  }`,
-                  "&:hover": {
-                    backgroundColor: isSelected
-                      ? alpha(theme.palette.info.main, 0.88)
-                      : alpha(theme.palette.info.main, 0.2),
-                  },
-                  "&:focus-visible": {
-                    outline: "2px solid",
-                    outlineColor: "primary.main",
-                    outlineOffset: 2,
-                  },
-                }}
-                tabIndex={0}
-                aria-pressed={isSelected}
                 aria-label={`Filter by ${label} category, ${count} projects`}
-              />
+                aria-pressed={selectedCategories.includes(category)}
+                onClick={() => handleCategoryClick(category)}
+              >
+                {label} · {count}
+              </Control>
             );
           })}
-        </Box>
+        </div>
       )}
-    </Box>
+    </section>
   );
 };

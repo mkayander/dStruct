@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnDragEndResponder } from "@hello-pangea/dnd";
-import { useSnackbar } from "notistack";
 import React, { useState } from "react";
 
 import { selectIsEditable } from "#/features/project/model/projectSlice";
@@ -13,6 +12,7 @@ import { api } from "#/shared/api";
 import type { RouterOutputs } from "#/shared/api";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppSelector } from "#/store/hooks";
 
 import { CaseModal } from "./CaseModal";

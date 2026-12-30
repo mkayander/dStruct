@@ -1,13 +1,11 @@
 "use client";
 
 import { useSession } from "next-auth/react";
-import { SnackbarProvider } from "notistack";
 import React, { type ReactNode } from "react";
 
 import { TrpcProvider } from "#/shared/trpc/TrpcProvider";
-import { SnackbarCloseButton } from "#/shared/ui/atoms/SnackbarCloseButton";
+import { SnackbarProvider } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { StateThemeProvider } from "#/shared/ui/providers/StateThemeProvider";
-import { isSnackbarClosable } from "#/shared/ui/snackbarClosability";
 import { ReduxProvider } from "#/store/provider";
 import type { SsrDeviceType } from "#/themes";
 
@@ -30,22 +28,7 @@ export const AppShellProviders: React.FC<AppShellProvidersProps> = ({
     <TrpcProvider key={data?.user.id ?? "anonymous"}>
       <ReduxProvider>
         <StateThemeProvider ssrDeviceType={ssrDeviceType}>
-          <SnackbarProvider
-            maxSnack={4}
-            action={(snackbarKey) =>
-              isSnackbarClosable(snackbarKey) ? (
-                <SnackbarCloseButton snackbarKey={snackbarKey} />
-              ) : null
-            }
-            classes={{
-              containerAnchorOriginBottomLeft: "snackbar-mobile-bottom-margin",
-              containerAnchorOriginBottomCenter:
-                "snackbar-mobile-bottom-margin",
-              containerAnchorOriginBottomRight: "snackbar-mobile-bottom-margin",
-            }}
-          >
-            {children}
-          </SnackbarProvider>
+          <SnackbarProvider>{children}</SnackbarProvider>
         </StateThemeProvider>
       </ReduxProvider>
     </TrpcProvider>

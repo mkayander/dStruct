@@ -1,11 +1,11 @@
-import { Box, Typography, useTheme } from "@mui/material";
-
 import {
   type EdgeData,
   selectNodeDataById,
 } from "#/entities/dataStructures/node/model/nodeSlice";
 import { getNodeColors } from "#/shared/lib";
 import { useAppSelector } from "#/store/hooks";
+
+import styles from "../../structures.module.css";
 
 const NODE_OFFSET = 21;
 const THICKNESS = 4;
@@ -21,7 +21,6 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
   label,
   isDirected,
 }) => {
-  const theme = useTheme();
   const source = useAppSelector(selectNodeDataById(treeName, sourceId));
   const target = useAppSelector(selectNodeDataById(treeName, targetId));
 
@@ -32,21 +31,21 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
   const x2 = target.x + NODE_OFFSET;
   const y2 = target.y + NODE_OFFSET;
 
-  // Node and the browser can differ in the last decimal, changing Emotion's
-  // class names when the landing preview hydrates.
+  // Round geometry consistently across server and browser math implementations.
   const distance = Number(Math.hypot(x2 - x1, y2 - y1).toFixed(6));
   const angle = Number(
     (Math.atan2(y2 - y1, x2 - x1) * (180 / Math.PI)).toFixed(6),
   );
 
-  const sourceColor = getNodeColors(theme, source.color).nodeColor;
-  const targetColor = getNodeColors(theme, target.color).nodeColor;
+  const sourceColor = getNodeColors(source.color).nodeColor;
+  const targetColor = getNodeColors(target.color).nodeColor;
   const gradient = `linear-gradient(to right, ${sourceColor}, ${targetColor})`;
 
   return (
     <>
-      <Box
-        sx={{
+      <div
+        className={styles.edge}
+        style={{
           position: "absolute",
           height: THICKNESS,
           transformOrigin: "0 50%",
@@ -61,20 +60,11 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
           justifyContent: "center",
           alignItems: "center",
           cursor: "pointer",
-
-          opacity: 0.5,
-          "&:hover": {
-            opacity: 1,
-          },
-
-          span: {
-            transform: `rotate(${-angle}deg)`,
-          },
         }}
       >
         {isDirected ? (
-          <Box
-            sx={{
+          <div
+            style={{
               position: "absolute",
               width: 0,
               height: 0,
@@ -87,11 +77,10 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
             }}
           />
         ) : null}
-      </Box>
+      </div>
       {label ? (
-        <Typography
-          component="span"
-          sx={{
+        <span
+          style={{
             position: "absolute",
             top: (y1 + y2) / 2,
             left: (x1 + x2) / 2,
@@ -102,7 +91,7 @@ export const GraphEdge: React.FC<GraphEdgeProps> = ({
           }}
         >
           {label}
-        </Typography>
+        </span>
       ) : null}
     </>
   );

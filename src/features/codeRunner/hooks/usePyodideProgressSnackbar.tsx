@@ -1,6 +1,6 @@
-import { useSnackbar } from "notistack";
 import { useEffect, useRef } from "react";
 
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppSelector } from "#/store/hooks";
 
 import { PyodideLoadingSnackbarContent } from "../ui/PyodideLoadingSnackbarContent";
@@ -39,6 +39,7 @@ export function usePyodideProgressSnackbar(): void {
   useEffect(() => {
     return () => {
       if (hasSnackbarShownRef.current) {
+        hasSnackbarShownRef.current = false;
         closeSnackbar(PYODIDE_LOADING_SNACKBAR_KEY);
       }
     };

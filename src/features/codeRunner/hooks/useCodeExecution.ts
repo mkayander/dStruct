@@ -1,6 +1,5 @@
 "use client";
 
-import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDispatch } from "react-redux";
 import { generate } from "short-uuid";
@@ -14,6 +13,7 @@ import { benchmarkSlice } from "#/features/codeRunner/model/benchmarkSlice";
 import { lessonLine, lessonSlug } from "#/features/studio/lesson";
 import { resetStructuresState } from "#/features/treeViewer/lib";
 import { throttleWithRAF } from "#/shared/lib";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppStore } from "#/store/hooks";
 
 import { reviewedExpectation } from "../lib/checkResult";

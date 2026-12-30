@@ -1,16 +1,4 @@
 "use client";
-
-import {
-  alpha,
-  Box,
-  type BoxProps,
-  keyframes,
-  type SxProps,
-  type Theme,
-  Typography,
-  useTheme,
-} from "@mui/material";
-import clsx from "clsx";
 import React, { useEffect, useRef } from "react";
 
 import {
@@ -22,7 +10,7 @@ import { selectDisableLayoutTransitions } from "#/features/treeViewer/model/edit
 import { safeStringify } from "#/shared/lib/stringifySolutionResult";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
-const nodeSize = "42px";
+import styles from "./nodes.module.css";
 
 const formatNodeLabel = (entry: unknown) => {
   try {
@@ -33,44 +21,8 @@ const formatNodeLabel = (entry: unknown) => {
   }
 };
 
-const nodeProps: SxProps<Theme> = {
-  display: "flex",
-  justifyContent: "center",
-  p: 1,
-  width: nodeSize,
-  height: nodeSize,
-};
-
-const blinkKeyframes = keyframes`
-  0% {
-    transform: scale(1);
-  }
-
-  5% {
-    transform: scale(1.3);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-`;
-
-const pulseKeyframes = keyframes`
-  0% {
-    transform: scale(1);
-  }
-
-  50% {
-    transform: scale(1.1);
-  }
-
-  100% {
-    transform: scale(1);
-  }
-`;
-
 export type NodeBaseProps = Pick<
-  BoxProps,
+  React.ComponentProps<"div">,
   "style" | "onPointerDown" | "onTouchStart"
 > &
   TreeNodeData & {
@@ -96,7 +48,6 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
   onPointerDown,
   onTouchStart,
 }: NodeBaseProps) => {
-  const theme = useTheme();
   const dispatch = useAppDispatch();
   const nodeRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -115,6 +66,7 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
     );
   };
 
+  // Restart repeated operations even when the animation name is unchanged.
   useEffect(() => {
     if (!animation || animationCount === undefined) return;
 
@@ -133,140 +85,51 @@ export const NodeBase: React.FC<NodeBaseProps> = ({
   }, [animation, animationCount]);
 
   return (
-    <Box
-      sx={{
-        position: "absolute",
-        zIndex: 1,
-        width: "fit-content",
-        transition:
-          disableLayoutTransitions || !isCallstackReady ? "none" : "all .05s",
-        ".blink": {
-          animation: `${blinkKeyframes} 0.24s ease-out`,
-        },
-        ".pulse": {
-          animation: `${pulseKeyframes} 0.5s ease-out infinite`,
-        },
-      }}
+    <div
+      className={styles.anchor}
       style={{
         left: x,
         top: y,
+        transition:
+          disableLayoutTransitions || !isCallstackReady
+            ? "none"
+            : "left .05s,top .05s",
       }}
       onPointerDown={onPointerDown}
       onTouchStart={onTouchStart}
     >
       {info && Object.keys(info).length > 0 && (
-        <Box
-          component="dl"
-          sx={{
-            m: 0,
-            py: 0.25,
-            px: 0.75,
-            borderRadius: 1,
-            position: "absolute",
-            bottom: "100%",
-            left: "50%",
-            transform: "translateX(-50%)",
-            bgcolor: "background.paper",
-            boxShadow: 1,
-            color: "text.primary",
-            typography: "caption",
-            whiteSpace: "nowrap",
-            maxWidth: 200,
-            overflow: "hidden",
-            "&:hover": { maxWidth: "none", zIndex: 2 },
-          }}
-        >
+        <dl className={styles.info}>
           {Object.entries(info).map(([key, entry]) => (
-            <Box key={key} sx={{ display: "flex", gap: 0.5 }}>
-              <Box component="dt" sx={{ fontWeight: 600 }}>
-                {key}:
-              </Box>
-              <Box component="dd" sx={{ m: 0 }}>
-                {formatNodeLabel(entry)}
-              </Box>
-            </Box>
+            <div key={key}>
+              <dt>{key}:</dt>
+              <dd>{formatNodeLabel(entry)}</dd>
+            </div>
           ))}
-        </Box>
+        </dl>
       )}
-      <Box
-        ref={nodeRef}
-        sx={{
-          position: "relative",
-          "&:hover": {
-            cursor,
-            "& > .node-overlay": {
-              opacity: "0.1!important",
-            },
-          },
-        }}
-      >
-        <Box
-          component="div"
+      <div ref={nodeRef} className={styles.node} style={{ cursor }}>
+        <button
+          type="button"
           onClick={handleBlink}
           title={String(value)}
-          sx={{
-            ...nodeProps,
-            transition: "all .2s",
-            borderRadius: "50%",
-            background: alpha(nodeColor, 0.3),
-            border: `1px solid ${alpha(nodeColor, 0.22)}`,
-            // Per-node backdrop filters stall WebKit when several nodes move together.
-            "@media (pointer: fine)": { backdropFilter: "blur(4px)" },
-            userSelect: "none",
-            boxShadow: `0px 0px 18px -2px ${alpha(shadowColor, 0.5)}`,
-            color: theme.palette.primary.contrastText,
-          }}
-        />
-        <Typography
-          component="span"
-          color="white"
-          sx={{
-            position: "absolute",
-            top: "50%",
-            left: 0,
-            transform: "translateY(-50%)",
-            width: "100%",
-            textAlign: "center",
-            overflow: "hidden",
-            pointerEvents: "none",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-            padding: "0 4px",
+          className={styles.circle}
+          style={{
+            cursor,
+            background: `color-mix(in srgb,${nodeColor} 30%,transparent)`,
+            borderColor: `color-mix(in srgb,${nodeColor} 22%,transparent)`,
+            boxShadow: `0 0 18px -2px color-mix(in srgb,${shadowColor} 50%,transparent)`,
           }}
         >
           {value}
-        </Typography>
-        <Box
+        </button>
+        <div
           ref={overlayRef}
-          className={clsx("node-overlay")}
-          sx={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            height: "100%",
-            width: "100%",
-            borderRadius: "50%",
-            background: "white",
-            pointerEvents: "none",
-            transition: "opacity .1s",
-            opacity: isHighlighted ? 0.1 : 0,
-          }}
+          className={styles.glow}
+          style={{ opacity: isHighlighted ? 0.1 : undefined }}
         />
-      </Box>
-
-      <Box
-        sx={{
-          position: "absolute",
-          zIndex: -1,
-          top: "13px",
-          left: "50%",
-          transform: "translate(-50%, 0)",
-          width: "18px",
-          height: "18px",
-          borderRadius: "50%",
-          background: nodeColor,
-        }}
-      />
-    </Box>
+      </div>
+      <div className={styles.center} style={{ background: nodeColor }} />
+    </div>
   );
 };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useTheme } from "@mui/material";
+import { useId } from "react";
 import React from "react";
 
 import styles from "./CircularPercentage.module.scss";
@@ -24,7 +24,7 @@ export const CircularPercentage: React.FC<CircularPercentageProps> = ({
   bgColor,
   children,
 }) => {
-  const theme = useTheme();
+  const gradient = useId();
 
   const radius = (SIZE - thickness) / 2;
 
@@ -39,6 +39,10 @@ export const CircularPercentage: React.FC<CircularPercentageProps> = ({
   return (
     <div
       className={styles.root}
+      role="meter"
+      aria-label="Total Questions Solved"
+      aria-valuemin={0}
+      aria-valuemax={100}
       aria-valuenow={Math.round(value)}
       style={{
         height: sizePx,
@@ -47,17 +51,9 @@ export const CircularPercentage: React.FC<CircularPercentageProps> = ({
     >
       <svg viewBox={VIEW_BOX}>
         <defs>
-          <linearGradient
-            id="circle-gradient"
-            x1="100%"
-            y1="-30%"
-            x2="0%"
-            y2="0%"
-          >
-            <stop offset="0%" stopColor={theme.palette.error.light} />
-            <stop offset="20%" stopColor={theme.palette.info.dark} />
-            <stop offset="50%" stopColor={theme.palette.info.light} />
-            <stop offset="100%" stopColor={theme.palette.success.main} />
+          <linearGradient id={gradient} x1="100%" y1="-30%" x2="0%" y2="0%">
+            <stop offset="0%" stopColor="var(--ds-depth-near)" />
+            <stop offset="100%" stopColor="var(--ds-action)" />
           </linearGradient>
         </defs>
         <circle
@@ -65,7 +61,7 @@ export const CircularPercentage: React.FC<CircularPercentageProps> = ({
           cx={SIZE}
           cy={SIZE}
           r={radius}
-          stroke={bgColor || theme.palette.primary.dark}
+          stroke={bgColor || "var(--ds-outline)"}
           strokeWidth={thickness}
           fill="none"
           style={{
@@ -77,7 +73,7 @@ export const CircularPercentage: React.FC<CircularPercentageProps> = ({
           cx={SIZE}
           cy={SIZE}
           r={radius}
-          stroke="url(#circle-gradient)"
+          stroke={`url(#${gradient})`}
           strokeWidth={thickness}
           fill="none"
           style={{

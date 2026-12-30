@@ -1,6 +1,5 @@
 "use client";
 
-import { Box, Stack } from "@mui/material";
 import React, { useMemo } from "react";
 
 import { ArgumentType } from "#/entities/argument/model/argumentObject";
@@ -21,6 +20,7 @@ import { NodesView } from "#/features/treeViewer/ui/NodesView";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 import { useArgumentsParsing, useNodesRuntimeUpdates } from "../hooks";
+import styles from "./nodes.module.css";
 
 type TreeViewerProps = {
   playbackInterval: number;
@@ -107,7 +107,7 @@ export const TreeViewer: React.FC<TreeViewerProps> = ({
   }, [arrayState]);
 
   return (
-    <Box
+    <div
       onLostPointerCapture={(event) => {
         if (nodeDragState?.pointerId === event.pointerId)
           dispatch(editorSlice.actions.clear());
@@ -123,38 +123,16 @@ export const TreeViewer: React.FC<TreeViewerProps> = ({
           }),
         );
       }}
-      sx={{
-        display: "flex",
-        flexDirection: "column",
-        rowGap: 1,
-        borderRadius: 1,
-        position: "relative",
-        minHeight: "100%",
-        width: "100%",
-        flexGrow: 1,
-      }}
+      className={styles.layout}
     >
       {binaryTrees.length ? (
-        <Box
-          sx={{
-            height: "100%",
-          }}
-        >
-          {binaryTrees}
-        </Box>
+        <div style={{ height: "100%" }}>{binaryTrees}</div>
       ) : null}
       {treeStructures.graph.map(({ name, treeState }) => (
         <NodesView key={name} treeName={name} data={treeState} />
       ))}
       {arrayStructures?.length || treeStructures.linkedList.length ? (
-        <Stack
-          spacing={2}
-          sx={{
-            width: "fit-content",
-            minWidth: "100%",
-            m: 2,
-          }}
-        >
+        <div className={styles.rows}>
           {arrayStructures}
           <br />
 
@@ -166,15 +144,15 @@ export const TreeViewer: React.FC<TreeViewerProps> = ({
                 key={name}
                 treeName={name}
                 data={treeState}
-                sx={{
+                style={{
                   position: "relative",
                   height: "42px",
                 }}
               />
             );
           })}
-        </Stack>
+        </div>
       ) : null}
-    </Box>
+    </div>
   );
 };

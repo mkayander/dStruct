@@ -1,12 +1,10 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { act, renderHook } from "@testing-library/react";
-import { SnackbarProvider } from "notistack";
 import React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { clearStoredCookieConsent } from "#/features/cookieConsent/lib/consentStorage";
 import type * as SharedHooks from "#/shared/hooks";
-import { theme } from "#/themes";
+import { SnackbarProvider } from "#/shared/ui/providers/ClientSnackbarProvider";
 
 vi.mock("#/shared/hooks", async (importOriginal) => {
   const { mockUseI18nContext } = await import("#/shared/testUtils");
@@ -22,7 +20,7 @@ const { useCookieConsent } =
 
 const wrapper = ({ children }: { children: React.ReactNode }) => (
   <SnackbarProvider>
-    <ThemeProvider theme={theme}>{children}</ThemeProvider>
+    <>{children}</>
   </SnackbarProvider>
 );
 

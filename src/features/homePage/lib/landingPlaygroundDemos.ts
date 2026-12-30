@@ -1,9 +1,7 @@
-import AccountTree from "@mui/icons-material/AccountTree";
-import Hub from "@mui/icons-material/Hub";
-import MapIcon from "@mui/icons-material/Map";
-import ViewModule from "@mui/icons-material/ViewModule";
+import { createElement } from "react";
 
 import type { TranslationFunctions } from "#/i18n/i18n-types";
+import { Glyph } from "#/shared/ui/studio/Controls";
 
 /**
  * Curated playground deep-links on the marketing home page.
@@ -13,22 +11,22 @@ export const LANDING_PLAYGROUND_DEMOS = [
   {
     id: "tree",
     href: "/playground/invert-binary-tree?view=code",
-    Icon: AccountTree,
+    Icon: () => createElement(Glyph, { name: "tree" }),
   },
   {
     id: "graph",
     href: "/playground/find-if-path-exists-in-graph?view=code",
-    Icon: Hub,
+    Icon: () => createElement(Glyph, { name: "edges" }),
   },
   {
     id: "grid",
     href: "/playground/shortest-path-in-binary-matrix?view=code",
-    Icon: ViewModule,
+    Icon: () => createElement(Glyph, { name: "chart" }),
   },
   {
     id: "trie",
     href: "/playground/replace-words?view=code",
-    Icon: MapIcon,
+    Icon: () => createElement(Glyph, { name: "folder" }),
   },
 ] as const;
 

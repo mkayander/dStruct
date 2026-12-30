@@ -1,0 +1,96 @@
+.root {
+  font: 500 13px/1.5 var(--ds-font-body);
+  font-variant-numeric: tabular-nums;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.stats dt,
+.unit,
+.index,
+.axis {
+  color: var(--ds-secondary);
+  font-size: 12px;
+}
+.stats dd {
+  margin: 0;
+  font-weight: 600;
+}
+.plot {
+  margin: 22px 0 0;
+  --series: var(--ds-action);
+}
+.plot + .plot {
+  --series: var(--ds-depth-near);
+}
+.plot figcaption {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+.graph {
+  display: grid;
+  grid-template-columns: 56px 1fr;
+}
+.graph svg {
+  width: 100%;
+  height: 160px;
+  color: var(--series);
+  touch-action: pan-y;
+}
+.axis,
+.index {
+  display: flex;
+  justify-content: space-between;
+}
+.axis {
+  flex-direction: column;
+  text-align: end;
+  padding-block: 4px;
+}
+.index {
+  margin-inline: 60px 6px;
+}
+.plot input {
+  width: calc(100% - 60px);
+  margin: 0 0 0 56px;
+  accent-color: var(--series);
+  height: 32px;
+}
+.plot output {
+  color: var(--series);
+}
+.plot summary {
+  cursor: pointer;
+  color: var(--ds-secondary);
+  padding-block: 8px;
+}
+.table {
+  max-height: 200px;
+  overflow: auto;
+}
+.table table {
+  width: 100%;
+  text-align: left;
+}
+.table td,
+.table th {
+  padding: 6px;
+  border-bottom: 1px solid var(--ds-outline);
+}
+@media (forced-colors: active) {
+  .graph svg {
+    color: CanvasText;
+  }
+  .graph path {
+    stroke: GrayText;
+  }
+}
+@container (min-width:650px) {
+  .stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
