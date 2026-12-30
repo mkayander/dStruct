@@ -16,7 +16,6 @@ import { useSearchParams } from "next/navigation";
 import React, { useRef, useState } from "react";
 
 import { hasGraphArgumentsSelector } from "#/entities/dataStructures/node/model/nodeSlice";
-import { BenchmarkView } from "#/features/benchmark/ui/BenchmarkView";
 import { selectCallstackIsReady } from "#/features/callstack/model/callstackSlice";
 import liveStyles from "#/features/studio/live.module.css";
 import {
@@ -43,6 +42,12 @@ import {
 } from "../hooks";
 import { resetStructuresState } from "../lib";
 
+// Keep the charting library out of the default Structure Viewer tab.
+const BenchmarkView = dynamic(() =>
+  import("#/features/benchmark/ui/BenchmarkView").then(
+    (module) => module.BenchmarkView,
+  ),
+);
 const LiveStructure = dynamic(() =>
   import("#/features/studio/LiveStructure").then(
     (module) => module.LiveStructure,

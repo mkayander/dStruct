@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { openMetadataDocument } from "./helpers/metadataDocument";
 import { hasCanonicalPlaygroundSlugPath } from "./helpers/playgroundRoute";
 
 /**
@@ -17,8 +18,7 @@ test.describe("locale migration L3b legacy redirects", () => {
   });
 
   test("internal-marketing en home redirects to /", async ({ page }) => {
-    const response = await page.goto("/internal-marketing/en");
-    expect(response?.status()).toBeLessThan(400);
+    await openMetadataDocument(page, "/internal-marketing/en");
     await expect(page).toHaveURL(/\/$/);
     await expect(page).toHaveTitle(/dStruct/);
   });
@@ -26,7 +26,7 @@ test.describe("locale migration L3b legacy redirects", () => {
   test("internal-marketing en privacy redirects to /privacy", async ({
     page,
   }) => {
-    await page.goto("/internal-marketing/en/privacy");
+    await openMetadataDocument(page, "/internal-marketing/en/privacy");
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -37,7 +37,7 @@ test.describe("locale migration L3b legacy redirects", () => {
   test("internal-marketing de daily redirects to /de/daily", async ({
     page,
   }) => {
-    await page.goto("/internal-marketing/de/daily");
+    await openMetadataDocument(page, "/internal-marketing/de/daily");
     await expect(page).toHaveURL(/\/de\/daily$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
@@ -66,7 +66,7 @@ test.describe("locale migration L3b legacy redirects", () => {
   });
 
   test("/en/privacy redirects to unprefixed /privacy", async ({ page }) => {
-    await page.goto("/en/privacy");
+    await openMetadataDocument(page, "/en/privacy");
     await expect(page).toHaveURL(/\/privacy$/);
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",

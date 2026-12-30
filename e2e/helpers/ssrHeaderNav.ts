@@ -39,7 +39,7 @@ export async function fetchDocumentHtml(
   userAgent: string,
 ): Promise<string> {
   const response = await request.get(path, {
-    headers: { "user-agent": userAgent },
+    headers: { "user-agent": userAgent + " dStruct-Playwright/1.0" },
   });
   expect(response.ok()).toBe(true);
   return response.text();
