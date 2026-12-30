@@ -9,7 +9,7 @@ import {
 } from "react";
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
-import { Control, Glyph } from "#/shared/ui/studio/Controls";
+import { Control, Glyph, Select } from "#/shared/ui/studio/Controls";
 
 import styles from "./graph.module.css";
 import { graphCode } from "./graphCode";
@@ -392,7 +392,7 @@ export default function GraphPlayer({
                     <span>
                       {index + 1}/{last + 1}
                     </span>
-                    <select
+                    <Select
                       aria-label={LL.STUDIO_SPEED()}
                       value={speed}
                       onChange={(event) => setSpeed(+event.target.value)}
@@ -402,7 +402,7 @@ export default function GraphPlayer({
                           {rate}×
                         </option>
                       ))}
-                    </select>
+                    </Select>
                   </div>
                 </div>
               </div>

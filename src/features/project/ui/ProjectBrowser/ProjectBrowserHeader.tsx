@@ -73,7 +73,8 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
         key={revision}
         ref={searchInputRef}
         name="search-project-browser"
-        placeholder=" "
+        placeholder={LL.SEARCH_PROJECTS()}
+        leading={<Glyph name="search" />}
         label={LL.SEARCH_PROJECTS()}
         value={searchValue}
         onChange={(value) => onSearchChange(value.trim())}
@@ -112,6 +113,7 @@ export const ProjectBrowserHeader: React.FC<ProjectBrowserHeaderProps> = ({
           aria-expanded={filters}
           onClick={() => setFilters(true)}
         >
+          <Glyph name="adjust" />
           {LL.FILTERS()}
           {count > 0 ? " · " + count : ""}
         </Control>

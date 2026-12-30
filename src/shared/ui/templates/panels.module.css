@@ -6,8 +6,8 @@
   height: 100%;
   width: 100%;
   position: relative;
-  border: 1px solid var(--ds-outline);
-  border-radius: 8px;
+  border: var(--workspace-border, 1px) solid var(--ds-outline);
+  border-radius: var(--workspace-radius, 16px);
 }
 .handle {
   flex: 0 0 12px;
@@ -34,7 +34,7 @@
 .split {
   box-sizing: border-box;
   width: 100%;
-  padding: 0 8px 8px;
+  padding: 4px clamp(8px, 1vw, 18px) clamp(8px, 1vw, 18px);
   overflow: hidden;
 }
 .columns,
