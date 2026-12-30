@@ -1,6 +1,7 @@
 import { getAll } from "@vercel/edge-config";
 import { type NextRequest, NextResponse } from "next/server";
 
+import { playgroundSandbox } from "#/features/sandbox/release";
 import { baseLocale, locales } from "#/i18n/i18n-util";
 import { isDefaultLocalePublicMarketingPath } from "#/i18n/localeMigrationRouting";
 import {
@@ -52,20 +53,28 @@ function nextWithLocaleHeader(
   if (parsePlaygroundPathname(pathname)) {
     applyDeviceHintResponseHeaders(response);
   }
-  // Isolate only direct navigations into the local execution lab. Shared
-  // memory stays between its frame and worker, never in the app channel.
+  // Scope isolation to execution documents. Duplicate view parameters
+  // are not a valid entry and must follow ordinary Playground routing.
+  const views = request.nextUrl.searchParams.getAll("view");
   if (
-    process.env.DSTRUCT_LOCAL_RUNNER === "1" &&
-    request.headers.get("host") === "localhost:3113" &&
-    (pathname === "/playground" || pathname === "/" + locale + "/playground") &&
-    request.nextUrl.searchParams.get("view") === "sandbox"
+    pathname === "/sandbox" ||
+    ((pathname === "/playground" ||
+      pathname === "/" + locale + "/playground") &&
+      views.length === 1 &&
+      (views[0] === "sandbox" || views[0] === "pip"))
   ) {
-    response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-    response.headers.set("Cross-Origin-Embedder-Policy", "require-corp");
-    response.headers.set(
-      "Permissions-Policy",
-      'cross-origin-isolated=(self "http://127.0.0.1:4174")',
-    );
+    const { local, available } = playgroundSandbox(request.headers.get("host"));
+    if (available && (!local || pathname !== "/sandbox")) {
+      const runner = local
+        ? "http://127.0.0.1:4174"
+        : "https://dstruct-runner.vercel.app";
+      response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
+      response.headers.set("Cross-Origin-Embedder-Policy", "require-corp");
+      response.headers.set(
+        "Permissions-Policy",
+        'cross-origin-isolated=(self "' + runner + '")',
+      );
+    }
   }
   return response;
 }
@@ -89,7 +98,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.json(config ?? {});
   }
 
-  if (isDefaultLocalePublicMarketingPath(pathname)) {
+  if (pathname === "/sandbox" || isDefaultLocalePublicMarketingPath(pathname)) {
     return nextWithLocaleHeader(request, baseLocale, pathname);
   }
 
