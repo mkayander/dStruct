@@ -1,7 +1,6 @@
 "use client";
 
 import type { OnDragEndResponder } from "@hello-pangea/dnd";
-import { useSnackbar } from "notistack";
 import React, { useEffect } from "react";
 import { generate } from "short-uuid";
 
@@ -34,6 +33,7 @@ import { useMobileLayout } from "#/shared/hooks";
 import { usePlaygroundSlugs } from "#/shared/hooks";
 import { useI18nContext } from "#/shared/hooks";
 import { usePrevious } from "#/shared/hooks";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";

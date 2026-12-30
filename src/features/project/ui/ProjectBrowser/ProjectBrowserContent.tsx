@@ -1,4 +1,3 @@
-import { Box } from "@mui/material";
 import React, { useRef } from "react";
 
 import { practice, practiceSlug } from "#/features/studio/practice";
@@ -74,14 +73,14 @@ export const ProjectBrowserContent: React.FC<ProjectBrowserContentProps> = ({
           ))}
         </div>
       )}
-      <Box sx={{ flex: 1, overflow: "hidden" }}>
+      <div style={{ flex: 1, minHeight: 0, overflow: "hidden" }}>
         <ProjectBrowserList
           projects={isCurrentFilter ? accumulatedProjects : undefined}
           isLoading={!isCurrentFilter || browseProjects.isLoading}
           selectedProjectSlug={projectSlug}
           onSelectProject={onSelectProject}
         />
-      </Box>
+      </div>
     </>
   );
 };

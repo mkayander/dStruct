@@ -1,6 +1,5 @@
 "use client";
 
-import { useSnackbar } from "notistack";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 
 import { CookieConsentBanner } from "#/features/cookieConsent/ui/CookieConsentBanner";
@@ -8,6 +7,7 @@ import { MOBILE_PHASE_NAV_HEIGHT } from "#/features/playground/ui/MobilePhaseNav
 import { useI18nContext, useRoutePathname } from "#/shared/hooks";
 import { useMobileLayout } from "#/shared/hooks/useMobileLayout";
 import { useThanosDisintegrate } from "#/shared/ui/effects/thanosDisintegrate";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 
 type CookieConsentBannerWithDismissEffectProps = {
   isSettingsView: boolean;

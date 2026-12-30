@@ -1,13 +1,11 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { SnackbarProvider } from "notistack";
-import type * as Notistack from "notistack";
 import { describe, expect, it, vi } from "vitest";
 
 import type * as SharedHooks from "#/shared/hooks";
 import { mockUseI18nContext } from "#/shared/testUtils";
-import { theme } from "#/themes";
+import { SnackbarProvider } from "#/shared/ui/providers/ClientSnackbarProvider";
+import type * as Notifications from "#/shared/ui/providers/ClientSnackbarProvider";
 
 import { CookieConsentBannerWithDismissEffect } from "../CookieConsentBannerWithDismissEffect";
 
@@ -42,16 +40,19 @@ vi.mock("#/shared/ui/effects/thanosDisintegrate", () => ({
 
 const enqueueSnackbarMock = vi.fn();
 
-vi.mock("notistack", async (importOriginal) => {
-  const actual = await importOriginal<typeof Notistack>();
-  return {
-    ...actual,
-    useSnackbar: () => ({
-      enqueueSnackbar: enqueueSnackbarMock,
-      closeSnackbar: vi.fn(),
-    }),
-  };
-});
+vi.mock(
+  "#/shared/ui/providers/ClientSnackbarProvider",
+  async (importOriginal) => {
+    const actual = await importOriginal<typeof Notifications>();
+    return {
+      ...actual,
+      useSnackbar: () => ({
+        enqueueSnackbar: enqueueSnackbarMock,
+        closeSnackbar: vi.fn(),
+      }),
+    };
+  },
+);
 
 describe("CookieConsentBannerWithDismissEffect", () => {
   const renderBanner = (props: {
@@ -60,7 +61,7 @@ describe("CookieConsentBannerWithDismissEffect", () => {
     onCompleteDismiss?: () => void;
   }) =>
     render(
-      <ThemeProvider theme={theme}>
+      <>
         <SnackbarProvider>
           <CookieConsentBannerWithDismissEffect
             isSettingsView={false}
@@ -71,7 +72,7 @@ describe("CookieConsentBannerWithDismissEffect", () => {
             onCompleteDismiss={props.onCompleteDismiss ?? vi.fn()}
           />
         </SnackbarProvider>
-      </ThemeProvider>,
+      </>,
     );
 
   it("persists consent before the disintegrate animation finishes", async () => {

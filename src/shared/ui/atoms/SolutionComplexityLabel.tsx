@@ -1,4 +1,3 @@
-import { Stack, Typography } from "@mui/material";
 import React from "react";
 
 import type { UseTRPCQueryResult } from "#/server/api/trpc";
@@ -14,39 +13,12 @@ export const SolutionComplexityLabel: React.FC<
   if (!solution.data) return null;
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        i: {
-          whiteSpace: "nowrap",
-          color: "text.secondary",
-          fontSize: 11,
-          fontWeight: "normal",
-        },
-      }}
-    >
-      {solution.data.timeComplexity && (
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: "bold",
-          }}
-        >
-          <i>TC:</i> {solution.data.timeComplexity}
-          {solution.data.spaceComplexity && <i>&nbsp; | </i>}
-        </Typography>
-      )}
+    <small style={{ color: "var(--ds-secondary)" }}>
+      {solution.data.timeComplexity && <>TC: {solution.data.timeComplexity}</>}
+      {solution.data.timeComplexity && solution.data.spaceComplexity && " · "}
       {solution.data.spaceComplexity && (
-        <Typography
-          variant="body2"
-          sx={{
-            fontWeight: "bold",
-          }}
-        >
-          <i>SC:</i> {solution.data.spaceComplexity}
-        </Typography>
+        <>SC: {solution.data.spaceComplexity}</>
       )}
-    </Stack>
+    </small>
   );
 };

@@ -28,7 +28,6 @@ import { signIn, useSession } from "next-auth/react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useSnackbar } from "notistack";
 import React, { type MouseEvent, useState } from "react";
 
 import { MOBILE_APPBAR_HEIGHT } from "#/features/appBar/constants";
@@ -42,6 +41,7 @@ import { useI18nContext, useRoutePathname } from "#/shared/hooks";
 import { useProfileImageUploader } from "#/shared/hooks";
 import { useHasMounted } from "#/shared/hooks/useHasMounted";
 import { getImageUrl } from "#/shared/lib";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppSelector } from "#/store/hooks";
 
 const AVATAR_PLACEHOLDER = "/avatars/placeholder.png";

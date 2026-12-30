@@ -1,5 +1,3 @@
-import { Box, LinearProgress, Typography } from "@mui/material";
-
 import { useAppSelector } from "#/store/hooks";
 
 /**
@@ -17,21 +15,9 @@ export const BenchmarkProgressSnackbarContent: React.FC = () => {
       : 0;
 
   return (
-    <Box sx={{ minWidth: 220 }}>
-      <Typography variant="body2">
-        Benchmark: {progress.current} / {progress.total} iterations
-      </Typography>
-      <LinearProgress
-        variant="determinate"
-        color="success"
-        value={value}
-        sx={{
-          mt: 1,
-          "& .MuiLinearProgress-bar": {
-            transition: "none",
-          },
-        }}
-      />
-    </Box>
+    <label>
+      Benchmark: {progress.current} / {progress.total} iterations
+      <progress max={100} value={value} />
+    </label>
   );
 };

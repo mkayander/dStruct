@@ -1,4 +1,3 @@
-import { Box, CircularProgress } from "@mui/material";
 import React, { useCallback, useMemo } from "react";
 import { Virtuoso } from "react-virtuoso";
 
@@ -11,6 +10,7 @@ import {
   selectCurrentPage,
   selectHasMore,
 } from "../../model/projectBrowserSlice";
+import styles from "./browser.module.css";
 import { useProjectBrowserContext } from "./ProjectBrowserContext";
 import { ProjectBrowserEmpty } from "./ProjectBrowserEmpty";
 import { ProjectBrowserItem } from "./ProjectBrowserItem";
@@ -31,26 +31,6 @@ const ITEM_HEIGHT = 76;
 
 // Space after last item when bottom nav bar overlaps (mobile playground)
 const BOTTOM_SPACER_HEIGHT = "calc(38px + env(safe-area-inset-bottom, 0px))";
-
-// List component for Virtuoso
-const VirtuosoList: React.FC<{
-  children?: React.ReactNode;
-  ref?: React.Ref<HTMLDivElement>;
-}> = ({ children, ref, ...props }) => (
-  <Box
-    component="ul"
-    role="list"
-    ref={ref}
-    {...props}
-    sx={{
-      listStyle: "none",
-      p: 0,
-      m: 0,
-    }}
-  >
-    {children}
-  </Box>
-);
 
 export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
   projects,
@@ -86,19 +66,14 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
     (_index: number, project: ProjectBrief) => {
       const handleClick = () => onSelectProject(project.slug);
       return (
-        <Box
-          component="li"
-          sx={{
-            listStyle: "none",
-          }}
-        >
+        <div role="listitem" className={styles.entry}>
           <ProjectBrowserItem
             project={project}
             hideCategory={selectedCategories.length === 1}
             isSelected={project.slug === selectedProjectSlug}
             onClick={handleClick}
           />
-        </Box>
+        </div>
       );
     },
     [selectedProjectSlug, onSelectProject, selectedCategories.length],
@@ -108,19 +83,10 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
   const Footer = useMemo(
     () => (
       <>
-        {isLoading && hasMoreData && (
-          <Box
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              p: 2,
-            }}
-          >
-            <CircularProgress size={24} />
-          </Box>
+        {isLoading && hasMoreData && <progress />}
+        {isMobile && (
+          <div style={{ height: BOTTOM_SPACER_HEIGHT }} aria-hidden />
         )}
-        {isMobile && <Box sx={{ height: BOTTOM_SPACER_HEIGHT }} aria-hidden />}
       </>
     ),
     [isLoading, hasMoreData, isMobile],
@@ -128,7 +94,6 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
 
   const components = useMemo(
     () => ({
-      List: VirtuosoList,
       Footer: () => Footer,
     }),
     [Footer],
@@ -141,14 +106,9 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
   // Skeleton item renderer for initial load
   const skeletonItemContent = useCallback(
     (_index: number) => (
-      <Box
-        component="li"
-        sx={{
-          listStyle: "none",
-        }}
-      >
+      <div role="listitem" className={styles.entry}>
         <ProjectBrowserItemSkeleton />
-      </Box>
+      </div>
     ),
     [],
   );
@@ -158,11 +118,9 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
     // Estimate ~10 items visible at once (adjust based on viewport)
     const skeletonCount = 10;
     return (
-      <Box
-        sx={{
-          height: "100%",
-          width: "100%",
-        }}
+      <div
+        role="list"
+        className={styles.list}
         aria-live="polite"
         aria-busy={true}
       >
@@ -173,14 +131,13 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
           fixedItemHeight={ITEM_HEIGHT}
           style={{ height: "100%", width: "100%" }}
           components={{
-            List: VirtuosoList,
             Footer: () =>
               isMobile ? (
-                <Box sx={{ height: BOTTOM_SPACER_HEIGHT }} aria-hidden />
+                <div style={{ height: BOTTOM_SPACER_HEIGHT }} aria-hidden />
               ) : null,
           }}
         />
-      </Box>
+      </div>
     );
   }
 
@@ -197,11 +154,9 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
   }
 
   return (
-    <Box
-      sx={{
-        height: "100%",
-        width: "100%",
-      }}
+    <div
+      role="list"
+      className={styles.list}
       aria-live="polite"
       aria-busy={isLoading}
     >
@@ -214,6 +169,6 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
         style={{ height: "100%", width: "100%" }}
         components={components}
       />
-    </Box>
+    </div>
   );
 };

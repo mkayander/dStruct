@@ -1,15 +1,6 @@
-import ManageAccounts from "@mui/icons-material/ManageAccounts";
-import {
-  Button,
-  CircularProgress,
-  Stack,
-  TextField,
-  Typography,
-} from "@mui/material";
 import { deleteCookie, setCookie } from "cookies-next";
 import { useFormik } from "formik";
 import { useSession } from "next-auth/react";
-import { useSnackbar } from "notistack";
 import React from "react";
 
 import {
@@ -18,7 +9,12 @@ import {
 } from "#/graphql/generated";
 import { api } from "#/shared/api";
 import { useI18nContext } from "#/shared/hooks";
+import { Field } from "#/shared/ui/molecules/Field";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
+import { Control } from "#/shared/ui/studio/Controls";
 import { DataSection } from "#/shared/ui/templates/DataSection";
+
+import styles from "./profile.module.css";
 
 export const UserSettings: React.FC = () => {
   const { LL } = useI18nContext();
@@ -49,7 +45,14 @@ export const UserSettings: React.FC = () => {
   );
 
   const handleLinkedUserReset = async () => {
-    await unlinkUser.mutate();
+    try {
+      await unlinkUser.mutateAsync();
+      deleteCookie("LEETCODE_SESSION");
+    } catch (error) {
+      if (error instanceof Error)
+        enqueueSnackbar(error.message, { variant: "error" });
+      return;
+    }
     await trpcUtils.user.getById.invalidate(userId);
     await refetch();
   };
@@ -69,43 +72,49 @@ export const UserSettings: React.FC = () => {
       return errors;
     },
     onSubmit: async ({ username, token }, { setErrors }) => {
-      setCookie("LEETCODE_SESSION", token);
+      try {
+        setCookie("LEETCODE_SESSION", token);
 
-      const { data: globalData } = await getGlobalData();
+        const { data: globalData } = await getGlobalData();
 
-      const extUsername = globalData?.userStatus.username;
+        const extUsername = globalData?.userStatus.username;
 
-      if (!extUsername) {
-        setErrors({ token: "Invalid token!" });
-        deleteCookie("LEETCODE_SESSION");
-        return;
-      }
+        if (!extUsername) {
+          setErrors({ token: "Invalid token!" });
+          deleteCookie("LEETCODE_SESSION");
+          return;
+        }
 
-      if (extUsername !== username) {
-        setErrors({
-          username: "Username does not match the token!",
+        if (extUsername !== username) {
+          setErrors({
+            username: "Username does not match the token!",
+          });
+          deleteCookie("LEETCODE_SESSION");
+          return;
+        }
+
+        const { data } = await getUserProfile({
+          variables: { username: username },
         });
+
+        if (!data?.matchedUser) {
+          deleteCookie("LEETCODE_SESSION");
+          setErrors({ username: "No user with given username found!" });
+          return;
+        }
+
+        const { userAvatar } = data.matchedUser.profile;
+
+        await linkUser.mutateAsync({
+          username,
+          userAvatar: userAvatar || "none",
+          token,
+        });
+      } catch (error) {
         deleteCookie("LEETCODE_SESSION");
+        if (error instanceof Error) setErrors({ token: error.message });
         return;
       }
-
-      const { data } = await getUserProfile({
-        variables: { username: username },
-      });
-
-      if (!data?.matchedUser) {
-        setErrors({ username: "No user with given username found!" });
-        return;
-      }
-
-      const { userAvatar } = data.matchedUser.profile;
-
-      await linkUser.mutate({
-        username,
-        userAvatar: userAvatar || "none",
-        token,
-      });
-
       enqueueSnackbar("User linked successfully! 🔗", {
         variant: "success",
       });
@@ -116,61 +125,47 @@ export const UserSettings: React.FC = () => {
   });
 
   return (
-    <DataSection title={LL.USER_SETTINGS()} Icon={ManageAccounts}>
-      <Stack spacing={2}>
-        {user?.leetCodeUsername ? (
-          <>
-            <Typography>{LL.YOUR_LEETCODE_ACCOUNT_NAME()}</Typography>
-            <Typography>{user.leetCodeUsername}</Typography>
-            <Button
-              disabled={unlinkUser.isPending}
-              color="error"
-              variant="outlined"
-              onClick={handleLinkedUserReset}
-            >
-              {LL.RESET()}
-            </Button>
-          </>
-        ) : (
-          <form onSubmit={formik.handleSubmit}>
-            <Stack spacing={2}>
-              <TextField
-                name="username"
-                label={LL.USERNAME()}
-                variant="outlined"
-                fullWidth
-                onChange={formik.handleChange}
-                value={formik.values.username}
-                error={Boolean(formik.errors.username)}
-                helperText={formik.errors.username}
-              />
-              <TextField
-                name="token"
-                label={LL.TOKEN()}
-                variant="outlined"
-                fullWidth
-                onChange={formik.handleChange}
-                value={formik.values.token}
-                error={Boolean(formik.errors.token)}
-                helperText={formik.errors.token}
-              />
-              <Button
-                type="submit"
-                variant="contained"
-                color="primary"
-                disabled={formik.isSubmitting || loading}
-                startIcon={
-                  formik.isSubmitting || loading ? (
-                    <CircularProgress size="1rem" />
-                  ) : null
-                }
-              >
-                {LL.SUBMIT()}
-              </Button>
-            </Stack>
-          </form>
-        )}
-      </Stack>
+    <DataSection title={LL.USER_SETTINGS()} isLoading={isLoading}>
+      {user?.leetCodeUsername ? (
+        <div className={styles.form}>
+          <span>{LL.YOUR_LEETCODE_ACCOUNT_NAME()}</span>
+          <strong>{user.leetCodeUsername}</strong>
+          <Control disabled={loading} onClick={handleLinkedUserReset}>
+            {LL.RESET()}
+          </Control>
+        </div>
+      ) : (
+        <form className={styles.form} onSubmit={formik.handleSubmit}>
+          <Field
+            name="username"
+            label={LL.USERNAME()}
+            autoComplete="username"
+            required
+            onChange={formik.handleChange}
+            value={formik.values.username}
+            error={Boolean(formik.errors.username)}
+            helperText={formik.errors.username}
+          />
+          <Field
+            name="token"
+            label={LL.TOKEN()}
+            required
+            type="password"
+            autoComplete="off"
+            onChange={formik.handleChange}
+            value={formik.values.token}
+            error={Boolean(formik.errors.token)}
+            helperText={formik.errors.token}
+          />
+          <Control
+            type="submit"
+            data-primary="true"
+            disabled={formik.isSubmitting || loading}
+          >
+            {LL.SUBMIT()}
+          </Control>
+        </form>
+      )}
     </DataSection>
   );
 };

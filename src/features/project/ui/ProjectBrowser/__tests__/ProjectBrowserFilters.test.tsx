@@ -1,4 +1,3 @@
-import { ThemeProvider } from "@mui/material/styles";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Provider as ReduxProvider } from "react-redux";
@@ -9,7 +8,6 @@ import { createTranslationFunctions } from "#/i18n/createTranslationFunctions";
 import en from "#/i18n/en/index";
 import type { Translation } from "#/i18n/i18n-types";
 import { makeStore } from "#/store/makeStore";
-import { theme } from "#/themes";
 
 import { ProjectBrowserProvider } from "../ProjectBrowserContext";
 import { ProjectBrowserFilters } from "../ProjectBrowserFilters";
@@ -57,18 +55,15 @@ const renderWithProviders = (ui: React.ReactElement) => {
   const i18nValue = createMockI18n();
   return render(
     <ReduxProvider store={store}>
-      <ThemeProvider theme={theme}>
-        <I18nContext.Provider value={i18nValue}>
-          <ProjectBrowserProvider>{ui}</ProjectBrowserProvider>
-        </I18nContext.Provider>
-      </ThemeProvider>
+      <I18nContext.Provider value={i18nValue}>
+        <ProjectBrowserProvider>{ui}</ProjectBrowserProvider>
+      </I18nContext.Provider>
     </ReduxProvider>,
   );
 };
 
 describe("ProjectBrowserFilters", () => {
   const mockOnClose = vi.fn();
-  const mockAnchorEl = document.createElement("button");
 
   beforeEach(() => {
     resetAllMocks();
@@ -80,13 +75,7 @@ describe("ProjectBrowserFilters", () => {
       param === "mine" ? "true" : "",
       vi.fn(),
     ]);
-    renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open
-        onClose={mockOnClose}
-      />,
-    );
+    renderWithProviders(<ProjectBrowserFilters open onClose={mockOnClose} />);
     expect(
       screen.queryByRole("checkbox", { name: /my projects/i }),
     ).not.toBeInTheDocument();
@@ -103,13 +92,7 @@ describe("ProjectBrowserFilters", () => {
       param === "mine" ? [current, setMine] : ["", vi.fn()],
     );
     const user = userEvent.setup();
-    renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open
-        onClose={mockOnClose}
-      />,
-    );
+    renderWithProviders(<ProjectBrowserFilters open onClose={mockOnClose} />);
     const checkbox = screen.getByRole("checkbox", {
       name: "Show only my projects",
     });
@@ -121,11 +104,7 @@ describe("ProjectBrowserFilters", () => {
 
   it("should render filters panel when open", () => {
     renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open={true}
-        onClose={mockOnClose}
-      />,
+      <ProjectBrowserFilters open={true} onClose={mockOnClose} />,
     );
 
     // Check for "Filters" text (translated)
@@ -134,11 +113,7 @@ describe("ProjectBrowserFilters", () => {
 
   it("should not render when closed", () => {
     renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open={false}
-        onClose={mockOnClose}
-      />,
+      <ProjectBrowserFilters open={false} onClose={mockOnClose} />,
     );
 
     expect(screen.queryByText("Filters")).not.toBeInTheDocument();
@@ -146,11 +121,7 @@ describe("ProjectBrowserFilters", () => {
 
   it("should render difficulty toggle buttons", () => {
     renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open={true}
-        onClose={mockOnClose}
-      />,
+      <ProjectBrowserFilters open={true} onClose={mockOnClose} />,
     );
 
     expect(screen.getByText("Easy")).toBeInTheDocument();
@@ -164,17 +135,11 @@ describe("ProjectBrowserFilters", () => {
     const i18nValue = createMockI18n();
     render(
       <ReduxProvider store={makeStore()}>
-        <ThemeProvider theme={theme}>
-          <I18nContext.Provider value={i18nValue}>
-            <ProjectBrowserProvider>
-              <ProjectBrowserFilters
-                anchorEl={mockAnchorEl}
-                open={true}
-                onClose={mockOnClose}
-              />
-            </ProjectBrowserProvider>
-          </I18nContext.Provider>
-        </ThemeProvider>
+        <I18nContext.Provider value={i18nValue}>
+          <ProjectBrowserProvider>
+            <ProjectBrowserFilters open={true} onClose={mockOnClose} />
+          </ProjectBrowserProvider>
+        </I18nContext.Provider>
       </ReduxProvider>,
     );
 
@@ -192,17 +157,11 @@ describe("ProjectBrowserFilters", () => {
     const i18nValue = createMockI18n();
     render(
       <ReduxProvider store={makeStore()}>
-        <ThemeProvider theme={theme}>
-          <I18nContext.Provider value={i18nValue}>
-            <ProjectBrowserProvider>
-              <ProjectBrowserFilters
-                anchorEl={mockAnchorEl}
-                open={true}
-                onClose={mockOnClose}
-              />
-            </ProjectBrowserProvider>
-          </I18nContext.Provider>
-        </ThemeProvider>
+        <I18nContext.Provider value={i18nValue}>
+          <ProjectBrowserProvider>
+            <ProjectBrowserFilters open={true} onClose={mockOnClose} />
+          </ProjectBrowserProvider>
+        </I18nContext.Provider>
       </ReduxProvider>,
     );
 
@@ -226,17 +185,11 @@ describe("ProjectBrowserFilters", () => {
     const i18nValue = createMockI18n();
     render(
       <ReduxProvider store={makeStore()}>
-        <ThemeProvider theme={theme}>
-          <I18nContext.Provider value={i18nValue}>
-            <ProjectBrowserProvider>
-              <ProjectBrowserFilters
-                anchorEl={mockAnchorEl}
-                open={true}
-                onClose={mockOnClose}
-              />
-            </ProjectBrowserProvider>
-          </I18nContext.Provider>
-        </ThemeProvider>
+        <I18nContext.Provider value={i18nValue}>
+          <ProjectBrowserProvider>
+            <ProjectBrowserFilters open={true} onClose={mockOnClose} />
+          </ProjectBrowserProvider>
+        </I18nContext.Provider>
       </ReduxProvider>,
     );
 
@@ -245,11 +198,7 @@ describe("ProjectBrowserFilters", () => {
 
   it("should not show clear all filters button when no filters are active", () => {
     renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open={true}
-        onClose={mockOnClose}
-      />,
+      <ProjectBrowserFilters open={true} onClose={mockOnClose} />,
     );
 
     expect(screen.queryByText("Clear all filters")).not.toBeInTheDocument();
@@ -271,17 +220,11 @@ describe("ProjectBrowserFilters", () => {
     const i18nValue = createMockI18n();
     render(
       <ReduxProvider store={makeStore()}>
-        <ThemeProvider theme={theme}>
-          <I18nContext.Provider value={i18nValue}>
-            <ProjectBrowserProvider>
-              <ProjectBrowserFilters
-                anchorEl={mockAnchorEl}
-                open={true}
-                onClose={mockOnClose}
-              />
-            </ProjectBrowserProvider>
-          </I18nContext.Provider>
-        </ThemeProvider>
+        <I18nContext.Provider value={i18nValue}>
+          <ProjectBrowserProvider>
+            <ProjectBrowserFilters open={true} onClose={mockOnClose} />
+          </ProjectBrowserProvider>
+        </I18nContext.Provider>
       </ReduxProvider>,
     );
 
@@ -301,11 +244,7 @@ describe("ProjectBrowserFilters", () => {
     const user = userEvent.setup();
 
     renderWithProviders(
-      <ProjectBrowserFilters
-        anchorEl={mockAnchorEl}
-        open={true}
-        onClose={mockOnClose}
-      />,
+      <ProjectBrowserFilters open={true} onClose={mockOnClose} />,
     );
 
     const closeButton = screen.getByLabelText(/close filters/i);

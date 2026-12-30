@@ -1,5 +1,3 @@
-import { IconButton } from "@mui/material";
-import { useSnackbar } from "notistack";
 import { useCallback, useEffect, useMemo } from "react";
 
 import {
@@ -15,6 +13,7 @@ import {
 import { useProjectBrowserContext } from "#/features/project/ui/ProjectBrowser/ProjectBrowserContext";
 import { useI18nContext } from "#/shared/hooks";
 import { api } from "#/shared/lib";
+import { useSnackbar } from "#/shared/ui/providers/ClientSnackbarProvider";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 const BROWSE_PROJECTS_ERROR_KEY = "browse-projects-error";
@@ -97,17 +96,18 @@ export const useBrowseProjects = () => {
       enqueueSnackbar(errorMessage, {
         variant: "error",
         action: (key) => (
-          <IconButton
-            size="small"
+          <button
+            type="button"
+
             onClick={() => {
               handleRetry();
               closeSnackbar(key);
             }}
-            color="inherit"
+
             aria-label={LL.RETRY()}
           >
             {LL.RETRY()}
-          </IconButton>
+          </button>
         ),
         persist: false,
         autoHideDuration: 6000,
