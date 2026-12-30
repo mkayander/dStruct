@@ -1,3 +1,15 @@
+# [1.413.0](https://github.com/mkayander/dStruct/compare/v1.412.0...v1.413.0) (2026-12-30)
+
+
+### Bug Fixes
+
+* **runner:** preserve JavaScript completion and bound Python trace retention ([27ba952](https://github.com/mkayander/dStruct/commit/27ba9529608c2abaca711be355abb599ce1b5d4a))
+
+
+### Features
+
+* **pip:** engrave tile numbers and adapt contrast to replay and screen size ([8132fc8](https://github.com/mkayander/dStruct/commit/8132fc88f0df776bbf8a1c4779edfbcaf9f8ac88))
+
 # [1.412.0](https://github.com/mkayander/dStruct/compare/v1.411.0...v1.412.0) (2026-12-30)
 
 
