@@ -27,6 +27,16 @@ const primitive = "src/shared/ui/studio/Controls.tsx";
 const home = "src/features/homePage/ui/studio/Home.tsx";
 const legacy = "src/features/appBar/ui/MainAppBar.tsx";
 for (const [filePath, dependency, blocked] of [
+  [
+    "src/features/playground/ui/MobilePhaseNavBar.tsx",
+    "@mui/material/Tabs",
+    true,
+  ],
+  [
+    "src/features/playground/ui/MobilePhaseNavBar.tsx",
+    "#/shared/hooks/useI18nContext",
+    false,
+  ],
   [home, "@mui/material/Button", true],
   [home, "@emotion/react", true],
   [home, "#/shared/hooks", true],

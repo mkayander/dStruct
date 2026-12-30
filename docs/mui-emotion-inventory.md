@@ -1,11 +1,6 @@
 # MUI and Emotion file inventory
 
-[Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Each path appears once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
-
-## Step 2 — Mobile tabs (2)
-
-- `src/features/playground/ui/MobilePhaseNavBar.tsx`
-- `src/features/playground/ui/__tests__/MobilePhaseNavBar.test.tsx`
+[Implementation plan](mui-emotion-migration.md) · baseline `1b11f67e`. Remaining paths appear once under the step responsible for its last legacy reference. Check indirect imports and route costs separately. The CSS entry in step 6 tracks snackbar spacing. Step 1 owns the audit and has no removal targets.
 
 ## Step 3 — Layout (16)
 

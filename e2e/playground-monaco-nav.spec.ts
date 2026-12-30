@@ -79,3 +79,41 @@ test.describe("playground runtime navigation", () => {
     expect(runtimeErrors).toEqual([]);
   });
 });
+
+test("mobile tabs preserve the mounted editor during keyboard navigation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(
+    "/playground/studio-quick-sort-v1/case-1/solution-1?view=code&demo=sort-v1",
+  );
+  await dismissCookieBannerIfVisible(page);
+  const tabs = page.getByRole("tablist", { name: "Playground" });
+  const code = tabs.getByRole("tab", { name: "Code" });
+  const browse = tabs.getByRole("tab", { name: "Browse" });
+  const editor = page.locator("#code-view .monaco-editor").first();
+  await expect(editor).toBeVisible({ timeout: 30000 });
+  const original = await editor.elementHandle();
+  await code.focus();
+  await page.keyboard.press("Home");
+  await expect(browse).toBeFocused();
+  await expect(code).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Enter");
+  await expect(
+    page.getByRole("tabpanel", { name: "Browse", exact: true }),
+  ).toBeVisible();
+  await expect(page.locator("#code-view")).toHaveAttribute("inert", "");
+  await page.keyboard.press("ArrowRight");
+  await expect(code).toBeFocused();
+  await page.keyboard.press("Space");
+  await expect(
+    page.getByRole("tabpanel", { name: "Code", exact: true }),
+  ).toBeVisible();
+  await expect(editor).toBeVisible({ timeout: 30000 });
+  expect(
+    await editor.evaluate(
+      (element, previous) => element === previous,
+      original,
+    ),
+  ).toBe(true);
+});
