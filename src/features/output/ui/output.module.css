@@ -1,0 +1,93 @@
+.header,
+.tabs,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.header {
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ds-outline);
+  padding-inline: 12px 4px;
+  flex-shrink: 0;
+}
+.tabs {
+  gap: 6px;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.tabs button {
+  background: none;
+  color: var(--ds-secondary);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  min-height: 44px;
+  padding: 0 6px;
+  font: 600 13px var(--ds-font-body);
+  cursor: pointer;
+}
+.tabs button[aria-selected="true"] {
+  color: var(--ds-action);
+  border-color: currentColor;
+}
+.tabs button:hover {
+  color: var(--ds-text);
+}
+.tabs button:focus-visible,
+.body:focus-visible {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -3px;
+}
+.body,
+.operations {
+  min-height: 0;
+  flex: 1;
+}
+.operations:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+}
+.body {
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: thin;
+  padding: 12px 16px;
+  font: 400 13px/1.6 var(--ds-font-body);
+}
+.body > * + * {
+  margin-top: 10px;
+}
+.row {
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.row label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  accent-color: var(--ds-action);
+}
+.row span,
+.logs span,
+.empty {
+  color: var(--ds-secondary);
+}
+.row strong {
+  font-size: 15px;
+}
+.body pre,
+.logs {
+  font: 400 13px/1.5 var(--ds-font-mono);
+  white-space: pre-wrap;
+  margin: 4px 0;
+}
+.success {
+  color: var(--ds-positive);
+}
+.error {
+  color: var(--ds-negative);
+}
+.warning {
+  color: var(--ds-warning);
+}

@@ -242,6 +242,7 @@ export function StudioHero({
 }
 
 type PlayerProps = {
+  liveAction?: ReactNode;
   scene: Scene;
   initial?: number;
   intro?: boolean;
@@ -249,6 +250,7 @@ type PlayerProps = {
 };
 
 export function Player({
+  liveAction,
   scene,
   intro = false,
   initial = 0,
@@ -333,12 +335,13 @@ export function Player({
     <>
       <div className={styles.top}>
         <div>
-          <h2>{LL.HOME_PILLAR_REPLAY_TITLE()}</h2>
+          {!liveAction && <h2>{LL.HOME_PILLAR_REPLAY_TITLE()}</h2>}
           <span>
             {LL.STUDIO_RECORDING()}
             {ready && (fallback ? " · 2D" : " · 3D")}
           </span>
         </div>
+        {!focus && liveAction}
         <Control
           aria-expanded={code}
           onClick={() => setCode(!code)}

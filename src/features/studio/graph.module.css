@@ -190,3 +190,13 @@
 .inline [data-focus="true"] .stage {
   aspect-ratio: auto;
 }
+.inline:has(.liveGraph),
+.inline:has(.liveGraph) :is(.body, .grid, .grid > div) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 0 auto;
+  min-height: 0;
+}
+.inline .liveGraph {
+  flex: 1 0 auto;
+}

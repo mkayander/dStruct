@@ -1,15 +1,4 @@
-import { TabContext, TabList } from "@mui/lab";
-import {
-  alpha,
-  Box,
-  FormControlLabel,
-  Stack,
-  Switch,
-  Tab,
-  Typography,
-  useTheme,
-} from "@mui/material";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 
 import {
   selectCallstackError,
@@ -26,13 +15,11 @@ import { Lesson } from "#/features/studio/LessonPanel";
 import { useI18nContext } from "#/shared/hooks";
 import { LoadingSkeletonOverlay } from "#/shared/ui/atoms/LoadingSkeletonOverlay";
 import { PanelWrapper } from "#/shared/ui/templates/PanelWrapper";
-import { StyledTabPanel } from "#/shared/ui/templates/StyledTabPanel";
-import { TabListWrapper } from "#/shared/ui/templates/TabListWrapper";
 import { useAppSelector } from "#/store/hooks";
 
-export const ConsoleOutput: React.FC = () => {
-  const theme = useTheme();
+import styles from "./output.module.css";
 
+export const ConsoleOutput: React.FC = () => {
   const { LL } = useI18nContext();
 
   const logs = useAppSelector(selectConsoleLogs);
@@ -46,93 +33,44 @@ export const ConsoleOutput: React.FC = () => {
   if (!logs.length) return null;
 
   return (
-    <Typography component="div" variant="caption">
-      <Stack
-        direction="row"
-        sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 2 }}
-      >
+    <section>
+      <div className={styles.row}>
         {LL.CONSOLE_OUTPUT()}
-        <FormControlLabel
-          control={
-            <Switch
-              size="small"
-              checked={timestamps}
-              onChange={(_, checked) => setTimestamps(checked)}
-            />
-          }
-          label={LL.CONSOLE_TIMESTAMPS()}
-          slotProps={{ typography: { variant: "caption" } }}
-        />
-        <FormControlLabel
-          control={
-            <Switch
-              size="small"
-              checked={follow}
-              onChange={(_, checked) => setFollow(checked)}
-            />
-          }
-          label={LL.CONSOLE_PLAYBACK()}
-          slotProps={{ typography: { variant: "caption" } }}
-        />
-      </Stack>
-      <Box
-        component="div"
-        sx={{
-          backgroundColor: alpha(theme.palette.info.dark, 0.08),
-          p: 1,
-          borderRadius: 2,
-          div: {
-            whiteSpace: "pre-wrap",
-          },
-        }}
-      >
-        <Box sx={{ fontFamily: "monospace" }}>
-          {logs.map(
-            (log) =>
-              (index === null || log.frameIndex <= index) && (
-                <div key={log.id}>
-                  {timestamps && start !== null && (
-                    <Box
-                      component="span"
-                      sx={{ color: "text.secondary", mr: 1 }}
-                    >
-                      +{(log.timestamp - start).toFixed(2)} {LL.MS()}
-                    </Box>
-                  )}
-                  {log.args.join(" ")}
-                </div>
-              ),
-          )}
-        </Box>
-      </Box>
-    </Typography>
+        <label>
+          <input
+            type="checkbox"
+            checked={timestamps}
+            onChange={(event) => setTimestamps(event.target.checked)}
+          />
+          {LL.CONSOLE_TIMESTAMPS()}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={follow}
+            onChange={(event) => setFollow(event.target.checked)}
+          />
+          {LL.CONSOLE_PLAYBACK()}
+        </label>
+      </div>
+      <div className={styles.logs}>
+        {logs.map(
+          (log) =>
+            (index === null || log.frameIndex <= index) && (
+              <div key={log.id}>
+                {timestamps && start !== null && (
+                  <span>
+                    +{(log.timestamp - start).toFixed(2)} {LL.MS()}{" "}
+                  </span>
+                )}
+                {log.args.join(" ")}
+              </div>
+            ),
+        )}
+      </div>
+    </section>
   );
 };
-
-const ResultData: React.FC<{
-  result: string | number | null;
-}> = ({ result }) => {
-  const theme = useTheme();
-
-  const { LL } = useI18nContext();
-
-  return (
-    <Typography variant="caption">
-      {LL.RETURNED()}:
-      <Box
-        component="div"
-        sx={{
-          backgroundColor: alpha(theme.palette.success.dark, 0.2),
-          p: 1,
-          borderRadius: 2,
-        }}
-      >
-        <pre>{result}</pre>
-      </Box>
-    </Typography>
-  );
-};
-
 export type OutputPanelProps = {
   /** Optional actions to render in the tab header (e.g. collapse toggle on mobile) */
   trailingHeaderActions?: React.ReactNode;
@@ -160,7 +98,7 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
 
   const { LL } = useI18nContext();
 
-  const handleChange = (_: React.SyntheticEvent, newValue: string) => {
+  const handleChange = (newValue: string) => {
     if (controlledValue === undefined) {
       setInternalValue(newValue);
     }
@@ -194,138 +132,126 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
             : "different",
     );
   }, [headerOnly, benchmark, isReady, value, error, checked, matches]);
+
+  const id = useId();
+  const tabs = [LL.OUTPUT(), LL.CALLSTACK()];
   const tabBar = (
-    <TabListWrapper
-      sx={
-        headerOnly
-          ? {
-              // Collapsed mobile row: shadow reads as a vertical hairline against the adjacent expand control.
-              boxShadow: "none",
-            }
-          : undefined
-      }
-    >
-      <TabList onChange={handleChange} aria-label={LL.PANEL_TABS()}>
-        <Tab label={LL.OUTPUT()} value="1" />
-        <Tab label={LL.CALLSTACK()} value="2" />
-      </TabList>
-      {!headerOnly && trailingHeaderActions && (
-        <Stack
-          direction="row"
-          sx={{
-            alignItems: "center",
-          }}
-        >
-          {trailingHeaderActions}
-        </Stack>
-      )}
-    </TabListWrapper>
+    <div className={styles.header}>
+      <div className={styles.tabs} role="tablist" aria-label={LL.PANEL_TABS()}>
+        {tabs.map((label, index) => {
+          const key = String(index + 1);
+          return (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              id={id + key}
+              aria-selected={value === key}
+              aria-controls={headerOnly ? undefined : id + "panel" + key}
+              tabIndex={value === key ? 0 : -1}
+              onClick={() => {
+                handleChange(key);
+                if (headerOnly) onTabBarClick?.();
+              }}
+              onKeyDown={(event) => {
+                const next =
+                  event.key === "Home"
+                    ? 0
+                    : event.key === "End"
+                      ? 1
+                      : ["ArrowLeft", "ArrowRight"].includes(event.key)
+                        ? 1 - index
+                        : null;
+                if (next === null) return;
+                event.preventDefault();
+                const target = document.getElementById(id + String(next + 1));
+                target?.focus();
+                target?.click();
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </div>
+      {!headerOnly && trailingHeaderActions}
+    </div>
   );
-
-  if (headerOnly) {
-    return (
-      <Box
-        sx={{ flexShrink: 0, cursor: onTabBarClick ? "pointer" : undefined }}
-        onClick={onTabBarClick}
-      >
-        <TabContext value={value}>{tabBar}</TabContext>
-      </Box>
-    );
-  }
-
+  if (headerOnly) return tabBar;
   return (
     <PanelWrapper>
       <LoadingSkeletonOverlay />
-      <TabContext value={value}>
-        {tabBar}
-
-        <StyledTabPanel value="1" style={{ height: "100%" }}>
-          <Stack spacing={2}>
-            {!isReady ? (
-              <Box
-                sx={{
-                  display: "box",
-                }}
-              >
-                <Typography variant="h5">{LL.NO_DATA()}</Typography>
-                <Typography variant="caption">
-                  {LL.YOU_NEED_TO_RUN_THE_CODE_FIRST()}
-                </Typography>
-              </Box>
-            ) : error ? (
-              <Box
-                sx={{
-                  display: "box",
-                }}
-              >
-                <Typography variant="h5" color="error">
-                  {error.name}: {error.message}
-                </Typography>
-                {error.stack && (
-                  <Typography variant="caption" color="error">
-                    {error.stack}
-                  </Typography>
+      {tabBar}
+      <div
+        role="tabpanel"
+        hidden={value !== "1"}
+        aria-labelledby={id + "1"}
+        id={id + "panel1"}
+        tabIndex={0}
+        className={styles.body}
+      >
+        {value === "1" &&
+          (!isReady ? (
+            <div className={styles.empty}>
+              {LL.YOU_NEED_TO_RUN_THE_CODE_FIRST()}
+            </div>
+          ) : error ? (
+            <div className={styles.error} role="alert">
+              <strong>
+                {error.name}: {error.message}
+              </strong>
+              {error.stack && <pre>{error.stack}</pre>}
+            </div>
+          ) : (
+            <>
+              <div className={styles.row}>
+                <strong
+                  className={
+                    checked
+                      ? matches
+                        ? styles.success
+                        : styles.warning
+                      : undefined
+                  }
+                >
+                  {benchmark
+                    ? LL.TIMING_ONLY()
+                    : !checked
+                      ? LL.RAN_UNCHECKED()
+                      : matches
+                        ? LL.RESULT_MATCH()
+                        : LL.RESULT_DIFF()}
+                </strong>
+                {typeof runtime === "number" && (
+                  <span>
+                    {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
+                  </span>
                 )}
-              </Box>
-            ) : (
-              <Stack spacing={1}>
-                <Stack direction="row" spacing={1}>
-                  <Typography
-                    variant="h5"
-                    sx={{
-                      color: checked
-                        ? matches
-                          ? "success.main"
-                          : "warning.main"
-                        : "text.primary",
-                    }}
-                  >
-                    {benchmark
-                      ? LL.TIMING_ONLY()
-                      : !checked
-                        ? LL.RAN_UNCHECKED()
-                        : matches
-                          ? LL.RESULT_MATCH()
-                          : LL.RESULT_DIFF()}
-                  </Typography>
-                  {typeof runtime === "number" && (
-                    <Typography
-                      variant="caption"
-                      sx={{
-                        color: "text.disabled",
-                        mt: 1,
-                      }}
-                    >
-                      {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
-                    </Typography>
-                  )}
-                </Stack>
-                {checked && !matches && (
-                  <Typography component="div" color="warning.main">
-                    {LL.EXPECTED_RESULT()} <code>{expected}</code>
-                  </Typography>
-                )}
-                {checked && checkedSlug === lessonSlug && (
-                  <Lesson key={String(result)} matches={matches} />
-                )}
-                <ConsoleOutput />
-                <ResultData result={result} />
-              </Stack>
-            )}
-          </Stack>
-        </StyledTabPanel>
-        <StyledTabPanel
-          value="2"
-          sx={{
-            p: 0,
-            flex: 1,
-            minHeight: 0,
-          }}
-          useScroll={false}
-        >
-          <CallstackTable />
-        </StyledTabPanel>
-      </TabContext>
+              </div>
+              {checked && !matches && (
+                <div className={styles.warning}>
+                  {LL.EXPECTED_RESULT()} <code>{expected}</code>
+                </div>
+              )}
+              {checked && checkedSlug === lessonSlug && (
+                <Lesson key={String(result)} matches={matches} />
+              )}
+              <ConsoleOutput />
+              <div>
+                {LL.RETURNED()}:<pre>{result}</pre>
+              </div>
+            </>
+          ))}
+      </div>
+      <div
+        role="tabpanel"
+        hidden={value !== "2"}
+        aria-labelledby={id + "2"}
+        id={id + "panel2"}
+        className={styles.operations}
+      >
+        {value === "2" && <CallstackTable />}
+      </div>
     </PanelWrapper>
   );
 };
