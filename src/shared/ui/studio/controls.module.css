@@ -46,6 +46,34 @@
   opacity: 0.45;
   cursor: default;
 }
+.select {
+  display: inline-flex;
+  position: relative;
+  min-width: 0;
+  align-items: center;
+}
+.select select {
+  appearance: none;
+  color-scheme: dark;
+  min-width: 0;
+  width: 100%;
+  padding-inline-end: 36px;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+.select svg {
+  position: absolute;
+  inset-inline-end: 10px;
+  color: var(--quiet);
+  pointer-events: none;
+}
+.select select:disabled + svg {
+  opacity: 0.45;
+}
+.theme .select select:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 1px;
+}
 .primary,
 .control[data-primary="true"] {
   background: var(--active);
@@ -73,6 +101,7 @@
   font-variant-numeric: tabular-nums;
 }
 @media (forced-colors: active) {
+  .theme .select select:focus-visible,
   .theme :is(button, a, summary, input, select, textarea):focus-visible {
     outline-color: Highlight;
   }
