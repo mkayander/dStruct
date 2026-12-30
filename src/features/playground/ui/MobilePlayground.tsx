@@ -61,6 +61,8 @@ export const MobilePlayground: React.FC = () => {
     >
       <Box
         id="browse-view"
+        role="tabpanel"
+        aria-labelledby="browse-tab"
         inert={currentView !== "browse"}
         sx={{ ...mainSx, ...(currentView === "browse" ? visibleSx : hiddenSx) }}
       >
@@ -68,6 +70,8 @@ export const MobilePlayground: React.FC = () => {
       </Box>
       <Box
         id="code-view"
+        role="tabpanel"
+        aria-labelledby="code-tab"
         inert={currentView !== "code"}
         sx={{ ...mainSx, ...(currentView === "code" ? visibleSx : hiddenSx) }}
       >
@@ -75,6 +79,8 @@ export const MobilePlayground: React.FC = () => {
       </Box>
       <Box
         id="results-view"
+        role="tabpanel"
+        aria-labelledby="results-tab"
         inert={currentView !== "results"}
         sx={{
           ...mainSx,

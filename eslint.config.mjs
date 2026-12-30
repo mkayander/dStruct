@@ -122,6 +122,8 @@ const eslintConfig = [
   },
   {
     files: [
+      "src/features/playground/ui/MobilePhaseNavBar.tsx",
+      "src/features/playground/ui/__tests__/MobilePhaseNavBar.test.tsx",
       "src/features/studio/**/*.{js,ts,tsx}",
       "src/features/homePage/ui/studio/**/*.{ts,tsx}",
       "src/features/sandbox/**/*.{ts,tsx}",
