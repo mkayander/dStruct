@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 
 import { selectCallstack } from "#/features/callstack/model/callstackSlice";
 import { selectProjectId } from "#/features/project/model/projectSlice";
-import { Control } from "#/shared/ui/studio/Controls";
+import { Control, Select } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 import { useAppSelector } from "#/store/hooks";
 
@@ -91,7 +91,7 @@ export function LiveStructure() {
           />
         )}
         {enabled && choices.length > 1 && (
-          <select
+          <Select
             value={name}
             onChange={(event) => setSelected(event.target.value)}
             aria-label="Watch structure"
@@ -101,7 +101,7 @@ export function LiveStructure() {
                 {key}
               </option>
             ))}
-          </select>
+          </Select>
         )}
         {enabled && (
           <span>

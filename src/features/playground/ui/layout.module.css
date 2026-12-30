@@ -7,6 +7,9 @@
   background: var(--ds-surface);
 }
 .phase {
+  --workspace-border: 0px;
+  --workspace-radius: 0px;
+  --workspace-toolbar: 44px;
   position: absolute;
   inset: 0 0 calc(var(--ds-touch) + env(safe-area-inset-bottom, 0px));
   padding-left: env(safe-area-inset-left);
@@ -43,6 +46,19 @@
   padding: 12px 16px 8px;
   border-block-end: 1px solid var(--ds-outline);
 }
+@media (max-height: 500px) {
+  .browseHeader {
+    padding: 0;
+    border: 0;
+  }
+  .browseHeader h2 {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+}
 .browseHeader h2 {
   margin: 0;
   font: 600 1.2rem/1.5 var(--ds-font-display);
@@ -56,8 +72,7 @@
 .output {
   flex-shrink: 0;
 }
-.header,
-.tools {
+.header {
   display: flex;
   align-items: center;
 }
@@ -95,21 +110,20 @@
 }
 .sidebar {
   width: 39%;
+  border-inline-start: 1px solid var(--ds-outline);
   min-width: 212px;
   overflow: hidden;
 }
+.row:has([data-preview]) .sidebar {
+  display: none;
+}
 .output {
-  margin-top: 8px;
-  overflow: hidden;
-}
-.tools {
-  width: 100%;
-  min-height: 52px;
-}
-.outputBody {
   height: min(40dvh, max(110px, 100dvh - 360px));
-  min-height: 0;
+  border-block-start: 1px solid var(--ds-outline);
   overflow: hidden;
+}
+.output[data-collapsed="true"] {
+  height: calc(var(--ds-touch) + 2px);
 }
 .pending {
   position: absolute;
@@ -126,19 +140,9 @@
   border-radius: 8px;
   cursor: wait;
 }
-.warning,
-.offline {
+.warning {
   padding: 12px 16px;
   background: var(--ds-panel);
   color: var(--ds-warning);
   border-radius: var(--ds-radius-control);
-}
-.offline {
-  position: fixed;
-  inset: auto 12px 12px;
-  margin-inline: auto;
-  width: fit-content;
-  max-width: calc(100% - 24px);
-  z-index: 1400;
-  color: var(--ds-text);
 }

@@ -39,12 +39,20 @@ const icons = {
   results: "M4 19V9 M12 19V4 M20 19v-6",
 };
 
-export function MobilePhaseNavBar() {
+export function MobilePhaseNavBar({
+  hasPreview = false,
+}: {
+  hasPreview?: boolean;
+}) {
   const { LL } = useI18nContext();
   const { currentView, hasProjectSlug, goToBrowse, goToCode, goToResults } =
     useMobilePlaygroundView();
   const hasResults = useAppSelector(selectCallstackIsReady);
-  const available = { browse: true, code: hasProjectSlug, results: hasResults };
+  const available = {
+    browse: true,
+    code: hasProjectSlug,
+    results: hasResults || (hasProjectSlug && hasPreview),
+  };
   const [keyboardView, setKeyboardView] = useState<typeof currentView | null>(
     null,
   );

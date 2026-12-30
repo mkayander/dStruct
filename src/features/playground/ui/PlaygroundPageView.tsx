@@ -42,11 +42,6 @@ export const PlaygroundPageView: React.FC = () => {
 
   return (
     <ConfigContext.Provider value={data}>
-      {initialData?.projectBySlug?.id.startsWith("offline:") && (
-        <div role="status" className={styles.offline}>
-          {LL.PLAYGROUND_OFFLINE_EXAMPLE()}
-        </div>
-      )}
       <PlaygroundPanelsGate>
         {isMobile ? (
           <PlaygroundViewProvider>

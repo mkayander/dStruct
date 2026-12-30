@@ -646,6 +646,11 @@ export const CodePanel: React.FC<CodePanelProps> = ({ onRunComplete }) => {
           <SolutionComplexityLabel solution={currentSolution} />
         </div>
       )}
+      {serverInitialData?.projectBySlug?.id.startsWith("offline:") && (
+        <div role="status" className={styles.offline}>
+          {LL.PLAYGROUND_OFFLINE_EXAMPLE()}
+        </div>
+      )}
       <div className={styles.content}>
         {identity && (
           <CodeRunner

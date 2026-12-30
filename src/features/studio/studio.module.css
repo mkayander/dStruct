@@ -455,13 +455,6 @@
   display: flex;
   flex-direction: column;
 }
-.preview .transport > select {
-  min-height: 44px;
-  padding: 0 6px;
-  font: 600 13px var(--ds-font-body);
-  color-scheme: dark;
-  cursor: pointer;
-}
 .preview .player {
   flex-shrink: 0;
   border: 0;
@@ -482,6 +475,7 @@
   line-height: 1.2;
 }
 .preview .top > div span {
+  text-wrap: balance;
   font: 600 13px/1.3 var(--ds-font-body);
   color: var(--ds-text);
 }
@@ -512,6 +506,7 @@
 }
 .preview .transport select {
   background: var(--ds-panel);
+  font-size: 13px;
   border-radius: 8px;
 }
 @container (max-width:700px) {
@@ -521,6 +516,7 @@
   }
   .preview .transport input + span {
     margin-inline-start: auto;
+    margin-inline-end: 6px;
   }
 }
 @container (max-width:398px) {
@@ -563,6 +559,65 @@
 .preview .frame[data-focus="false"] .world:only-child {
   aspect-ratio: auto;
   min-height: 165px;
+}
+/* A short pane still needs room to step through the example without scrolling past the scene. */
+@media (max-height: 540px) {
+  .preview .player:has(.frame[data-focus="false"]):not(:has(.source)) {
+    min-height: min(100%, 390px);
+  }
+  .preview .frame[data-focus="false"]:not(:has(.source)) .view {
+    flex: 1 0 84px;
+  }
+  .preview .frame[data-focus="false"] .world:only-child {
+    min-height: 84px;
+  }
+  .preview .frame[data-focus="false"] .hint {
+    display: none;
+  }
+  .preview .frame[data-focus="false"] .readout {
+    padding: 3px 8px;
+    gap: 2px 6px;
+    font-size: 12px;
+  }
+  .preview .frame[data-focus="false"] .readout span {
+    font-size: 11px;
+  }
+  .preview .frame[data-focus="false"] .transport {
+    padding: 0 6px;
+    gap: 1px;
+  }
+  .preview .frame[data-focus="false"] .transport input {
+    order: 0;
+    flex: 1 1 36px;
+    min-width: 36px;
+    margin: 0 5px;
+  }
+  .preview .frame[data-focus="false"] .transport button {
+    padding: 0;
+  }
+  @container (min-width:500px) {
+    .preview
+      .frame[data-focus="false"]:has(.frontier):not(:has(.source, .pending)) {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) clamp(186px, 32%, 260px);
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      & > .top,
+      & > .transport {
+        grid-column: 1 / -1;
+      }
+      & > .view {
+        grid-row: 2 / 4;
+      }
+      & > .readout {
+        align-content: center;
+        flex-wrap: wrap;
+      }
+      & > .frontier button {
+        padding-inline: 8px;
+        gap: 6px;
+      }
+    }
+  }
 }
 .compare {
   scroll-margin-top: 68px;

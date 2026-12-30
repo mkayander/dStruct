@@ -1,7 +1,9 @@
 "use client";
+import { useSearchParams } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
 
 import { MOBILE_APPBAR_HEIGHT } from "#/features/appBar/constants";
+import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 
 import { useMobilePlaygroundView } from "../hooks/useMobilePlaygroundView";
 import styles from "./layout.module.css";
@@ -13,6 +15,14 @@ import { MobileResultsView } from "./MobileResultsView";
 export const MobilePlayground: React.FC = () => {
   const { currentView, goToResults } = useMobilePlaygroundView();
 
+  const data = usePlaygroundInitialData();
+  const demo = useSearchParams().get("demo");
+  const hasPreview = Boolean(
+    demo &&
+    data?.projectBySlug?.id === "studio:" + demo &&
+    data.caseBySlug?.slug === "case-1" &&
+    data.solutionBySlug?.slug === "solution-1",
+  );
   const [short, setShort] = useState(false);
   const shell = useRef<HTMLElement>(null);
   // Android can resize only the visual viewport when the keyboard opens.
@@ -67,7 +77,7 @@ export const MobilePlayground: React.FC = () => {
       >
         <MobileResultsView />
       </div>
-      <MobilePhaseNavBar />
+      <MobilePhaseNavBar hasPreview={hasPreview} />
     </main>
   );
 };

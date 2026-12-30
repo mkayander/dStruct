@@ -190,6 +190,7 @@ export const MainAppBar: React.FC<MainAppBarProps> = ({
                 onClick={handleOpenProjectBrowser}
               >
                 <Glyph name="folder" />
+                {isPlayground && !compact && LL.PROJECT_BROWSER()}
               </button>
             )}
             {(useMobilePlayground && !hasMounted) ||
