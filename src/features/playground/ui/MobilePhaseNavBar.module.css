@@ -4,53 +4,68 @@
   bottom: 0;
   z-index: 1100;
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  border-radius: var(--ds-radius-control) var(--ds-radius-control) 0 0;
-  background: color-mix(in srgb, var(--ds-panel) 84%, transparent);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: var(--ds-elevation-overlay);
+  background: #101417;
+  box-shadow: 0 -1px 0 #ffffff14;
 }
 .bar [role="tablist"] {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 .bar button {
+  display: grid;
+  place-items: center;
   appearance: none;
-  background: transparent;
   border: 0;
+  background: transparent;
   min-width: 0;
   min-height: var(--ds-touch);
-  padding: 2px 4px;
+  padding: 4px;
   color: var(--ds-secondary);
-  font: 600 0.75rem/1.2 var(--ds-font-body);
-  overflow-wrap: anywhere;
+  font: 600 0.8125rem/1.2 var(--ds-font-body);
   cursor: pointer;
 }
-.bar button[aria-selected="true"] {
-  color: var(--ds-action);
-  border-bottom: 2px solid currentColor;
-  padding-bottom: 0;
+.bar span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 32px;
+  padding-inline: clamp(6px, 3vw, 16px);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
 }
-.bar button:enabled:hover {
-  color: var(--ds-text);
+.bar svg {
+  flex: none;
+}
+.bar button[aria-selected="true"] span {
+  color: var(--ds-positive);
+  background: color-mix(in srgb, var(--ds-positive) 13%, transparent);
+}
+.bar button:enabled:hover span {
+  background-color: #ffffff12;
 }
 .bar button:focus-visible {
-  outline: 2px solid var(--ds-focus);
-  outline-offset: -4px;
+  outline: none;
+}
+.bar button:focus-visible span {
+  outline: 2px solid var(--ds-positive);
+  outline-offset: 1px;
 }
 .bar button:disabled {
-  opacity: 0.5;
+  color: #86929d;
   cursor: default;
 }
 @media (forced-colors: active) {
-  .bar button[aria-selected="true"] {
-    border-color: Highlight;
+  .bar button[aria-selected="true"] span {
+    text-decoration: underline;
   }
   .bar button:disabled {
-    opacity: 1;
     color: GrayText;
   }
-  .bar button:focus-visible {
+  .bar button:focus-visible span {
     outline-color: Highlight;
   }
 }

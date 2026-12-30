@@ -33,6 +33,12 @@ function moveFocus(event: KeyboardEvent<HTMLDivElement>) {
   tabs[next]?.focus();
 }
 
+const icons = {
+  browse: "M4 4h6v6H4z M14 4h6v6h-6z M4 14h6v6H4z M14 14h6v6h-6z",
+  code: "M7 7l-5 5 5 5 M17 7l5 5-5 5 M14 4l-4 16",
+  results: "M4 19V9 M12 19V4 M20 19v-6",
+};
+
 export function MobilePhaseNavBar() {
   const { LL } = useI18nContext();
   const { currentView, hasProjectSlug, goToBrowse, goToCode, goToResults } =
@@ -90,7 +96,22 @@ export function MobilePhaseNavBar() {
               if (view !== currentView) actions[view]();
             }}
           >
-            {LL[VIEW_LABEL_KEYS[view]]()}
+            <span>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d={icons[view]} />
+              </svg>
+              {LL[VIEW_LABEL_KEYS[view]]()}
+            </span>
           </button>
         ))}
       </div>
