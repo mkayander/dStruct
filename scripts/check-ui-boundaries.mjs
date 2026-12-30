@@ -1,5 +1,25 @@
 import { ESLint, Linter } from "eslint";
 import assert from "node:assert/strict";
+import { globSync, readFileSync } from "node:fs";
+import { sep } from "node:path";
+
+// Compare paths, so deleting one legacy dependency cannot hide a new consumer.
+const inventory = readFileSync("docs/mui-emotion-inventory.md", "utf8");
+const allowed = [...inventory.matchAll(/^- `(src\/[^`]+)`\r?$/gm)].map(
+  ([, file]) => file,
+);
+const consumers = globSync("src/**/*.{ts,tsx,js,jsx,mjs,cjs,css,scss}", {
+  exclude: ["**/generated/**", "**/*.worker.js"],
+})
+  .filter((file) =>
+    /@mui\/|@emotion\/|notistack/.test(readFileSync(file, "utf8")),
+  )
+  .map((file) => file.split(sep).join("/"));
+assert.deepEqual(
+  consumers.sort(),
+  allowed.sort(),
+  "Use native controls and CSS Modules for new UI. Remove migrated paths from docs/mui-emotion-inventory.md.",
+);
 
 const engine = new ESLint();
 const linter = new Linter();
@@ -7,6 +27,16 @@ const primitive = "src/shared/ui/studio/Controls.tsx";
 const home = "src/features/homePage/ui/studio/Home.tsx";
 const legacy = "src/features/appBar/ui/MainAppBar.tsx";
 for (const [filePath, dependency, blocked] of [
+  [
+    "src/features/playground/ui/MobilePhaseNavBar.tsx",
+    "@mui/material/Tabs",
+    true,
+  ],
+  [
+    "src/features/playground/ui/MobilePhaseNavBar.tsx",
+    "#/shared/hooks/useI18nContext",
+    false,
+  ],
   [home, "@mui/material/Button", true],
   [home, "@emotion/react", true],
   [home, "#/shared/hooks", true],
