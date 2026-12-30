@@ -1,5 +1,12 @@
 "use client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
@@ -39,11 +46,13 @@ function run(draft: Draft, method: Search) {
   return { map, trace: searchNetwork(method, map), method, draft };
 }
 export default function GraphPlayer({
+  liveAction,
   example,
   initialStep,
   onStep,
   onExample,
 }: {
+  liveAction?: ReactNode;
   example?: GraphExample;
   initialStep?: string | null;
   onStep?: (index: number) => void;
@@ -202,7 +211,13 @@ export default function GraphPlayer({
             <p role="status">Apply changes to start a new trace.</p>
           ) : (
             <>
-              <div className={player.player}>
+              <div
+                className={
+                  liveAction
+                    ? player.player + " " + styles.liveGraph
+                    : player.player
+                }
+              >
                 <div
                   ref={frame}
                   className={player.frame}
@@ -227,6 +242,7 @@ export default function GraphPlayer({
                         </output>
                       )}
                     </div>
+                    {!focus && !expanded && liveAction}
                     {!expanded && (
                       <Control
                         aria-label={LL.STUDIO_CODE()}

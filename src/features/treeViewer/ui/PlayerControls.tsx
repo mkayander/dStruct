@@ -1,20 +1,3 @@
-import FirstPage from "@mui/icons-material/FirstPage";
-import LastPage from "@mui/icons-material/LastPage";
-import Pause from "@mui/icons-material/Pause";
-import PlayArrow from "@mui/icons-material/PlayArrow";
-import Replay from "@mui/icons-material/Replay";
-import Speed from "@mui/icons-material/Speed";
-import {
-  Box,
-  Grid,
-  IconButton,
-  Input,
-  Slider,
-  Stack,
-  Typography,
-  useMediaQuery,
-  useTheme,
-} from "@mui/material";
 import { useMemo } from "react";
 
 import {
@@ -29,13 +12,14 @@ import {
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { useI18nContext } from "#/shared/hooks";
 import { FrameIndexLabel } from "#/shared/ui/atoms/FrameIndexLabel";
-import { iconButtonHoverSx } from "#/shared/ui/styles/iconButtonHoverStyles";
+import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import { useAppDispatch, useAppSelector } from "#/store/hooks";
 
 import {
   getPlaybackStepGroups,
   getPlaybackStepIndex,
 } from "../lib/playbackBatching";
+import styles from "./viewer.module.css";
 
 export type PlayerControlsProps = {
   disabled?: boolean;
@@ -57,8 +41,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   handleStepForward,
 }) => {
   const { LL } = useI18nContext();
-  const theme = useTheme();
-  const compact = useMediaQuery("(max-height:540px)");
   const callstackLength = useAppSelector(selectCallstackLength);
   const dispatch = useAppDispatch();
   const frames = useAppSelector(callstackSelectors.selectAll);
@@ -68,10 +50,6 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   const isPlaying = useAppSelector(selectCallstackIsPlaying);
   const isRootFrame = useAppSelector(selectIsRootFrame);
   const isLastFrame = useAppSelector(selectIsLastFrame);
-
-  const handleSliderChange = (_: Event, newValue: number | number[]) => {
-    setSliderValue(newValue as number);
-  };
 
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const parsed = Number(event.target.value);
@@ -91,26 +69,11 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
   const canReplay = Boolean(callstackLength && !isPlaying && isLastFrame);
 
   return (
-    <Stack
-      direction="row"
-      spacing={1}
-      onMouseDown={(event: React.MouseEvent) => event.stopPropagation()}
-      sx={{
-        py: 1,
-        px: compact ? 1 : 2,
-        alignItems: "center",
-        justifyContent: "flex-end",
-      }}
+    <div
+      className={styles.playback}
+      onMouseDown={(event) => event.stopPropagation()}
     >
-      <Box
-        sx={{
-          flex: 1,
-          minWidth: 0,
-          display: compact ? "flex" : "block",
-          alignItems: "center",
-          gap: 1,
-        }}
-      >
+      <div className={styles.track}>
         {groups.length > 0 && (
           <input
             type="range"
@@ -119,14 +82,7 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             max={groups.length}
             value={step}
             disabled={disabled}
-            style={{
-              width: "100%",
-              height: compact ? 36 : 20,
-              minWidth: 0,
-              margin: 0,
-              accentColor: theme.palette.primary.main,
-              display: "block",
-            }}
+            className={styles.seek}
             onChange={(event) => {
               recordJourney("inspect");
               const group = groups[Number(event.target.value) - 1];
@@ -137,99 +93,56 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             }}
           />
         )}
-        <Typography
-          sx={{ display: compact ? "none" : "block" }}
-          id="input-slider"
-          variant="caption"
-          gutterBottom
-        >
-          {LL.PLAYBACK_INTERVAL()}
-        </Typography>
-        <Grid
-          container
-          spacing={2}
-          sx={{
-            alignItems: "center",
-          }}
-        >
-          <Grid sx={{ display: compact ? "none" : "block" }}>
-            <Speed />
-          </Grid>
-          <Grid size="grow" sx={{ display: compact ? "none" : "block" }}>
-            <Slider
-              disabled={disabled}
-              value={sliderValue}
+
+        <div className={styles.interval}>
+          <label>
+            <span>{LL.PLAYBACK_INTERVAL()}</span>
+            <input
+              type="range"
               min={1}
               max={700}
-              onChange={handleSliderChange}
-              aria-labelledby="input-slider"
-            />
-          </Grid>
-          <Grid>
-            <Input
               disabled={disabled}
               value={sliderValue}
-              size="small"
-              onChange={handleInputChange}
-              onBlur={handleBlur}
-              renderSuffix={() => (
-                <Typography variant="caption">{LL.MS()}</Typography>
-              )}
-              inputProps={{
-                step: 5,
-                min: 1,
-                max: 700,
-                type: "number",
-                "aria-labelledby": "input-slider",
-              }}
-              sx={{ width: "64px" }}
+              onChange={(event) => setSliderValue(event.target.valueAsNumber)}
             />
-          </Grid>
-        </Grid>
-      </Box>
-      <Stack
-        direction="row"
-        spacing={0.5}
-        sx={{
-          position: "relative",
-          alignItems: "center",
-        }}
+          </label>
+          <input
+            aria-label={LL.PLAYBACK_INTERVAL()}
+            type="number"
+            step={1}
+            min={1}
+            max={700}
+            onBlur={handleBlur}
+            value={sliderValue}
+            disabled={disabled}
+            onChange={handleInputChange}
+          />
+          {LL.MS()}
+        </div>
+      </div>
+      <FrameIndexLabel />
+      <Control
+        title="Step back"
+        disabled={disabled || !callstackLength || isRootFrame}
+        onClick={handleStepBack}
       >
-        <IconButton
-          title="Step back"
-          disabled={disabled || !callstackLength || isRootFrame}
-          onClick={handleStepBack}
-          sx={iconButtonHoverSx(theme)}
-        >
-          <FirstPage />
-        </IconButton>
-        <Box
-          sx={{
-            position: "absolute",
-            bottom: -1,
-            left: "47%",
-            transform: "translate(-50%, 50%)",
-          }}
-        >
-          <FrameIndexLabel />
-        </Box>
-        <IconButton
-          title={canReplay ? "Replay" : isPlaying ? "Pause" : "Play"}
-          disabled={!callstackLength}
-          onClick={canReplay ? handleReplay : handlePlay}
-          sx={iconButtonHoverSx(theme)}
-        >
-          {canReplay ? <Replay /> : isPlaying ? <Pause /> : <PlayArrow />}
-        </IconButton>
-        <IconButton
-          title="Step forward"
-          disabled={disabled || !callstackLength || isLastFrame}
-          onClick={handleStepForward}
-          sx={iconButtonHoverSx(theme)}
-        >
-          <LastPage />
-        </IconButton>
-      </Stack>
-    </Stack>
+        <Glyph name="back" />
+      </Control>
+      <Control
+        data-primary="true"
+        title={canReplay ? "Replay" : isPlaying ? "Pause" : "Play"}
+        disabled={disabled || !callstackLength}
+        onClick={canReplay ? handleReplay : handlePlay}
+      >
+        <Glyph name={canReplay ? "reset" : isPlaying ? "pause" : "play"} />
+      </Control>
+      <Control
+        title="Step forward"
+        disabled={disabled || !callstackLength || isLastFrame}
+        onClick={handleStepForward}
+      >
+        <Glyph name="next" />
+      </Control>
+    </div>
   );
 };

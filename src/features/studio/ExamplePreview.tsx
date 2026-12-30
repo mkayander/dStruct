@@ -43,19 +43,29 @@ export function ExamplePreview({ children }: { children: ReactNode }) {
     data.solutionBySlug?.slug !== "solution-1"
   )
     return children;
+  const liveAction = (
+    <Control className={styles.liveAction} onClick={() => setDismissed(true)}>
+      Show live input
+    </Control>
+  );
   const initial = readStep(query.get("step"), length);
   return (
-    <div className={ui.theme + " " + styles.preview}>
-      <Control onClick={() => setDismissed(true)}>Show live input</Control>
+    <div data-preview="" className={ui.theme + " " + styles.preview}>
       {graph ? (
         <GraphPlayer
+          liveAction={liveAction}
           key={graph.id + query.get("step")}
           example={graph}
           initialStep={query.get("step")}
         />
       ) : (
         scene && (
-          <Player key={scene.id + initial} scene={scene} initial={initial} />
+          <Player
+            liveAction={liveAction}
+            key={scene.id + initial}
+            scene={scene}
+            initial={initial}
+          />
         )
       )}
     </div>

@@ -1,0 +1,146 @@
+.viewer {
+  container-type: inline-size;
+}
+.stage,
+.benchmark {
+  position: relative;
+  min-height: 0;
+  flex: 1;
+  border-radius: inherit;
+}
+.benchmark {
+  overflow: auto;
+  padding: 16px;
+}
+.canvas {
+  height: 100%;
+  overflow: hidden;
+}
+.nav,
+.nav > div,
+.playback,
+.zoom,
+.edit,
+.interval,
+.interval label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.nav {
+  padding-inline: 6px;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ds-outline);
+}
+.viewer:has(.stage [data-preview]) .nav {
+  display: none;
+}
+.nav button,
+.zoom button,
+.playback button:not([data-primary="true"]) {
+  background: transparent;
+  border: 0;
+  color: var(--ds-secondary);
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 0 8px;
+}
+.nav button[aria-pressed="true"] {
+  color: var(--ds-action);
+}
+.edit,
+.playback,
+.zoom {
+  position: absolute;
+  background: color-mix(in srgb, var(--ds-panel) 94%, transparent);
+}
+.edit,
+.zoom {
+  right: 8px;
+  flex-direction: column;
+  border-radius: 10px;
+}
+.edit {
+  top: 56px;
+  z-index: 50;
+}
+.zoom {
+  top: 45%;
+  transform: translateY(-50%);
+  z-index: 55;
+}
+.playback {
+  inset: auto 0 0;
+  z-index: 70;
+  padding: 6px 12px;
+  border-top: 1px solid var(--ds-outline);
+  color: var(--ds-secondary);
+  font: 500 12px var(--ds-font-body);
+  border-radius: 0 0 8px 8px;
+}
+.playback button:focus-visible,
+.zoom button:focus-visible,
+.nav button:focus-visible {
+  outline-offset: -3px;
+}
+.track {
+  min-width: 0;
+  flex: 1;
+  margin-inline-end: 6px;
+}
+.interval label {
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.interval label span {
+  width: 100%;
+  font-size: 11px;
+}
+.interval input[type="number"] {
+  background: var(--ds-surface);
+  border: 0;
+  border-radius: 6px;
+  width: 54px;
+  padding: 4px;
+  color: var(--ds-text);
+  font: inherit;
+  color-scheme: dark;
+}
+.playback input[type="range"] {
+  display: block;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+  height: 24px;
+  accent-color: var(--ds-action);
+}
+@container (max-width:400px) {
+  .playback {
+    gap: 2px;
+    padding: 6px;
+  }
+  .interval label {
+    display: none;
+  }
+  .nav button {
+    padding: 0 5px;
+  }
+}
+@media (max-height: 540px) {
+  .track {
+    display: flex;
+    gap: 4px;
+  }
+  .interval label {
+    display: none;
+  }
+  .zoom {
+    flex-direction: row;
+    top: 56px;
+    transform: none;
+  }
+  .playback {
+    padding-block: 3px;
+  }
+}
