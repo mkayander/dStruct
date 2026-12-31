@@ -19,6 +19,7 @@ export function mount(
   canvas: HTMLCanvasElement,
   read: () => Frame,
   pick: (id: number) => void,
+  scale: (factor: number) => void,
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -277,12 +278,46 @@ export function mount(
     const hit = ray.intersectObjects(surfaces, false)[0];
     return hit ? surfaces.findIndex((tile) => tile === hit.object) : -1;
   }
+  function wheel(event: WheelEvent) {
+    event.preventDefault();
+    const unit =
+      event.deltaMode === 1
+        ? 16
+        : event.deltaMode === 2
+          ? canvas.clientHeight
+          : 1;
+    // Trackpad pinches arrive as control-wheel events with small deltas.
+    scale(Math.exp(-event.deltaY * unit * (event.ctrlKey ? 0.01 : 0.0015)));
+  }
+  canvas.addEventListener("wheel", wheel, { passive: false });
+  const contacts = new Map<number, PointerEvent>();
+  function distance() {
+    const [a, b] = contacts.values();
+    return a && b
+      ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+      : 0;
+  }
   canvas.onpointerdown = (event) => {
     canvas.setPointerCapture(event.pointerId);
+    contacts.set(event.pointerId, event);
+    if (contacts.size > 1) {
+      drag = undefined;
+      hovered = -1;
+      return;
+    }
     hovered = tileAt(event);
     drag = { left: event.clientX, top: event.clientY, angle, tilt };
   };
   canvas.onpointermove = (event) => {
+    if (contacts.has(event.pointerId)) {
+      const before = distance();
+      contacts.set(event.pointerId, event);
+      if (contacts.size > 1) {
+        const after = distance();
+        if (before && after) scale(after / before);
+        return;
+      }
+    } else if (contacts.size) return;
     if (!drag) {
       if (event.pointerType !== "touch") hovered = tileAt(event);
       return;
@@ -300,11 +335,15 @@ export function mount(
   canvas.onpointerleave = () => {
     hovered = -1;
   };
-  canvas.onpointercancel = () => {
+  canvas.onlostpointercapture = canvas.onpointercancel = (
+    event: PointerEvent,
+  ) => {
+    if (!contacts.delete(event.pointerId)) return;
     drag = undefined;
     hovered = -1;
   };
   canvas.onpointerup = (event) => {
+    if (!contacts.delete(event.pointerId)) return;
     if (!drag) return;
     const tap =
       Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 7;
@@ -562,6 +601,9 @@ export function mount(
       observer.disconnect();
       sparks.dispose();
       dust.material.dispose();
+      canvas.removeEventListener("wheel", wheel);
+      canvas.onlostpointercapture = null;
+      contacts.clear();
       canvas.onpointerdown =
         canvas.onpointermove =
         canvas.onpointerleave =
