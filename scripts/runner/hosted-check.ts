@@ -220,103 +220,100 @@ async function isolateParent(page: Page) {
 // Bundle the same supervisor used by the app. Simulate permission only in
 // this disposable browser, leaving the deployed API and runner untouched.
 for (const language of ["javascript", "python"] as const) {
-  test(
-    "client admission and disposal for " + language,
-    async ({ page }) => {
-      await isolateParent(page);
-      const endpoint = app + "/api/sandbox/availability";
-      const live = await page.request.get(endpoint);
-      expect(live.status()).toBe(404);
-      expect(await live.json()).toEqual({
-        version: PROTOCOL_VERSION,
-        languages: [],
-        tracing: false,
-        graphics: false,
+  test("client admission and disposal for " + language, async ({ page }) => {
+    await isolateParent(page);
+    const endpoint = app + "/api/sandbox/availability";
+    const live = await page.request.get(endpoint);
+    expect(live.status()).toBe(404);
+    expect(await live.json()).toEqual({
+      version: PROTOCOL_VERSION,
+      languages: [],
+      tracing: false,
+      graphics: false,
+    });
+    const bundle = await build({
+      entryPoints: ["src/features/sandbox/client.ts"],
+      bundle: true,
+      format: "iife",
+      globalName: "supervisor",
+      platform: "browser",
+      write: false,
+    });
+    let approved = false;
+    const checks: string[] = [];
+    await page.route(endpoint, (route) => {
+      checks.push(route.request().method());
+      return route.fulfill({
+        status: approved ? 200 : 404,
+        json: {
+          version: PROTOCOL_VERSION,
+          languages: approved ? [language] : [],
+          tracing: false,
+          graphics: false,
+        },
       });
-      const bundle = await build({
-        entryPoints: ["src/features/sandbox/client.ts"],
-        bundle: true,
-        format: "iife",
-        globalName: "supervisor",
-        platform: "browser",
-        write: false,
-      });
-      let approved = false;
-      const checks: string[] = [];
-      await page.route(endpoint, (route) => {
-        checks.push(route.request().method());
-        return route.fulfill({
-          status: approved ? 200 : 404,
-          json: {
-            version: PROTOCOL_VERSION,
-            languages: approved ? [language] : [],
-            tracing: false,
-            graphics: false,
-          },
-        });
-      });
-      await page.goto(app);
-      await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
-      for (approved of [false, true]) {
-        const outcome = await page.evaluate(
-          async ({ language, version, runner }) => {
-            const { supervisor } = window as unknown as {
-              supervisor: { execute: typeof execute };
-            };
-            let sent = false;
-            let capability: boolean | undefined;
-            const ready = (event: MessageEvent) => {
-              if (
-                event.origin === runner &&
-                event.data?.type === "ready" &&
-                event.data.language === language
-              )
-                capability = event.data.interruptible;
-            };
-            window.addEventListener("message", ready);
-            let result: string;
-            try {
-              const reply = await supervisor.execute(
-                {
-                  language,
-                  version,
-                  id: crypto.randomUUID(),
-                  entry: "total",
-                  input: "[[2,3,7]]",
-                  stdin: "",
-                  trace: false,
-                  code:
-                    language === "javascript"
-                      ? "function total(nums){return nums.reduce((sum,value)=>sum+value,0)}"
-                      : "def total(nums):\n    return sum(nums)",
+    });
+    await page.goto(app);
+    await page.addScriptTag({ content: bundle.outputFiles[0]!.text });
+    for (approved of [false, true]) {
+      const outcome = await page.evaluate(
+        async ({ language, version, runner }) => {
+          const { supervisor } = window as unknown as {
+            supervisor: { execute: typeof execute };
+          };
+          let sent = false;
+          let capability: boolean | undefined;
+          const ready = (event: MessageEvent) => {
+            if (
+              event.origin === runner &&
+              event.data?.type === "ready" &&
+              event.data.language === language
+            )
+              capability = event.data.interruptible;
+          };
+          window.addEventListener("message", ready);
+          let result: string;
+          try {
+            const reply = await supervisor.execute(
+              {
+                language,
+                version,
+                id: crypto.randomUUID(),
+                entry: "total",
+                input: "[[2,3,7]]",
+                stdin: "",
+                trace: false,
+                code:
+                  language === "javascript"
+                    ? "function total(nums){return nums.reduce((sum,value)=>sum+value,0)}"
+                    : "def total(nums):\n    return sum(nums)",
+              },
+              new AbortController().signal,
+              () => {},
+              {
+                onStart: () => {
+                  sent = true;
                 },
-                new AbortController().signal,
-                () => {},
-                {
-                  onStart: () => {
-                    sent = true;
-                  },
-                },
-              );
-              result = reply.value;
-            } catch (error) {
-              result = String(error);
-            } finally {
-              window.removeEventListener("message", ready);
-            }
-            return { sent, capability, result };
-          },
-          { language, version: PROTOCOL_VERSION, runner },
-        );
-        expect(typeof outcome.capability).toBe("boolean");
-        expect(outcome.capability).toBe(true);
-        expect(outcome.sent).toBe(approved && outcome.capability);
-        if (!approved)
-          expect(outcome.result).toContain("Sandbox settings changed");
-        else expect(outcome.result).toBe("12");
-        await expect(page.locator("iframe")).toHaveCount(0);
-      }
-      expect(checks).toEqual(["GET", "GET"]);
-    },
-  );
+              },
+            );
+            result = reply.value;
+          } catch (error) {
+            result = String(error);
+          } finally {
+            window.removeEventListener("message", ready);
+          }
+          return { sent, capability, result };
+        },
+        { language, version: PROTOCOL_VERSION, runner },
+      );
+      expect(typeof outcome.capability).toBe("boolean");
+      expect(outcome.capability).toBe(true);
+      expect(outcome.sent).toBe(approved && outcome.capability);
+      if (!approved)
+        expect(outcome.result).toContain("Sandbox settings changed");
+      else expect(outcome.result).toBe("12");
+      await expect(page.locator("iframe")).toHaveCount(0);
+    }
+    expect(checks).toEqual(["GET", "GET"]);
+  });
 }
