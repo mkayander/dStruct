@@ -131,12 +131,12 @@ function preview(value: unknown): string {
 type Plan = {
   source: string;
   hook: string;
-  invoke: boolean;
   input: string;
   stdin: string;
   entry: string;
   trace: boolean;
   helpers: boolean;
+  pip?: "grid" | "flood";
 };
 export async function run(plan: Plan, emit: (event: string) => boolean) {
   const stringify = JSON.stringify;
@@ -144,7 +144,9 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     const args = JSON.parse(plan.input);
     if (!Array.isArray(args)) throw Error("Arguments must be a JSON array.");
     const encode = encoder();
-    observe.recording = plan.trace;
+    // Pip records actual input accesses only. Keep the statement probes
+    // for attribution but skip ordinary snapshots, console and readers.
+    observe.recording = plan.trace && !plan.pip;
     function record(event: Observation) {
       if (observe.recording) observe.recording = emit(stringify(event));
     }
@@ -152,6 +154,71 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     type Readers = [string, string, () => unknown][];
     type Activation = { id: number; span: Span };
     const stack: Activation[] = [];
+    let reading = Boolean(plan.trace && plan.pip);
+    const descriptor = Object.getOwnPropertyDescriptor;
+    const get = Reflect.get;
+    function access(row: number, column: number) {
+      const current = stack.at(-1);
+      reading = emit(
+        stringify({
+          kind: "highlight",
+          scope: "pip",
+          line: current?.span[0] ?? 0,
+          value: stringify([row, column]),
+        }),
+      );
+    }
+    // Proxy the input rows once, preserving identity across aliases. The
+    // original dimensions exclude appended scratch space and absent cells.
+    if (reading && plan.pip === "grid" && Array.isArray(args[0])) {
+      const grid = args[0];
+      grid.forEach((cells: unknown, row: number) => {
+        if (!Array.isArray(cells) || !cells.every(Number.isFinite)) return;
+        const width = cells.length;
+        grid[row] = new Proxy(cells, {
+          get(target, key, receiver) {
+            const value = get(target, key, receiver);
+            if (
+              reading &&
+              typeof key === "string" &&
+              /^(0|[1-9]\d*)$/.test(key) &&
+              Number(key) < width &&
+              descriptor(target, key)
+            )
+              access(row, Number(key));
+            return value;
+          },
+        });
+      });
+    }
+    if (reading && plan.pip === "flood" && Array.isArray(args[2])) {
+      const [rows, columns, schedule] = args;
+      const original = new WeakSet(schedule.filter(Array.isArray));
+      args[2] = new Proxy(schedule, {
+        get(target, key, receiver) {
+          const pair = get(target, key, receiver);
+          if (
+            reading &&
+            typeof key === "string" &&
+            /^(0|[1-9]\d*)$/.test(key) &&
+            original.has(pair)
+          ) {
+            const row = descriptor(pair, "0")?.value;
+            const column = descriptor(pair, "1")?.value;
+            if (
+              Number.isInteger(row) &&
+              row >= 1 &&
+              row <= rows &&
+              Number.isInteger(column) &&
+              column >= 1 &&
+              column <= columns
+            )
+              access(row - 1, column - 1);
+          }
+          return pair;
+        },
+      });
+    }
     let sequence = 0;
     function observe(title: string, initial: Span) {
       const parent = stack.at(-1);
@@ -375,8 +442,10 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
     );
     if (plan.entry && typeof fn !== "function")
       throw Error("Expected an entry function.");
-    const result =
-      plan.invoke && typeof fn === "function" ? await fn(...args) : await fn;
+    // A script can return its callback through any control-flow path.
+    // The compiled body has no implicit completion value.
+    const result = typeof fn === "function" ? await fn(...args) : await fn;
+    reading = false;
     const value = encoder()(result);
 
     return stringify({

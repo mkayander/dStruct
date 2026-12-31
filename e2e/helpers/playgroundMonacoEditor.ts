@@ -111,3 +111,34 @@ export async function clickAppBarHomeLink(page: Page): Promise<void> {
 
   throw new Error("No clickable visible app bar home link found");
 }
+
+export async function pasteMonacoSource(page: Page, code: string) {
+  // WebKit can expose macOS editor keybindings on a Windows host.
+  const mac = await page.evaluate(() =>
+    navigator.userAgent.includes("Macintosh"),
+  );
+  await page.keyboard.press(mac ? "Meta+a" : "Control+a");
+  await page.evaluate((source) => {
+    const el = document.activeElement;
+    if (el instanceof HTMLTextAreaElement) {
+      el.setRangeText(source, el.selectionStart, el.selectionEnd, "end");
+      el.dispatchEvent(
+        new InputEvent("input", {
+          inputType: "insertFromPaste",
+          data: source,
+          bubbles: true,
+        }),
+      );
+      return;
+    }
+    const data = new DataTransfer();
+    data.setData("text/plain", source);
+    document.activeElement?.dispatchEvent(
+      new ClipboardEvent("paste", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+  }, code);
+}

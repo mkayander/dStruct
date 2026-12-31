@@ -26,6 +26,7 @@ def execute(job, observe):
     sized_types = (list, tuple, dict, defaultdict, set, frozenset, deque, bytes, bytearray)
     size_of = sys.getsizeof
     tracing = job.get("trace", True)
+    pip = job.get("pip") if tracing else None
     remaining = 257 if tracing else 0
     stdout = bytearray()
     frames = {}
@@ -53,6 +54,10 @@ def execute(job, observe):
                 return {"$cut": True}
             if kind is float:
                 return value if math.isfinite(value) else {"$type": str(value)}
+            # Holding a view for identity tracking keeps its buffer exported,
+            # preventing a resize even after the guest discards the view.
+            if not final and kind is memoryview:
+                return {"$cut": True}
             if type(kind) is not type:
                 return {"$cut": True}
             identity = id(value)
@@ -76,7 +81,12 @@ def execute(job, observe):
                 seen.add(identity)
             limit = 16
             label_kind = kind.__name__[:80]
-            if kind in (tuple, set, list, deque):
+            if kind is pip_list:
+                # Final serialization must never report additional reads.
+                pairs = enumerate(list.__iter__(value))
+                label_kind = "list"
+                limit = 60
+            elif kind in (tuple, set, list, deque):
                 pairs = enumerate(value)
                 limit = 60
                 if kind is deque:
@@ -133,6 +143,55 @@ def execute(job, observe):
                 frames.clear()
                 ids.clear()
                 keep.clear()
+
+    pip_list = None
+    if pip and type(args) is list:
+        # Only the puzzle's supplied lists are instrumented. Ordinary Python
+        # jobs and disabled recordings retain native lists throughout.
+        class Reads(list):
+            def __init__(self, values, row=None):
+                super().__init__(values)
+                self.row = row
+                self.width = len(values)
+                if row is None:
+                    self.pairs = {id(pair): pair for pair in values if type(pair) is list}
+
+            def record(self, index, value):
+                if self.row is None:
+                    if (id(value) not in self.pairs or len(value) != 2 or
+                            type(value[0]) is not int or type(value[1]) is not int or
+                            not 1 <= value[0] <= args[0] or not 1 <= value[1] <= args[1]):
+                        return
+                    row, col = value[0] - 1, value[1] - 1
+                else:
+                    if index >= self.width:
+                        return
+                    row, col = self.row, index
+                caller = sys._getframe(2)
+                line = caller.f_lineno if caller.f_code.co_filename == "<playground>" else 0
+                emit(kind="highlight", scope="pip", line=line,
+                     value=json.dumps([row, col], separators=(",", ":")))
+
+            def __getitem__(self, index):
+                value = list.__getitem__(self, index)
+                if remaining and type(index) is int:
+                    self.record(index if index >= 0 else len(self) + index, value)
+                return value
+
+            def __iter__(self):
+                for index, value in enumerate(list.__iter__(self)):
+                    if remaining:
+                        self.record(index, value)
+                    yield value
+
+        pip_list = Reads
+        if pip == "grid" and args and type(args[0]) is list:
+            for index, row in enumerate(args[0]):
+                if type(row) is list and all(type(cell) in (int, float) for cell in row):
+                    args[0][index] = Reads(row, index)
+        elif (pip == "flood" and len(args) > 2 and type(args[2]) is list
+              and type(args[0]) is int and type(args[1]) is int):
+            args[2] = Reads(args[2])
 
     def capture(frame, state, line, entering=False, failed=False):
         values = {}
@@ -223,11 +282,11 @@ def execute(job, observe):
         def write(self, text):
             # Retain one overflow unit to distinguish exactly-full output.
             # Slice the input before encoding, even for one very large write.
-            if not tracing and len(stdout) < 4002:
+            if (not tracing or pip) and len(stdout) < 4002:
                 room = 4002 - len(stdout)
                 prefix = str.__getitem__(text, slice(room // 2))
                 stdout.extend(prefix.encode("utf-16-le", "surrogatepass")[:room])
-            elif remaining > 0 and text and not str.isspace(text):
+            elif not pip and remaining > 0 and text and not str.isspace(text):
                 # Checking whitespace must not copy a large padded string.
                 prefix = str.__getitem__(text, slice(300))
                 emit(kind="output", line=0, scope="print", value=json.dumps(prefix))
@@ -240,7 +299,7 @@ def execute(job, observe):
     try:
         sys.stdin = io.StringIO(job["stdin"])
         with contextlib.redirect_stdout(Writer()), contextlib.redirect_stderr(Writer()):
-            if remaining:
+            if remaining and not pip:
                 sys.settrace(trace)
             exec(program, namespace)
             result = None

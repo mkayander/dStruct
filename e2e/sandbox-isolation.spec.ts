@@ -52,11 +52,11 @@ test("only the local sandbox document delegates isolation to its runner", async 
   // Firefox can hide a cross-site subframe from the automation API.
   const iframe = page.locator('iframe[title="Isolated execution"]');
   await expect(iframe).toHaveAttribute("src", runner + "/#javascript");
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-interruptible",
+    "true",
+  );
   if (browserName === "chromium") {
-    await expect(page.locator("body")).toHaveAttribute(
-      "data-interruptible",
-      "true",
-    );
     const body = iframe.contentFrame().locator("body");
     expect(await body.evaluate(() => location.origin)).toBe(runner);
     expect(await body.evaluate(() => crossOriginIsolated)).toBe(true);

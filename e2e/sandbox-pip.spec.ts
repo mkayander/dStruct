@@ -1,32 +1,213 @@
-import { expect, test } from "@playwright/test";
+import { expect, type Page, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test.skip(process.env.DSTRUCT_LOCAL_RUNNER !== "1", "Two local origins only");
-test("Pip uses actual isolated function returns, clears edited results and restores drafts", async ({
-  page,
-}) => {
+
+const javascript = `function escapeMaze(grid) {
+  if (grid[0][0]) return [];
+  if (grid[4][4]) return [];
+  const queue = [[0]], seen = new Set([0]);
+  for (const route of queue) {
+    const id = route[route.length-1];
+    if (id === 24) return route;
+    for (const next of [id+1,id+5,id-1,id-5]) {
+      if (next<0 || next>24 || Math.abs(next%5-id%5)>1 || seen.has(next)) continue;
+      if (grid[Math.floor(next/5)][next%5]) continue;
+      seen.add(next);
+      queue.push(route.concat(next));
+    }
+  }
+  return [];
+}`;
+const python = `def escape_maze(grid):
+    if grid[0][0]: return []
+    if grid[4][4]: return []
+    queue, seen = [[0]], {0}
+    for path in queue:
+        cell = path[-1]
+        if cell == 24: return path
+        for other in (cell+5,cell+1,cell-5,cell-1):
+            if not 0 <= other < 25 or abs(other%5-cell%5)>1 or other in seen: continue
+            if grid[other//5][other%5]: continue
+            seen.add(other)
+            queue.append(path+[other])
+    return []`;
+
+async function openMission(page: Page) {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("http://localhost:3113/playground?view=pip");
   await dismissCookieBannerIfVisible(page);
-  const solution = page.getByLabel("Solution", { exact: true });
-  for (const [language, code] of [
-    [
-      "JavaScript",
-      "function escapeMaze(grid){grid[0][0]=1;return [0,1,2,7,12,17,22,23,24]}",
-    ],
-    ["Python", "def escape_maze(grid):\n    return [0,5,10,11,12,17,22,23,24]"],
-  ] as const) {
-    await page.getByRole("button", { name: language, exact: true }).click();
-    await solution.fill(code);
-    await page.getByRole("button", { name: "Run code" }).click();
-    await expect(page.getByText(/Both goals complete/)).toBeVisible({
-      timeout: 30000,
-    });
-    await solution.fill(code + " ");
-    await expect(page.getByText(/Both goals complete/)).toHaveCount(0);
-    await page.reload();
-    await expect(solution).toHaveValue(code + " ");
-    await expect(page.getByText(/Both goals complete/)).toHaveCount(0);
+  const action = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const editor = page.getByTestId("pip-editor");
+  const lines = editor.locator(".monaco-editor .view-lines:visible");
+  async function replace(code: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 }, timeout: 30000 });
+    await pasteMonacoSource(page, code);
   }
+  const language = page.getByRole("combobox", {
+    name: "Language",
+    exact: true,
+  });
+  const status = page
+    .getByRole("region", { name: "Pip replay" })
+    .getByRole("status");
+  async function submit(code: string, expected: RegExp = /Both inputs passed/) {
+    await replace(code);
+    await expect(status).toHaveCount(0);
+    await action("Run code").click();
+    await expect(status).toContainText(expected, { timeout: 55000 });
+  }
+  return { action, editor, language, status, submit, replace, lines };
+}
+
+test("A fixed answer cannot earn progress and a collision identifies the wall", async ({
+  page,
+}) => {
+  const { submit, language } = await openMission(page);
+  await language.selectOption("javascript");
+  await submit(
+    "function escapeMaze(grid){grid[1][1]=0;return [0,1,6]}",
+    /is a wall/,
+  );
+  await submit(
+    "function escapeMaze(grid){return [0,1,2,7,12,17,22,23,24]}",
+    /second input/i,
+  );
+  await expect(page.getByText("Second input", { exact: true })).toBeVisible();
+  await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+});
+
+for (const [lang, code] of [
+  ["javascript", javascript],
+  ["python", python],
+] as const) {
+  test(
+    "Pip replays real " + lang + " reads separately from the returned path",
+    async ({ page }) => {
+      const { action, editor, language, status, submit, replace, lines } =
+        await openMission(page);
+      await page.setViewportSize({ width: 1280, height: 840 });
+      const canvas = page.getByRole("img", { name: /3D maze/ });
+      if (await canvas.isVisible()) {
+        const screen = page.viewportSize()!;
+        const box = await canvas.boundingBox();
+        expect(box!.width).toBeGreaterThanOrEqual(screen.width - 2);
+        const panel = await editor.boundingBox();
+        expect(panel!.x + panel!.width).toBeLessThan(screen.width / 2);
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+      await language.selectOption(lang);
+      await submit(code);
+      await expect(page.getByText("MAZE · 1/8")).toBeVisible();
+      await expect(status).toContainText(
+        lang === "javascript" ? "Your route · 0 → 1" : "Your route · 0 → 5",
+      );
+      if (await action("2D").isVisible()) await action("2D").click();
+      const cursor = page.getByLabel("Route position");
+      await cursor.press("Home");
+      const tile = page.locator('button[data-current="true"]');
+      async function checkRead(id: number, line: number) {
+        await expect(status).toContainText(
+          "Read · cell " + id + " · line " + line,
+        );
+        await expect(editor).toHaveAttribute("data-line", String(line));
+        await expect(status.locator("code")).toHaveText(
+          code.split("\n")[line - 1]!.trim(),
+        );
+        await expect(tile).toHaveText(new RegExp("^\\D*" + id + "$"));
+      }
+      await checkRead(0, 2);
+      await action("Step forward").click();
+      await checkRead(24, 3);
+      await action("Step back").click();
+      await checkRead(0, 2);
+      await cursor.press("End");
+      await expect(tile).toHaveCount(0);
+      await expect(status).toContainText("Your route");
+      const marker =
+        lang === "javascript" ? "// editedSolver" : "# editedSolver";
+      await replace(marker + "\n" + code);
+      await expect(status).toHaveCount(0);
+      await page.reload();
+      await waitForPlaygroundMonacoEditor(page);
+      await expect(lines).toContainText("editedSolver", { timeout: 30000 });
+      await expect(status).toHaveCount(0);
+      await expect(page.getByText("MAZE · 1/8")).toBeVisible();
+    },
+  );
+}
+
+test("Pip validates both water boundaries and distinguishes example paths from reads", async ({
+  page,
+}) => {
+  const { submit, language, status } = await openMission(page);
+  await language.selectOption("javascript");
+  const search = `function reachable(rows,cols,blocked,cross) {
+    const queue = [], seen = new Set();
+    for(let i=0;i<(cross?cols:1);i++) if(!blocked.has(i)) queue.push(i);
+    for(const id of queue){
+      if(seen.has(id)) continue;
+      seen.add(id);
+      if(cross ? id >= rows*cols-cols : id === rows*cols-1) return true;
+      for(const next of [id+1,id-1,id+cols,id-cols]){
+        if(next<0||next>=rows*cols||blocked.has(next)) continue;
+        if(Math.floor(id/cols)!==Math.floor(next/cols)&&id%cols!==next%cols) continue;
+        queue.push(next);
+      }
+    }
+    return false;
+  }`;
+  const rising =
+    search +
+    `
+  function solve(grid){
+    const size = grid.length;
+    for(let time=0;time<size*size;time++){
+      const blocked=new Set();
+      for(let id=0;id<size*size;id++) if(grid[Math.floor(id/size)][id%size]>time) blocked.add(id);
+      if(reachable(size,size,blocked,false)) return time;
+    }
+  }`;
+  const crossing =
+    search +
+    `
+  function solve(rows,cols,cells){
+    const blocked=new Set();
+    for(let day=0;day<cells.length;day++){
+      const pair=cells[day];
+      blocked.add((pair[0]-1)*cols+pair[1]-1);
+      if(!reachable(rows,cols,blocked,true)) return day;
+    }
+  }`;
+  for (const [level, solver, expected] of [
+    [7, rising, 16],
+    [8, crossing, 7],
+  ] as const) {
+    await page
+      .getByRole("button", { name: new RegExp("^Level " + level + " ") })
+      .click();
+    await submit(solver);
+    await expect(page.getByLabel("Water timeline")).toHaveValue(
+      String(expected),
+    );
+    await expect(status).toContainText("Example route");
+    await page.getByLabel("Route position").press("Home");
+    await expect(status).toContainText(
+      "Read · cell " + (level === 7 ? 0 : 6) + " · line",
+    );
+  }
+  await page.reload();
+  await expect(page.getByText("MAZE · 2/8")).toBeVisible();
+  await expect(page.getByLabel("Water timeline")).toHaveValue("7");
 });

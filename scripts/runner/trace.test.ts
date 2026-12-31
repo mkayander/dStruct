@@ -52,6 +52,7 @@ async function javascript(
   input: unknown,
   trace = true,
   interrupt?: Uint8Array<SharedArrayBuffer>,
+  pip?: "grid" | "flood",
 ): Promise<Result> {
   const worker = new Worker(workerSource, { eval: true });
   const events: Observation[] = [];
@@ -79,6 +80,7 @@ async function javascript(
                 input: JSON.stringify(input),
                 stdin: "",
                 trace,
+                pip,
               });
               return;
             }
@@ -494,6 +496,105 @@ test.each([
     kind: "return",
     value: trace.value,
   });
+});
+
+test("Pip tracks only actual indexed grid reads with loop statement lines", async () => {
+  const code = `function scan(grid) {
+    const row = grid[1]
+    if (row !== grid[1]) return -1
+    row[1] = 4
+    let total = 0
+    for (let index = 0; index < row.length; index++) {
+      total += row[index]
+    }
+    return total
+  }`;
+  const input = [
+    [
+      [1, 2],
+      [3, 0],
+    ],
+  ];
+  const result = await javascript(code, "scan", input, true, undefined, "grid");
+  expect(result.events).toEqual(
+    ["[1,0]", "[1,1]"].map((value) => ({
+      kind: "highlight",
+      scope: "pip",
+      value,
+      line: 7,
+    })),
+  );
+  expect(result.value).toBe("7");
+  expect({ ...result, events: [] }).toEqual(
+    await javascript(code, "scan", input, false),
+  );
+});
+
+test("Pip converts indexed flood pairs once without reading unrelated coordinates", async () => {
+  const code =
+    "function select(rows, cols, cells) {\n const [row, col] = cells[1];\n return row + col\n}";
+  const result = await javascript(
+    code,
+    "select",
+    [
+      3,
+      3,
+      [
+        [1, 2],
+        [3, 1],
+      ],
+    ],
+    true,
+    undefined,
+    "flood",
+  );
+  expect(result.events).toEqual([
+    { kind: "highlight", scope: "pip", line: 2, value: "[2,0]" },
+  ]);
+  expect(result.value).toBe("4");
+});
+
+test("Pip truncates repeated reads without truncating the solution", async () => {
+  const result = await javascript(
+    "function scan(grid){let n=0; for(let i=0;i<300;i++) n+=grid[0][0];return n}",
+    "scan",
+    [[[1]]],
+    true,
+    undefined,
+    "grid",
+  );
+  expect(result.events).toHaveLength(256);
+  expect(result.limited).toBe(true);
+  expect(result.value).toBe("300");
+});
+
+test("QuickJS invokes a script callback returned inside a conditional", async () => {
+  const code =
+    "if (true) {return values => values.reduce((sum, item) => sum + item, 0)}";
+  for (const trace of [false, true]) {
+    const reply = await javascript(code, "", [[2, 5]], trace);
+    expect(reply.value).toBe("7");
+  }
+});
+
+test("QuickJS gives a nested receiver its own binding while arrows capture this", async () => {
+  const code = `class Counter {
+    count() {
+      this.value = 2
+      const outer = () => this.value
+      function add() { this.value += outer(); return this.value }
+      return add.call({value: 4})
+    }
+  }`;
+  const trace = await javascript(code, "Counter.count", []);
+  expect(trace.value).toBe("6");
+  const receiver = (scope: string) =>
+    trace.events.find((event) => event.scope === scope && event.kind === "call")
+      ?.bindings?.this;
+  expect(receiver("count")).toBeDefined();
+  expect(receiver("outer")).toBe(receiver("count"));
+  expect(receiver("add")).toBeDefined();
+  expect(receiver("add")).not.toBe(receiver("count"));
 });
 
 test("QuickJS invokes a class whose name is args", async () => {
