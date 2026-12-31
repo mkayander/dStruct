@@ -1,3 +1,10 @@
+## [1.413.2](https://github.com/mkayander/dStruct/compare/v1.413.1...v1.413.2) (2026-12-31)
+
+
+### Bug Fixes
+
+* **playground:** balance tablet panes and separate playback controls ([#344](https://github.com/mkayander/dStruct/issues/344)) ([a71805a](https://github.com/mkayander/dStruct/commit/a71805a92ef904c38234e995ca1b2b093cf2c3df))
+
 ## [1.413.1](https://github.com/mkayander/dStruct/compare/v1.413.0...v1.413.1) (2026-12-30)
 
 
