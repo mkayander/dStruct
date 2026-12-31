@@ -1,3 +1,18 @@
+# [1.414.0](https://github.com/mkayander/dStruct/compare/v1.413.2...v1.414.0) (2026-12-31)
+
+
+### Bug Fixes
+
+* **pip:** give line numbers room and clarify gesture identifiers ([7ba69d8](https://github.com/mkayander/dStruct/commit/7ba69d8c1f4ae7352bb51d8b7ca0037d9a5526c4))
+* **pip:** keep mobile keyboard focus rings and first lines visible ([f159f71](https://github.com/mkayander/dStruct/commit/f159f712291271cafd8105f79e3d854b6a70f0c8))
+* **runner:** share an interrupt byte on isolated WebKit ([8fb83d6](https://github.com/mkayander/dStruct/commit/8fb83d62c70c53ab617fae839e0b0fef6776819a))
+
+
+### Features
+
+* **pip:** integrate Monaco, stable task details and gesture zoom ([0817014](https://github.com/mkayander/dStruct/commit/08170144f7d6245e46ab461d69f7103d76633024))
+* **pip:** trace solver reads and replay routes on a full-width board ([74545c4](https://github.com/mkayander/dStruct/commit/74545c4f544bba657f8b9102e0a511c3e06c0bd5))
+
 ## [1.413.2](https://github.com/mkayander/dStruct/compare/v1.413.1...v1.413.2) (2026-12-31)
 
 
