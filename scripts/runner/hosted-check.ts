@@ -162,13 +162,6 @@ for (const isolated of [false, true])
             },
             { runner, language, cancel, version: PROTOCOL_VERSION, isolated },
           );
-          if (isolated && !result.interruptible && browserName === "webkit") {
-            expect(result.messages).toEqual([]);
-            test.skip(
-              true,
-              "WebKit declined shared memory in the cross-site frame. Hosted execution remains unavailable.",
-            );
-          }
           expect(result.interruptible).toBe(isolated);
           if (closed) {
             expect(result.stopTime).toBeGreaterThan(0);
@@ -229,7 +222,7 @@ async function isolateParent(page: Page) {
 for (const language of ["javascript", "python"] as const) {
   test(
     "client admission and disposal for " + language,
-    async ({ page, browserName }) => {
+    async ({ page }) => {
       await isolateParent(page);
       const endpoint = app + "/api/sandbox/availability";
       const live = await page.request.get(endpoint);
@@ -316,12 +309,10 @@ for (const language of ["javascript", "python"] as const) {
           { language, version: PROTOCOL_VERSION, runner },
         );
         expect(typeof outcome.capability).toBe("boolean");
-        if (browserName !== "webkit") expect(outcome.capability).toBe(true);
+        expect(outcome.capability).toBe(true);
         expect(outcome.sent).toBe(approved && outcome.capability);
         if (!approved)
           expect(outcome.result).toContain("Sandbox settings changed");
-        else if (!outcome.capability)
-          expect(outcome.result).toContain("Isolated execution unavailable");
         else expect(outcome.result).toBe("12");
         await expect(page.locator("iframe")).toHaveCount(0);
       }
