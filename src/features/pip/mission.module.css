@@ -1,8 +1,9 @@
 .shell {
+  --bar: 57px;
   background:
     radial-gradient(ellipse at 30% 42%, #112445, transparent 58%), #050a15;
   color: var(--ds-text);
-  height: calc(100dvh - 57px);
+  height: calc(100dvh - var(--bar));
   overflow: auto;
   display: grid;
   grid-template-columns: 1fr 1.25fr;
@@ -14,11 +15,11 @@
   color-scheme: dark;
   overflow-wrap: anywhere;
 }
-.shell section {
+.shell > section {
   min-width: 0;
   padding: 16px;
 }
-.shell section + section,
+.shell > section + section,
 .stage {
   border: 1px solid var(--ds-outline);
   border-radius: 20px;
@@ -44,10 +45,9 @@
   letter-spacing: 0.1em;
   margin-right: auto;
 }
-.shell button,
+.shell button:where(:not(.solver *)),
 .shell select,
-.shell input,
-.shell textarea {
+.shell input[type="range"] {
   box-sizing: border-box;
   min-width: 0;
   font: inherit;
@@ -58,42 +58,42 @@
   min-height: 44px;
   padding: 8px 13px;
 }
-.shell button,
+.shell button:where(:not(.solver *)),
 .shell select,
 .shell summary {
   cursor: pointer;
   font-size: 14px;
   font-weight: 600;
 }
-.shell button:hover,
-.shell button[aria-pressed="true"] {
+.shell button:where(:not(.solver *)):hover,
+.shell button:where(:not(.solver *))[aria-pressed="true"] {
   color: #79ffe2;
   background: #143338;
   border-color: #42c7b1;
 }
-.shell button:disabled {
+.shell button:where(:not(.solver *)):disabled {
   opacity: 0.5;
 }
-.shell button.primary {
+.shell button:where(:not(.solver *)).primary {
   background: var(--ds-action);
   color: #041829;
   flex: 1;
 }
-.shell textarea,
-.shell input:not([type="range"]) {
-  display: block;
-  width: 100%;
-  margin: 12px 0;
-  font: 16px/1.6 monospace;
-  background: #060e1e;
+.solver {
+  height: clamp(280px, calc(100dvh - var(--bar) - 389px), 720px);
+  margin: 14px 0 12px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #030915b5;
 }
-.shell textarea {
-  height: clamp(185px, 32vh, 400px);
-  resize: vertical;
-  tab-size: 2;
+.solver:focus-within {
+  box-shadow: 0 0 0 1px #5bf4d166;
 }
-.shell textarea + button {
-  width: 100%;
+.activeLine {
+  background: #ffc96121;
+}
+.activeMarker {
+  border-left: 3px solid #ffc961;
 }
 .shell input[type="range"] {
   accent-color: #70f9d6;
@@ -108,8 +108,10 @@
 .shell summary {
   padding: 12px 0;
 }
-.shell :focus-visible {
-  outline: 2px solid var(--ds-focus);
+.shell :focus-visible:where(:not(.solver *, canvas)) {
+  outline: 2px solid #82ffe5;
+  outline-offset: 1px;
+  z-index: 2;
 }
 .row {
   display: flex;
@@ -198,10 +200,10 @@
     gap: 12px;
     padding-top: 10px;
   }
-  .shell section {
+  .shell > section {
     padding: 0;
   }
-  .shell section + section {
+  .shell > section + section {
     background: transparent;
     border: 0;
     border-top: 1px solid var(--ds-outline);
@@ -212,7 +214,7 @@
     height: min(78vw, 40vh);
     min-height: 215px;
   }
-  .shell button,
+  .shell button:where(:not(.solver *)),
   .shell select {
     padding: 6px 10px;
     font-size: 13px;
@@ -227,7 +229,7 @@
     font-size: 11px;
   }
 }
-.shell button {
+.shell button:where(:not(.solver *)) {
   min-width: 44px;
 }
 .row + button.primary {
@@ -273,8 +275,8 @@
   content: "✓";
   position: absolute;
   font-size: 11px;
-  top: 0;
-  right: 4px;
+  top: 3px;
+  right: 5px;
 }
 .track button[aria-current] {
   background: linear-gradient(140deg, #adfff1, #47dccb);
@@ -309,20 +311,13 @@
   box-shadow: inset 0 0 0 2px #55e8d1;
 }
 
-.shell textarea[data-line] {
-  background-image: linear-gradient(#ffce6726, #ffce6726);
-  background-attachment: local;
-  background-repeat: no-repeat;
-  background-size: 100% 1lh;
-}
-
-.shell section + section {
+.shell > section + section {
   scroll-margin-top: 68px;
 }
-.shell section + section > .row:first-child {
+.shell > section + section > .row:first-child {
   margin-bottom: 10px;
 }
-.shell section > button.primary {
+.shell > section > button.primary {
   width: 100%;
 }
 
@@ -332,18 +327,18 @@
     isolation: isolate;
     grid-template-columns: clamp(355px, 38vw, 610px) minmax(0, 1fr);
     gap: clamp(12px, 2vw, 40px);
-    padding: clamp(12px, 2vw, 30px);
+    padding: clamp(10px, 1.25vw, 20px);
     overflow: hidden;
     background:
       radial-gradient(ellipse at 70% 66%, #0c798659, transparent 40%),
       radial-gradient(ellipse at 82% 25%, #5635a562, transparent 47%),
       radial-gradient(ellipse at 15% 28%, #15559466, transparent 53%), #030815;
   }
-  .shell section:first-child {
+  .shell > section:first-child {
     position: relative;
     z-index: 2;
     box-sizing: border-box;
-    max-height: calc(100dvh - 57px - clamp(24px, 4vw, 60px));
+    max-height: calc(100dvh - var(--bar) - clamp(20px, 2.5vw, 40px));
     overflow: auto;
     scrollbar-width: thin;
     scrollbar-color: #44638a transparent;
@@ -355,16 +350,16 @@
       0 24px 80px #01061366;
     backdrop-filter: blur(20px);
   }
-  .shell section + section {
+  .shell > section + section {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 57px - clamp(24px, 4vw, 60px));
+    height: calc(100dvh - var(--bar) - clamp(20px, 2.5vw, 40px));
     padding: 0;
     background: none;
     border: 0;
     pointer-events: none;
   }
-  .shell section + section > :not(.stage),
+  .shell > section + section > :not(.stage),
   .stage .row,
   .board {
     position: relative;
@@ -392,18 +387,13 @@
     pointer-events: auto;
     z-index: 0;
   }
-  .shell button:where(:not([data-wall])),
+  .shell button:where(:not(.solver *)):where(:not([data-wall])),
   .shell select {
     border-color: transparent;
     background: #aacaff10;
   }
-  .shell button.primary {
+  .shell button:where(:not(.solver *)).primary {
     background: var(--ds-action);
-  }
-  .shell textarea {
-    border: 0;
-    background-color: #030915a6;
-    height: clamp(170px, 33dvh, 490px);
   }
   .shell details {
     border: 0;
@@ -430,5 +420,147 @@
   }
   .board {
     width: min(90%, 400px, 52vh);
+  }
+}
+
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 8px;
+}
+.heading h1 {
+  margin: 0;
+  font-size: clamp(21px, 2vw, 30px);
+}
+.shell .heading button {
+  white-space: nowrap;
+  padding: 0 4px;
+  background: none;
+  color: var(--ds-action);
+  font-size: 13px;
+  border: 0;
+}
+
+.brief {
+  position: absolute;
+  z-index: 4;
+  bottom: clamp(10px, 1.25vw, 20px);
+  right: clamp(10px, 1.25vw, 20px);
+  width: min(54vw, 740px);
+  box-sizing: border-box;
+  max-height: 46svh;
+  overflow: auto;
+  padding: 12px 18px;
+  font-size: 14px;
+  border-radius: 20px;
+  background: rgba(8, 22, 44, 0.95);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 12px 48px #02061766;
+}
+.brief p:last-child {
+  margin-bottom: 0;
+}
+.shell .brief button {
+  float: right;
+  margin: -6px -8px 0 8px;
+  background: none;
+  border: 0;
+  font-size: 22px;
+}
+@media (max-width: 850px) {
+  .shell {
+    position: relative;
+  }
+  .solver {
+    height: clamp(270px, 42svh, 440px);
+  }
+  .brief {
+    top: 300px;
+    bottom: auto;
+    right: 5%;
+    width: 90%;
+    max-height: clamp(180px, 32svh, 300px);
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 600px) {
+  .shell {
+    --bar: 48px;
+  }
+}
+.shell[data-wide="true"] {
+  --bar: 0px;
+}
+:global(body):has(.shell[data-wide="true"]:not([hidden]))
+  :global(header[data-testid="app-bar"]) {
+  display: none;
+}
+.shell .expand {
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.shell canvas:focus-visible {
+  outline: none;
+}
+.viewport:has(canvas:focus-visible) {
+  outline: 2px solid #82ffe5;
+  outline-offset: -4px;
+  border-radius: 16px;
+  isolation: isolate;
+}
+.shell summary {
+  border-radius: 8px;
+  padding-inline: 5px;
+}
+.shell summary:hover,
+.shell select:hover,
+.shell .heading button:hover,
+.shell .brief button:hover {
+  background: #68f4d617;
+  color: #9effed;
+}
+.shell button.primary:hover {
+  background: #90ffe4;
+}
+.shell button[aria-current]:hover {
+  color: #052137;
+  background: #a5fff0;
+}
+.shell .board button:focus-visible {
+  outline-offset: -4px;
+  outline-color: white;
+}
+.shell .track button {
+  min-width: 0;
+  padding: 0;
+}
+
+@media (min-width: 851px) {
+  .playback {
+    height: 144px;
+    flex: none;
+    overflow: auto;
+    box-sizing: border-box;
+    padding: 4px;
+  }
+  .brief {
+    max-height: 144px;
+  }
+  .brief p {
+    margin: 4px 0;
+  }
+  .status {
+    box-sizing: border-box;
+    max-height: 84px;
+  }
+}
+@media (max-width: 850px) {
+  .stage .row span {
+    flex: 1;
+    line-height: 1.2;
   }
 }

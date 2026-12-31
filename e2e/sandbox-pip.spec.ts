@@ -1,6 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test.skip(process.env.DSTRUCT_LOCAL_RUNNER !== "1", "Two local origins only");
 
@@ -41,19 +45,30 @@ async function openMission(page: Page) {
   await dismissCookieBannerIfVisible(page);
   const action = (name: string) =>
     page.getByRole("button", { name, exact: true });
-  const editor = page.getByLabel("Solution", { exact: true });
+  const editor = page.getByTestId("pip-editor");
+  const lines = editor.locator(".monaco-editor .view-lines:visible");
+  async function replace(code: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 }, timeout: 30000 });
+    await pasteMonacoSource(page, code);
+  }
   const language = page.getByRole("combobox", {
     name: "Language",
     exact: true,
   });
-  const status = page.locator('main [role="status"]');
+  const status = page
+    .getByRole("region", { name: "Pip replay" })
+    .getByRole("status");
   async function submit(code: string, expected: RegExp = /Both inputs passed/) {
-    await editor.fill(code);
+    await replace(code);
     await expect(status).toHaveCount(0);
     await action("Run code").click();
     await expect(status).toContainText(expected, { timeout: 55000 });
   }
-  return { action, editor, language, status, submit };
+  return { action, editor, language, status, submit, replace, lines };
 }
 
 test("A fixed answer cannot earn progress and a collision identifies the wall", async ({
@@ -80,10 +95,10 @@ for (const [lang, code] of [
   test(
     "Pip replays real " + lang + " reads separately from the returned path",
     async ({ page }) => {
-      const { action, editor, language, status, submit } =
+      const { action, editor, language, status, submit, replace, lines } =
         await openMission(page);
       await page.setViewportSize({ width: 1280, height: 840 });
-      const canvas = page.locator("main canvas");
+      const canvas = page.getByRole("img", { name: /3D maze/ });
       if (await canvas.isVisible()) {
         const screen = page.viewportSize()!;
         const box = await canvas.boundingBox();
@@ -110,7 +125,7 @@ for (const [lang, code] of [
         await expect(status.locator("code")).toHaveText(
           code.split("\n")[line - 1]!.trim(),
         );
-        await expect(tile).toHaveText(new RegExp("\\D*" + id + "$"));
+        await expect(tile).toHaveText(new RegExp("^\\D*" + id + "$"));
       }
       await checkRead(0, 2);
       await action("Step forward").click();
@@ -120,10 +135,13 @@ for (const [lang, code] of [
       await cursor.press("End");
       await expect(tile).toHaveCount(0);
       await expect(status).toContainText("Your route");
-      await editor.fill(code + " ");
+      const marker =
+        lang === "javascript" ? "// editedSolver" : "# editedSolver";
+      await replace(marker + "\n" + code);
       await expect(status).toHaveCount(0);
       await page.reload();
-      await expect(editor).toHaveValue(code + " ");
+      await waitForPlaygroundMonacoEditor(page);
+      await expect(lines).toContainText("editedSolver", { timeout: 30000 });
       await expect(status).toHaveCount(0);
       await expect(page.getByText("MAZE · 1/8")).toBeVisible();
     },

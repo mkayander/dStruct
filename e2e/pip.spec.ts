@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test("Pip saves separate drafts and exports runnable examples with guest execution disabled", async ({
   page,
@@ -20,7 +24,16 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
   const action = (name: string) =>
     page.getByRole("button", { name, exact: true });
   const select = page.getByRole("combobox", { name: "Language", exact: true });
-  const editor = page.getByLabel("Solution", { exact: true });
+  const editor = page.getByTestId("pip-editor");
+  const lines = editor.locator(".monaco-editor .view-lines:visible");
+  async function replace(code: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 }, timeout: 30000 });
+    await pasteMonacoSource(page, code);
+  }
   await expect(page.getByText(/Running code here is disabled/)).toBeVisible();
   await expect(action("Run code")).toHaveCount(0);
   await expect(action("Download example")).toHaveCount(1);
@@ -29,6 +42,28 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
       name: /^(Interview|Commands|Draw|Run moves|Test route)$/,
     }),
   ).toHaveCount(0);
+  await waitForPlaygroundMonacoEditor(page);
+  const geometry = () =>
+    Promise.all([
+      editor.boundingBox(),
+      action("Download example").boundingBox(),
+    ]);
+  const initial = await geometry();
+  const details = action("Task details");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await lines
+    .locator(".view-line")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  expect(await geometry()).toEqual(initial);
+  await details.click();
+  expect(await geometry()).toEqual(initial);
+  await lines
+    .locator(".view-line")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await expect(details).toHaveAttribute("aria-expanded", "true");
   const samples = [
     [
       "javascript",
@@ -45,7 +80,7 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
   ] as const;
   for (const [language, code, extension, prefix] of samples) {
     await select.selectOption(language);
-    await editor.fill(code);
+    await replace(code);
     const downloading = page.waitForEvent("download");
     await action("Download example").click();
     const file = await downloading;
@@ -53,6 +88,7 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
     const stream = await file.createReadStream();
     let content = "";
     for await (const chunk of stream) content += chunk.toString();
+    content = content.replaceAll("\r\n", "\n");
     const start = code + "\n\n" + prefix + "(";
     expect(content.startsWith(start)).toBe(true);
     expect(content.endsWith("))\n")).toBe(true);
@@ -62,9 +98,12 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
   }
   await page.reload();
   await expect(select).toHaveValue("python");
-  await expect(editor).toHaveValue(samples[1][1]);
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(lines).toContainText("escape_maze");
+  await expect(lines).toContainText("return []");
   await select.selectOption("javascript");
-  await expect(editor).toHaveValue(samples[0][1]);
+  await expect(lines).toContainText("escapeMaze");
+  await expect(lines).toContainText("return []");
   await expect(page.getByText("MAZE · 0/8")).toBeVisible();
   await expect(page.locator("iframe[title='Isolated execution']")).toHaveCount(
     0,
@@ -87,4 +126,57 @@ test("Pip level and water controls survive reload without awarding progress", as
   await expect(day).toHaveValue("7");
   await expect(page.getByText("MAZE · 0/8")).toBeVisible();
   await expect(page.getByRole("button", { name: "Run code" })).toHaveCount(0);
+});
+
+test("Pip supports wheel, pinch and keyboard zoom without extra buttons", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Chromium touch input");
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const map = page.getByRole("img", { name: /3D maze/ });
+  await expect(map).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Zoom in|Zoom out/ }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Close task details" }).click();
+  const bar = page.getByTestId("app-bar");
+  await page.getByRole("button", { name: "Hide app bar" }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.getByRole("main")).toHaveCSS("height", "840px");
+  await page.getByRole("button", { name: "Show app bar" }).click();
+  await expect(bar).toBeVisible();
+  const reset = page.getByRole("button", { name: "Reset", exact: true });
+  await map.press("+");
+  await expect(map).toHaveAccessibleName(/115%/);
+  await map.press("-");
+  await expect(map).toHaveAccessibleName(/100%/);
+  await page.mouse.move(900, 400);
+  await expect(async () => {
+    await page.mouse.wheel(0, -120);
+    await expect(map).not.toHaveAccessibleName(/100%/, { timeout: 500 });
+  }).toPass({ timeout: 8000 });
+  await reset.click();
+  await expect(map).toHaveAccessibleName(/100%/);
+  const session = await page.context().newCDPSession(page);
+  const touches = (radius: number) =>
+    [900 - radius, 900 + radius].map((x, id) => ({ x, y: 400, id }));
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: touches(50),
+  });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: touches(100),
+  });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await session.detach();
+  await expect(map).toHaveAccessibleName(/160%/);
+  await reset.click();
+  await expect(map).toHaveAccessibleName(/100%/);
 });

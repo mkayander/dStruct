@@ -26,6 +26,7 @@ import {
 import styles from "./mission.module.css";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
+import { SolverEditor } from "./SolverEditor";
 import type { Frame, mount } from "./world";
 
 const starter = {
@@ -76,6 +77,8 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
             canvas,
             () => current.current.frame,
             (id) => current.current.pick(id),
+            (factor) =>
+              setZoom((value) => Math.min(1.6, Math.max(0.7, value * factor))),
           );
       })
       .catch(fallback);
@@ -93,19 +96,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
         <button onClick={() => setFlat(!flat)}>{flat ? "3D" : "2D"}</button>
         {!flat && (
           <>
-            <span>Drag to orbit</span>
-            <button
-              aria-label="Zoom out"
-              onClick={() => setZoom(Math.max(0.7, zoom - 0.15))}
-            >
-              −
-            </button>
-            <button
-              aria-label="Zoom in"
-              onClick={() => setZoom(Math.min(1.6, zoom + 0.15))}
-            >
-              +
-            </button>
+            <span>Drag to orbit &middot; Pinch or scroll to zoom</span>
             <button
               onClick={() => {
                 world.current?.reset();
@@ -147,7 +138,20 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
         <div className={styles.viewport}>
           <canvas
             role="img"
-            aria-label="3D maze. Switch to 2D for keyboard tiles."
+            tabIndex={0}
+            aria-label={`3D maze, ${Math.round(zoom * 100)}%. Use + or - to zoom. Switch to 2D for keyboard tiles.`}
+            onKeyDown={(event) => {
+              if (event.ctrlKey || event.metaKey || event.altKey) return;
+              const delta =
+                event.key === "-"
+                  ? -0.15
+                  : event.key === "+" || event.key === "="
+                    ? 0.15
+                    : 0;
+              if (!delta) return;
+              event.preventDefault();
+              setZoom((value) => Math.min(1.6, Math.max(0.7, value + delta)));
+            }}
             ref={ref}
           />
         </div>
@@ -160,6 +164,7 @@ type Props = { languages: Language[]; viewer: string | null };
 export function Mission(props: Props) {
   const key = "dstruct:pip:solver:v1:" + JSON.stringify(props.viewer);
   const [state, setState] = useState(() => progress(load(key)));
+  const [wide, setWide] = useState(false);
   const [offline, setOffline] = useState(false);
   const { level, mask } = state;
   function change(target: number, earned = 0) {
@@ -178,6 +183,8 @@ export function Mission(props: Props) {
       mask={mask}
       change={change}
       offline={offline}
+      wide={wide}
+      toggle={() => setWide((v) => !v)}
     />
   );
 }
@@ -208,11 +215,15 @@ function Quest({
   mask,
   change,
   offline,
+  wide,
+  toggle,
 }: Props & {
   level: number;
   mask: number;
   change: (target: number, earned?: number) => void;
   offline: boolean;
+  wide: boolean;
+  toggle: () => void;
 }) {
   const advanced = level >= 4,
     water = level >= 6;
@@ -270,6 +281,10 @@ function Quest({
   const [tile, setTile] = useState<number>();
   const [result, setResult] = useState<ReturnType<typeof check>>();
   const [error, setError] = useState("");
+  const [brief, setBrief] = useState<"initial" | "compact" | "pinned">(
+    "initial",
+  );
+  const expanded = brief !== "compact";
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
@@ -288,20 +303,6 @@ function Quest({
   const position = reading ? step : step - reads.length;
   const last = Math.max(0, reads.length + route.length - 1);
   const current = reads[step];
-  const editor = useRef<HTMLTextAreaElement>(null);
-  const line = current?.line ?? 0;
-  // Follow the recorded statement without stealing keyboard focus from playback.
-  useLayoutEffect(() => {
-    const field = editor.current;
-    if (!field || !line) return;
-    const height = Number.parseFloat(getComputedStyle(field).lineHeight);
-    const top = (line - 1) * height;
-    if (
-      top < field.scrollTop ||
-      top + height > field.scrollTop + field.clientHeight - 16
-    )
-      field.scrollTop = Math.max(0, top - field.clientHeight / 3);
-  }, [line]);
   const entry = advanced
     ? "solve"
     : language === "python"
@@ -369,6 +370,7 @@ function Quest({
       shell.current.scrollTop = 0;
   }
   async function run() {
+    setBrief("compact");
     if (!enabled) return;
     clear();
     unlock();
@@ -446,7 +448,16 @@ function Quest({
   }
   const finished = !play && step === last;
   return (
-    <main ref={shell} className={styles.shell} dir="ltr">
+    <main
+      onKeyDown={(event) => {
+        if (event.key === "Escape" && expanded && !event.defaultPrevented)
+          setBrief("compact");
+      }}
+      ref={shell}
+      data-wide={wide}
+      className={styles.shell}
+      dir="ltr"
+    >
       <section>
         <div className={styles.row}>
           <strong>
@@ -467,6 +478,33 @@ function Quest({
             <option value="javascript">JavaScript</option>
             <option value="python">Python</option>
           </select>
+          <button
+            type="button"
+            onClick={toggle}
+            className={styles.expand}
+            aria-label={wide ? "Show app bar" : "Hide app bar"}
+            title={wide ? "Show app bar" : "Hide app bar"}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d={
+                  wide
+                    ? "M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6"
+                    : "M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6"
+                }
+              />
+            </svg>
+          </button>
         </div>
         <nav className={styles.track} aria-label="Maze levels">
           {names.map((name, index) => (
@@ -491,47 +529,41 @@ function Quest({
           ))}
         </nav>
         {offline && <p>Progress is available only in this tab.</p>}
-        <h1>{names[level]}</h1>
+        <div className={styles.heading}>
+          <h1>{names[level]}</h1>
+          <button
+            type="button"
+            aria-expanded={expanded}
+            aria-controls="pip-task"
+            onClick={() => setBrief(expanded ? "compact" : "pinned")}
+          >
+            Task details <span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
+          </button>
+        </div>
         <p>{goals[level]}</p>
-
-        <p>
-          {advanced
-            ? [
-                "Return the fewest cells including both ends. Use eight directions.",
-                "Return the fewest moves with k wall breaks. Use four directions.",
-                "Return the minimum water height. Use four directions.",
-                "Return the last safe day. Use four directions.",
-              ][level - 4]
-            : "Return cell IDs from 0 to 24, including both ends. Move up, down, left or right. Return [] if blocked."}
-        </p>
-        <p>
-          {level < 6 ? "0 = open · 1 = wall. " : ""}
-          {!advanced ? "ID = row × 5 + column. " : ""}Your function must solve
-          two inputs{advanced ? " of different sizes" : ""}.
-        </p>
-        <textarea
-          ref={editor}
-          wrap="off"
-          data-line={line || undefined}
-          style={
-            line
-              ? { backgroundPosition: "0 calc(8px + " + (line - 1) + "lh)" }
-              : undefined
+        <SolverEditor
+          focus={() =>
+            setBrief((value) => (value === "initial" ? "compact" : value))
           }
-          aria-label="Solution"
-          maxLength={32768}
-          spellCheck={false}
-          autoCorrect="off"
-          autoCapitalize="off"
-          value={code}
-          onChange={(event) => {
+          key={language}
+          code={code}
+          language={language}
+          line={current?.line ?? 0}
+          change={(value) => {
             clear();
-            setCode(event.target.value);
-            setSaved(save(draft(language), event.target.value));
+            setCode(value);
+            setSaved(save(draft(language), value));
           }}
         />
+        {code.length > 32768 && (
+          <p>Shorten the solution to 32,768 characters to run it.</p>
+        )}
         {enabled ? (
-          <button className={styles.primary} onClick={busy ? clear : run}>
+          <button
+            className={styles.primary}
+            disabled={!busy && (!code.trim() || code.length > 32768)}
+            onClick={busy ? clear : run}
+          >
             {busy ? "Stop" : "Run code"}
           </button>
         ) : (
@@ -577,7 +609,7 @@ function Quest({
           </details>
         )}
         <details>
-          <summary>Grid input &amp; rules</summary>
+          <summary>Example input</summary>
           <pre>
             {(advanced ? argsFor(level) : [grid])
               .map((arg) =>
@@ -587,15 +619,6 @@ function Quest({
               )
               .join("\n")}
           </pre>
-          <p>
-            {level === 7
-              ? "Each day floods the next [row, column] starting at 1. Day 0 is dry."
-              : level === 6
-                ? "The numbers are heights. Water covers all heights up to the selected time."
-                : "0 = open, 1 = wall."}{" "}
-            Cell ID = row × 5 + column, counting from zero.{" "}
-            {!advanced && "Return a list of up to 60 IDs or [] if blocked."}
-          </p>
         </details>
 
         <details>
@@ -666,94 +689,125 @@ function Quest({
             />
           </label>
         )}
-        {last > 0 && (
-          <div className={styles.row}>
-            <button
-              disabled={!last}
-              onClick={() => {
-                unlock();
-                if (step === last) setStep(0);
-                setPlay(!play);
-              }}
+        <div className={styles.playback}>
+          {last > 0 && (
+            <div className={styles.row}>
+              <button
+                disabled={!last}
+                onClick={() => {
+                  unlock();
+                  if (step === last) setStep(0);
+                  setPlay(!play);
+                }}
+              >
+                {play ? "Pause" : step === last ? "Replay" : "Play"}
+              </button>
+              <button
+                aria-label="Step back"
+                disabled={!step}
+                onClick={() => {
+                  unlock();
+                  setPlay(false);
+                  setStep(step - 1);
+                }}
+              >
+                ‹
+              </button>
+              <input
+                aria-label="Route position"
+                type="range"
+                min={0}
+                max={last}
+                value={step}
+                onChange={(event) => {
+                  unlock();
+                  setPlay(false);
+                  setStep(+event.target.value);
+                }}
+              />
+              <button
+                aria-label="Step forward"
+                disabled={step >= last}
+                onClick={() => {
+                  unlock();
+                  setPlay(false);
+                  setStep(step + 1);
+                }}
+              >
+                ›
+              </button>
+              <span>
+                {step + 1} / {last + 1}
+              </span>
+            </div>
+          )}
+          {(busy || error || result) && (
+            <div
+              className={styles.status}
+              role="status"
+              data-warn={!!error || (!!result && !result.valid)}
             >
-              {play ? "Pause" : step === last ? "Replay" : "Play"}
-            </button>
-            <button
-              aria-label="Step back"
-              disabled={!step}
-              onClick={() => {
-                unlock();
-                setPlay(false);
-                setStep(step - 1);
-              }}
-            >
-              ‹
-            </button>
-            <input
-              aria-label="Route position"
-              type="range"
-              min={0}
-              max={last}
-              value={step}
-              onChange={(event) => {
-                unlock();
-                setPlay(false);
-                setStep(+event.target.value);
-              }}
-            />
-            <button
-              aria-label="Step forward"
-              disabled={step >= last}
-              onClick={() => {
-                unlock();
-                setPlay(false);
-                setStep(step + 1);
-              }}
-            >
-              ›
-            </button>
-            <span>
-              {step + 1} / {last + 1}
-            </span>
-          </div>
-        )}
-        {(busy || error || result) && (
-          <div
-            className={styles.status}
-            role="status"
-            data-warn={!!error || (!!result && !result.valid)}
-          >
-            {busy ? "Testing your solver…" : error || result?.message}
-            {current ? (
-              <small>
-                Read · cell {current.id}{" "}
-                {current.line > 0 && " · line " + current.line}
-                {current.line > 0 && (
-                  <code className={styles.source}>
-                    {code.split(/\r?\n/)[current.line - 1]?.trim()}
-                  </code>
-                )}
-              </small>
-            ) : (
-              route.length > 0 && (
+              {busy ? "Testing your solver…" : error || result?.message}
+              {current ? (
                 <small>
-                  {advanced ? "Example route" : "Your route"} ·{" "}
-                  {route.join(" → ")}
+                  Read · cell {current.id}{" "}
+                  {current.line > 0 && " · line " + current.line}
+                  {current.line > 0 && (
+                    <code className={styles.source}>
+                      {code.split(/\r?\n/)[current.line - 1]?.trim()}
+                    </code>
+                  )}
                 </small>
-              )
-            )}
-            {partial && (
-              <small>Only the first part of the search was recorded.</small>
-            )}
-            {result && !reads.length && (
-              <small>No indexed cell reads recorded.</small>
-            )}
-            {finished && result?.valid && mask === 255 && (
-              <div>World complete · 8/8</div>
-            )}
-          </div>
-        )}
+              ) : (
+                route.length > 0 && (
+                  <small>
+                    {advanced ? "Example route" : "Your route"} ·{" "}
+                    {route.join(" → ")}
+                  </small>
+                )
+              )}
+              {partial && (
+                <small>Only the first part of the search was recorded.</small>
+              )}
+              {result && !reads.length && (
+                <small>No indexed cell reads recorded.</small>
+              )}
+              {finished && result?.valid && mask === 255 && (
+                <div>World complete · 8/8</div>
+              )}
+            </div>
+          )}
+        </div>
       </section>
+      <div className={styles.brief} id="pip-task" hidden={!expanded}>
+        <button
+          type="button"
+          aria-label="Close task details"
+          onClick={() => setBrief("compact")}
+        >
+          ×
+        </button>
+        <strong>Task details</strong>
+        <p>
+          {advanced
+            ? [
+                "Return the fewest cells including both ends. Use eight directions.",
+                "Return the fewest moves with k wall breaks. Use four directions.",
+                "Return the minimum water height. Use four directions.",
+                "Return the last safe day. Use four directions.",
+              ][level - 4]
+            : "Return cell IDs from 0 to 24, including both ends. Move up, down, left or right. Return [] if blocked."}
+        </p>
+        <p>
+          {level === 7
+            ? "Each day floods the next [row, column], counting from 1. Day 0 is dry. "
+            : level === 6
+              ? "Each cell gives the height at which it becomes swimmable. "
+              : "0 = open · 1 = wall. "}
+          {!advanced ? "ID = row × 5 + column. " : ""}Your function must solve
+          two inputs{advanced ? " of different sizes" : ""}.
+        </p>
+      </div>
     </main>
   );
 }
