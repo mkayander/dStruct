@@ -2,6 +2,7 @@
 import {
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
@@ -23,7 +24,8 @@ import {
   terrain,
 } from "./levels";
 import styles from "./mission.module.css";
-import { boards, check, decode, moves } from "./route";
+import { boards, check, decode } from "./route";
+import { gridReads, type Read, variation } from "./solver";
 import type { Frame, mount } from "./world";
 
 const starter = {
@@ -121,6 +123,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
             <button
               key={id}
               onClick={() => pick(id)}
+              data-current={frame.reading && path[step] === id}
               data-wet={frame.level === 6 ? !wall : frame.level === 7 && !!wall}
               data-wall={!!wall && frame.level < 6}
               aria-pressed={path.slice(0, step + 1).includes(id)}
@@ -141,11 +144,13 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
           ))}
         </div>
       ) : (
-        <canvas
-          role="img"
-          aria-label="3D maze. Switch to 2D for keyboard tiles."
-          ref={ref}
-        />
+        <div className={styles.viewport}>
+          <canvas
+            role="img"
+            aria-label="3D maze. Switch to 2D for keyboard tiles."
+            ref={ref}
+          />
+        </div>
       )}
     </div>
   );
@@ -153,7 +158,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
 
 type Props = { languages: Language[]; viewer: string | null };
 export function Mission(props: Props) {
-  const key = "dstruct:pip:world:v1:" + JSON.stringify(props.viewer);
+  const key = "dstruct:pip:solver:v1:" + JSON.stringify(props.viewer);
   const [state, setState] = useState(() => progress(load(key)));
   const [offline, setOffline] = useState(false);
   const { level, mask } = state;
@@ -167,7 +172,7 @@ export function Mission(props: Props) {
   }
   return (
     <Quest
-      key={Math.max(1, level)}
+      key={level}
       {...props}
       level={level}
       mask={mask}
@@ -180,7 +185,7 @@ const goals = [
   "Reach the gold beacon at 24. Any safe route wins.",
   "Reach 24 in eight moves. One charge per move.",
   "Find the shortest route through a different maze.",
-  "Is the beacon reachable? Submit an empty route if blocked.",
+  "Is the beacon reachable? Detect when a route is impossible.",
   "Cut diagonally. Use the fewest cells from 0 to 24.",
   "One charge breaks one raised wall. Minimize moves from 0 to 24.",
   "Find the earliest time Pip can swim from the top left to the bottom right.",
@@ -211,8 +216,7 @@ function Quest({
 }) {
   const advanced = level >= 4,
     water = level >= 6;
-  const board = Math.max(0, level - 1),
-    short = level === 1;
+  const board = Math.max(0, level - 1);
   const timeKey = "dstruct:pip:time:" + JSON.stringify([viewer, level]);
   const [time, updateTime] = useState(() => {
     const value = Number(load(timeKey));
@@ -247,61 +251,23 @@ function Quest({
           ") {\n  return 0;\n}";
   const draft = (lang: Language) =>
     "dstruct:pip:v1:" + JSON.stringify([viewer, lang]) + suffix;
-  const [language, setLanguage] = useState<Language | undefined>(() =>
-    ["draw", "commands"].includes(
-      load("dstruct:pip:mode:" + JSON.stringify(viewer) + suffix) ?? "",
-    )
-      ? undefined
-      : (languages.find((item) => item === load(preference)) ?? languages[0]),
+  const [language, setLanguage] = useState<Language>(() =>
+    load(preference) === "python" ? "python" : "javascript",
   );
-  const [code, setCode] = useState(() =>
-    language
-      ? (load(draft(language)) ??
-        (level === 2 || level === 3
-          ? load("dstruct:pip:v1:" + JSON.stringify([viewer, language]))
-          : null) ??
-        template(language))
-      : "",
-  );
-  const modeKey = "dstruct:pip:mode:" + JSON.stringify(viewer) + suffix;
-  const [commands, setCommands] = useState(
-    () => !advanced && load(modeKey) === "commands",
-  );
-  const moveKey = "dstruct:pip:moves:v1:" + JSON.stringify(viewer) + suffix;
-  const [program, setProgram] = useState(
-    () => load(moveKey) ?? "right(2)\ndown(1)",
-  );
-  const [lines, setLines] = useState<number[]>([]);
-  function editMoves(value: string) {
-    clear();
-    setProgram(value);
-    setSaved(save(moveKey, value));
-  }
-  function runMoves() {
-    clear();
-    unlock();
-    reveal();
-    try {
-      const answer = moves(program);
-      setLines(answer.lines);
-      show(answer.route);
-    } catch (reason) {
-      setError(
-        reason instanceof Error
-          ? reason.message
-          : "Check the movement commands.",
-      );
-    }
-  }
+  const sourceFor = (lang: Language) =>
+    load(draft(lang)) ??
+    (level === 2 || level === 3
+      ? load("dstruct:pip:v1:" + JSON.stringify([viewer, lang]))
+      : null) ??
+    template(lang);
+  const [code, setCode] = useState(() => sourceFor(language));
+  const enabled = languages.includes(language);
   const [saved, setSaved] = useState(true);
   const shell = useRef<HTMLElement>(null);
-  const [plain, setPlain] = useState(false);
-  const routeKey = "dstruct:pip:route:" + JSON.stringify(viewer) + suffix;
-  const [input, updateInput] = useState(() => load(routeKey) ?? "0");
-  function setInput(text: string) {
-    updateInput(text);
-    setSaved(save(routeKey, text));
-  }
+  const [reads, setReads] = useState<Read[]>([]);
+  const [secondFailed, setSecondFailed] = useState(false);
+  const [partial, setPartial] = useState(false);
+  const [tile, setTile] = useState<number>();
   const [result, setResult] = useState<ReturnType<typeof check>>();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -315,8 +281,35 @@ function Quest({
     () => false,
   );
   const grid = advanced ? terrain(level, time) : boards[board]!;
-  const path = result?.path ?? [];
-  const last = Math.max(0, path.length - 1);
+  const route = result?.path ?? [];
+  const reading = step < reads.length;
+  const visited = useMemo(() => reads.map((read) => read.id), [reads]);
+  const path = reading ? visited : route;
+  const position = reading ? step : step - reads.length;
+  const last = Math.max(0, reads.length + route.length - 1);
+  const current = reads[step];
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const line = current?.line ?? 0;
+  // Follow the recorded statement without stealing keyboard focus from playback.
+  useLayoutEffect(() => {
+    const field = editor.current;
+    if (!field || !line) return;
+    const height = Number.parseFloat(getComputedStyle(field).lineHeight);
+    const top = (line - 1) * height;
+    if (
+      top < field.scrollTop ||
+      top + height > field.scrollTop + field.clientHeight - 16
+    )
+      field.scrollTop = Math.max(0, top - field.clientHeight / 3);
+  }, [line]);
+  const entry = advanced
+    ? "solve"
+    : language === "python"
+      ? "escape_maze"
+      : "escapeMaze";
+  const args = advanced ? argsFor(level) : [grid];
+  const invocation =
+    entry + "(" + args.map((arg) => JSON.stringify(arg)).join(", ") + ")";
   // Navigation releases any pending run and its sound context.
   useEffect(() => {
     return () => {
@@ -330,15 +323,18 @@ function Quest({
   // Single clock for the submitted route. No movement is inferred from code events.
   useEffect(() => {
     if (!play || step >= last) return;
-    const timer = setTimeout(() => {
-      setStep(step + 1);
-      if (step + 1 === last) setPlay(false);
-    }, 390);
+    const timer = setTimeout(
+      () => {
+        setStep(step + 1);
+        if (step + 1 === last) setPlay(false);
+      },
+      reading ? 150 : 390,
+    );
     return () => clearTimeout(timer);
-  }, [play, step, last]);
+  }, [play, step, last, reading]);
   // Scrubbing and reversing use the destination cell’s voice.
   useEffect(() => {
-    const cell = result?.path[step];
+    const cell = current?.id ?? result?.path[position];
     if (cell !== undefined && soundEnabled())
       audio.scrub({
         t: 0,
@@ -347,7 +343,7 @@ function Quest({
         x: 0,
         wave: { cells: [cell], columns: 5, rows: 5 },
       });
-  }, [step, result, audio]);
+  }, [position, current, result, audio]);
   function clear() {
     active.current?.abort();
     active.current = null;
@@ -355,46 +351,27 @@ function Quest({
     setBusy(false);
     setPlay(false);
     setStep(0);
-    setLines([]);
+    setReads([]);
+    setPartial(false);
+    setSecondFailed(false);
+    setTile(undefined);
     setResult(undefined);
     setError("");
   }
-  function show(value: unknown, animate = true) {
-    const report = advanced ? challenge(level, value) : check(grid, value);
-    if (level === 2 && report.optimal)
-      report.message = "Shortest route found on a new maze!";
-    if (water && report.valid) setTime(report.best);
-    if (report.valid && (level === 0 || level === 3 || report.optimal)) {
-      change(level, level < 2 ? (report.optimal ? 3 : 1) : 1 << level);
-    }
-    const motion =
-      animate &&
-      !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-      report.path.length > 1;
-    setResult(report);
-    setStep(motion ? 0 : Math.max(0, report.path.length - 1));
-    setPlay(motion);
-  }
+  const replay = useRef<HTMLElement>(null);
+  // Keep Stop beside the editor until the result is available on small screens.
+  useLayoutEffect(() => {
+    if ((result || error) && matchMedia("(max-width:850px)").matches)
+      replay.current?.scrollIntoView({ block: "start" });
+  }, [result, error]);
   function reveal() {
     if (shell.current && matchMedia("(max-width:850px)").matches)
       shell.current.scrollTop = 0;
   }
-  function manual(text: string, animate = false) {
-    clear();
-    unlock();
-    if (animate) reveal();
-    setInput(text);
-    if (!/^\s*\d+(\s*,\s*\d+)*\s*$/.test(text) && text.trim() !== "") {
-      setError("Use comma-separated cell IDs.");
-      return;
-    }
-    show(text.trim() ? text.split(",").map(Number) : [], animate);
-  }
   async function run() {
-    if (!language) return;
+    if (!enabled) return;
     clear();
     unlock();
-    reveal();
     const token = new AbortController();
     active.current = token;
     setBusy(true);
@@ -404,32 +381,57 @@ function Quest({
         import("../sandbox/protocol"),
       ]);
       if (token.signal.aborted) return;
-      const output = await execute(
-        {
-          id: crypto.randomUUID(),
-          version: PROTOCOL_VERSION,
-          language,
-          code,
-          entry: advanced
-            ? "solve"
-            : language === "python"
-              ? "escape_maze"
-              : "escapeMaze",
-          input: JSON.stringify(advanced ? argsFor(level) : [grid]),
-          stdin: "",
-          trace: false,
-        },
-        token.signal,
-        () => {},
-      );
-      if (!token.signal.aborted) {
-        if (output.limited)
-          setError("Run limit reached. Try a shorter solution.");
-        else if (advanced) {
-          const value: unknown = JSON.parse(output.value);
-          show(typeof value === "number" ? value : null);
-        } else show(decode(output.value));
+      const observed: Read[] = [];
+      async function solve(input: unknown[], record: boolean) {
+        const output = await execute(
+          {
+            id: crypto.randomUUID(),
+            version: PROTOCOL_VERSION,
+            language,
+            code,
+            entry,
+            input: JSON.stringify(input),
+            stdin: "",
+            trace: record,
+            ...(record
+              ? { pip: level === 7 ? ("flood" as const) : ("grid" as const) }
+              : {}),
+          },
+          token.signal,
+          (events) => observed.push(...gridReads(events)),
+        );
+        if (token.signal.aborted) throw Error("Stopped");
+        if (record) setPartial(output.limited);
+        return advanced ? JSON.parse(output.value) : decode(output.value);
       }
+      const value: unknown = await solve(args, true);
+      const report = advanced
+        ? challenge(level, typeof value === "number" ? value : null)
+        : check(grid, value);
+      let passed =
+        report.valid && (level === 0 || level === 3 || report.optimal);
+      if (report.valid && !passed) report.valid = false;
+      if (passed) {
+        const test = variation(level, report.path);
+        passed = test.accepts(await solve(test.args, false));
+        if (!passed) {
+          setSecondFailed(true);
+          report.valid = false;
+          report.message =
+            "Your code solved this board only. Check the second input below.";
+        } else {
+          report.message = "Both inputs passed.";
+          change(level, 1 << level);
+        }
+      }
+      if (water && report.valid) setTime(report.best);
+      const end = observed.length + report.path.length - 1;
+      const motion =
+        end > 0 && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setReads(observed);
+      setResult(report);
+      setStep(motion ? 0 : Math.max(0, end));
+      setPlay(motion);
     } catch (reason) {
       if (!token.signal.aborted)
         setError(reason instanceof Error ? reason.message : "Unable to run.");
@@ -442,15 +444,6 @@ function Quest({
     reveal();
     change(target);
   }
-  const drawing =
-    !advanced &&
-    !language &&
-    !commands &&
-    result &&
-    !result.valid &&
-    result.path.length > 0 &&
-    result.bad === undefined &&
-    result.path.length === input.split(",").length;
   const finished = !play && step === last;
   return (
     <main ref={shell} className={styles.shell} dir="ltr">
@@ -459,20 +452,21 @@ function Quest({
           <strong>
             MAZE · {names.filter((_, index) => mask & (1 << index)).length}/8
           </strong>
-          <button aria-pressed={plain} onClick={() => setPlain(!plain)}>
-            Interview
-          </button>
-          <button
-            aria-pressed={sound}
-            onClick={() => {
-              setSoundEnabled(!sound);
-              if (!sound)
-                void audio.unlock().catch(() => setSoundEnabled(false));
-              else audio.silence();
+          <select
+            aria-label="Language"
+            value={language}
+            onChange={(event) => {
+              const lang = event.target.value as Language;
+              clear();
+              setLanguage(lang);
+              setCode(sourceFor(lang));
+              save(preference, lang);
+              window.dispatchEvent(new Event(preference));
             }}
           >
-            Sound {sound ? "on" : "off"}
-          </button>
+            <option value="javascript">JavaScript</option>
+            <option value="python">Python</option>
+          </select>
         </div>
         <nav className={styles.track} aria-label="Maze levels">
           {names.map((name, index) => (
@@ -488,386 +482,99 @@ function Quest({
               }
               aria-current={index === level ? "step" : undefined}
               data-done={!!(mask & (1 << index))}
-              onClick={() => go(index)}
+              onClick={() => {
+                if (index !== level) go(index);
+              }}
             >
               {index + 1}
             </button>
           ))}
         </nav>
         {offline && <p>Progress is available only in this tab.</p>}
-        <h1>{plain ? "Maze paths" : names[level]}</h1>
+        <h1>{names[level]}</h1>
         <p>{goals[level]}</p>
-        <Stage
-          frame={{
-            grid,
-            level,
-            path,
-            step,
-            playing: play,
-            bad: result?.bad,
-            plain,
-            zoom: 1,
-            success: !!result?.valid && (level === 0 || !!result.optimal),
-          }}
-          pick={(id) => {
-            if (water) return;
-            if (language || commands) {
-              setError("Select Draw to build a route by tapping tiles.");
-              return;
-            }
-            if (result?.bad !== undefined) manual([...path, id].join(","));
-            else if (input === "0" && id === 0) return;
-            else manual(input ? input + "," + id : String(id));
-          }}
-        />
-        {water && (
-          <label className={styles.row}>
-            {level === 6 ? "Time" : "Day"} · {time}
-            <input
-              aria-label="Water timeline"
-              type="range"
-              min={0}
-              max={level === 6 ? 24 : 25}
-              value={time}
-              onChange={(event) => {
-                clear();
-                setTime(+event.target.value);
-              }}
-            />
-          </label>
-        )}
-        <div className={styles.row}>
-          <button
-            disabled={!last}
-            onClick={() => {
-              unlock();
-              if (step === last) setStep(0);
-              setPlay(!play);
-            }}
-          >
-            {play ? "Pause" : "Replay"}
-          </button>
-          <button
-            aria-label="Step back"
-            disabled={!step}
-            onClick={() => {
-              unlock();
-              setPlay(false);
-              setStep(step - 1);
-            }}
-          >
-            ‹
-          </button>
-          <input
-            aria-label="Route position"
-            type="range"
-            min={0}
-            max={last}
-            value={step}
-            onChange={(event) => {
-              unlock();
-              setPlay(false);
-              setStep(+event.target.value);
-            }}
-          />
-          <button
-            aria-label="Step forward"
-            disabled={step >= last}
-            onClick={() => {
-              unlock();
-              setPlay(false);
-              setStep(step + 1);
-            }}
-          >
-            ›
-          </button>
-          <span>
-            {step}
-            {short && board !== 2 ? " / 8" : ""} moves
-          </span>
-        </div>
-        <div
-          className={styles.status}
-          role="status"
-          data-warn={!!error || (!!result && !result.valid && !drawing)}
-        >
-          {busy
-            ? "Running locally…"
-            : error ||
-              (finished
-                ? drawing
-                  ? "Cell " + path[step] + " · Continue to the beacon."
-                  : result?.message
-                : "Cell " + path[step]) ||
-              (language
-                ? "Complete the function, then run it."
-                : commands
-                  ? "Write one move per line, then run your route."
-                  : level === 7
-                    ? "Cross from mint to gold. Avoid blue water."
-                    : level === 6
-                      ? "Numbers show heights. Swim on blue tiles only."
-                      : level === 5
-                        ? "Tap a route through one wall. One charge available."
-                        : level === 4
-                          ? "Tap adjacent tiles, including diagonals."
-                          : "Tap tiles starting next to 0. Purple tiles are walls.")}
-          {commands && lines.length > 1 && (
-            <small>
-              Instructions · Line{" "}
-              {lines[
-                finished && !result?.valid && path.length < lines.length
-                  ? path.length
-                  : step
-              ] || 1}
-            </small>
-          )}
-          {result && path.length > 0 && (
-            <small>
-              {(advanced && language) || water ? "Example route" : "Your route"}{" "}
-              · {path.join(" → ")}
-            </small>
-          )}
-          {finished &&
-            result?.valid &&
-            (level === 0 || level === 3 || result.optimal) && (
-              <div>
-                {mask === 255 && <div>✦ World complete · 8/8</div>}
-                {level === 0 && !result.optimal ? (
-                  <button onClick={() => go(1)}>Try 8 moves</button>
-                ) : level < 7 ? (
-                  <button onClick={() => go(level < 2 ? 2 : level + 1)}>
-                    Try next board
-                  </button>
-                ) : (
-                  <button
-                    onClick={() =>
-                      go(
-                        Math.max(
-                          0,
-                          names.findIndex((_, index) => !(mask & (1 << index))),
-                        ),
-                      )
-                    }
-                  >
-                    {mask === 255 ? "Play again" : "Continue adventure"}
-                  </button>
-                )}
-              </div>
-            )}
-        </div>
-      </section>
-      <section>
-        <div className={styles.row}>
-          {level < 2 &&
-            ["Escape", "Shortest"].map((name, index) => (
-              <button
-                key={name}
-                aria-pressed={level === index}
-                onClick={() => go(index)}
-              >
-                {name}
-              </button>
-            ))}
-          <select
-            aria-label="Board"
-            value={board}
-            onChange={(event) =>
-              go(+event.target.value === 0 ? 0 : +event.target.value + 1)
-            }
-          >
-            {["First maze", "New maze", "Blocked", ...names.slice(4)].map(
-              (name, index) => (
-                <option key={name} value={index}>
-                  {name}
-                </option>
-              ),
-            )}
-          </select>
-        </div>
-        <h2>
-          {language
-            ? "Write your solution"
-            : water
-              ? "Test your prediction"
-              : commands
-                ? "Program Pip"
-                : "Build a route"}
-        </h2>
+
         <p>
           {advanced
-            ? language
-              ? [
-                  "Return the fewest cells, including both ends. Eight directions.",
-                  "Return the fewest moves with k wall breaks. Four directions.",
-                  "Return the minimum water height. Four directions.",
-                  "Return the final safe day. Four directions.",
-                ][level - 4]
-              : water
-                ? "Drag the timeline. Blue tiles are water. " +
-                  (level === 6
-                    ? "Swim on blue tiles only."
-                    : "Stay on dry tiles.")
-                : "Tap tiles or enter cell IDs. " +
-                  (level === 4
-                    ? "Diagonal moves allowed."
-                    : "Move up, down, left or right.")
-            : commands
-              ? "Start at 0. Each command moves Pip the number of tiles in parentheses. Use [] if blocked."
-              : "Start at 0. Move up, down, left or right. Include both ends. Return an empty list if blocked."}
+            ? [
+                "Return the fewest cells including both ends. Use eight directions.",
+                "Return the fewest moves with k wall breaks. Use four directions.",
+                "Return the minimum water height. Use four directions.",
+                "Return the last safe day. Use four directions.",
+              ][level - 4]
+            : "Return cell IDs from 0 to 24, including both ends. Move up, down, left or right. Return [] if blocked."}
         </p>
-        <div className={styles.row}>
-          <button
-            aria-pressed={!language && !commands}
-            onClick={() => {
-              clear();
-              reveal();
-              setCommands(false);
-              setLanguage(undefined);
-              save(modeKey, "draw");
-            }}
-          >
-            {water ? "Timeline" : "Draw"}
+        <p>
+          {level < 6 ? "0 = open · 1 = wall. " : ""}
+          {!advanced ? "ID = row × 5 + column. " : ""}Your function must solve
+          two inputs{advanced ? " of different sizes" : ""}.
+        </p>
+        <textarea
+          ref={editor}
+          wrap="off"
+          data-line={line || undefined}
+          style={
+            line
+              ? { backgroundPosition: "0 calc(8px + " + (line - 1) + "lh)" }
+              : undefined
+          }
+          aria-label="Solution"
+          maxLength={32768}
+          spellCheck={false}
+          autoCorrect="off"
+          autoCapitalize="off"
+          value={code}
+          onChange={(event) => {
+            clear();
+            setCode(event.target.value);
+            setSaved(save(draft(language), event.target.value));
+          }}
+        />
+        {enabled ? (
+          <button className={styles.primary} onClick={busy ? clear : run}>
+            {busy ? "Stop" : "Run code"}
           </button>
-          {!advanced && (
-            <button
-              aria-pressed={commands}
-              onClick={() => {
-                clear();
-                setLanguage(undefined);
-                setCommands(true);
-                save(modeKey, "commands");
-              }}
-            >
-              Commands
-            </button>
-          )}
-          {languages.map((lang) => (
-            <button
-              key={lang}
-              aria-pressed={language === lang}
-              onClick={() => {
-                if (lang === language) return;
-                clear();
-                setCommands(false);
-                setLanguage(lang);
-                setCode(load(draft(lang)) ?? template(lang));
-                save(preference, lang);
-                save(modeKey, lang);
-                window.dispatchEvent(new Event(preference));
-              }}
-            >
-              {lang === "python" ? "Python" : "JavaScript"}
-            </button>
-          ))}
-        </div>
-        {water && !language ? (
-          <button
-            className={styles.primary}
-            onClick={() => {
-              clear();
-              reveal();
-              unlock();
-              show(time);
-            }}
-          >
-            Check {level === 6 ? "time" : "day"} {time}
-          </button>
-        ) : commands ? (
-          <>
-            <textarea
-              aria-label="Movement commands"
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              maxLength={1024}
-              value={program}
-              onChange={(event) => editMoves(event.target.value)}
-            />
-            <div className={styles.row}>
-              {["up", "down", "left", "right"].map((name) => (
-                <button
-                  key={name}
-                  onClick={() =>
-                    editMoves((program.trimEnd() + "\n" + name + "(1)").trim())
-                  }
-                >
-                  {name}
-                </button>
-              ))}
-            </div>
-            <button className={styles.primary} onClick={runMoves}>
-              Run moves
-            </button>
-            {!saved && (
-              <p>Local storage unavailable. Copy your work before leaving.</p>
-            )}
-          </>
-        ) : language ? (
-          <>
-            <textarea
-              aria-label="Solution"
-              maxLength={32768}
-              spellCheck={false}
-              autoCorrect="off"
-              autoCapitalize="off"
-              value={code}
-              onChange={(event) => {
-                clear();
-                setCode(event.target.value);
-                setSaved(save(draft(language), event.target.value));
-              }}
-            />
-            <button className={styles.primary} onClick={busy ? clear : run}>
-              {busy ? "Stop" : "Run code"}
-            </button>
-            {!saved && (
-              <p>Local storage unavailable. Copy your work before leaving.</p>
-            )}
-          </>
         ) : (
           <>
-            <input
-              aria-label="Cell IDs"
-              maxLength={180}
-              value={input}
-              onChange={(event) => {
-                clear();
-                setInput(event.target.value);
+            <p>
+              Running code here is disabled. Save a runnable example to test on
+              your device.
+            </p>
+            <button
+              className={styles.primary}
+              onClick={() => {
+                const file = new Blob(
+                  [
+                    code,
+                    "\n\n",
+                    language === "python" ? "print(" : "console.log(",
+                    invocation,
+                    ")\n",
+                  ],
+                  { type: "text/plain" },
+                );
+                const link = document.createElement("a");
+                link.href = URL.createObjectURL(file);
+                link.download =
+                  "pip-" +
+                  (level + 1) +
+                  (language === "python" ? ".py" : ".js");
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 1000);
               }}
-            />
-            <div className={styles.row}>
-              <button
-                onClick={() => manual(input.split(",").slice(0, -1).join(","))}
-              >
-                Undo
-              </button>
-              <button
-                onClick={() => {
-                  clear();
-                  reveal();
-                  setInput("0");
-                }}
-              >
-                Restart
-              </button>
-              <button
-                className={styles.primary}
-                onClick={() => manual(input, true)}
-              >
-                Test route
-              </button>
-            </div>
-            {level === 3 && (
-              <button onClick={() => manual("", true)}>No route</button>
-            )}
-            {!languages.length && !advanced && (
-              <p>
-                Try Commands to program Pip with four moves. JavaScript and
-                Python are unavailable here.
-              </p>
-            )}
+            >
+              Download example
+            </button>
           </>
+        )}
+        {!saved && (
+          <p>Local storage unavailable. Copy your work before leaving.</p>
+        )}
+        {result && secondFailed && (
+          <details open>
+            <summary>Second input</summary>
+            <pre>{JSON.stringify(variation(level, result.path).args)}</pre>
+          </details>
         )}
         <details>
           <summary>Grid input &amp; rules</summary>
@@ -890,11 +597,161 @@ function Quest({
             {!advanced && "Return a list of up to 60 IDs or [] if blocked."}
           </p>
         </details>
-        {!plain && (
-          <details>
-            <summary>Hint</summary>
-            {hints[level]}
-          </details>
+
+        <details>
+          <summary>Hint</summary>
+          {hints[level]}
+        </details>
+      </section>
+      <section aria-label="Pip replay" ref={replay}>
+        <div className={styles.row}>
+          <strong>
+            {reading
+              ? "Grid reads"
+              : result
+                ? advanced
+                  ? "Example route"
+                  : "Returned route"
+                : "Pip’s maze"}
+          </strong>
+          <button
+            aria-pressed={sound}
+            onClick={() => {
+              setSoundEnabled(!sound);
+              if (!sound)
+                void audio.unlock().catch(() => setSoundEnabled(false));
+              else audio.silence();
+            }}
+          >
+            Sound {sound ? "on" : "off"}
+          </button>
+        </div>
+        <Stage
+          frame={{
+            grid,
+            level,
+            path,
+            step: position,
+            reading,
+            playing: play,
+            bad: reading ? undefined : result?.bad,
+            zoom: 1,
+            success: !!result?.valid && !reading,
+          }}
+          pick={setTile}
+        />
+        {tile !== undefined && (
+          <small>
+            Cell {tile} · row {Math.floor(tile / 5)}, column {tile % 5} ·{" "}
+            {level === 6
+              ? "height " + heights[tile]
+              : grid.flat()[tile]
+                ? "blocked"
+                : "open"}
+          </small>
+        )}
+        {water && (
+          <label className={styles.row}>
+            {level === 6 ? "Time" : "Day"} · {time}
+            <input
+              aria-label="Water timeline"
+              type="range"
+              min={0}
+              max={level === 6 ? 24 : 25}
+              value={time}
+              onChange={(event) => {
+                clear();
+                setTime(+event.target.value);
+              }}
+            />
+          </label>
+        )}
+        {last > 0 && (
+          <div className={styles.row}>
+            <button
+              disabled={!last}
+              onClick={() => {
+                unlock();
+                if (step === last) setStep(0);
+                setPlay(!play);
+              }}
+            >
+              {play ? "Pause" : step === last ? "Replay" : "Play"}
+            </button>
+            <button
+              aria-label="Step back"
+              disabled={!step}
+              onClick={() => {
+                unlock();
+                setPlay(false);
+                setStep(step - 1);
+              }}
+            >
+              ‹
+            </button>
+            <input
+              aria-label="Route position"
+              type="range"
+              min={0}
+              max={last}
+              value={step}
+              onChange={(event) => {
+                unlock();
+                setPlay(false);
+                setStep(+event.target.value);
+              }}
+            />
+            <button
+              aria-label="Step forward"
+              disabled={step >= last}
+              onClick={() => {
+                unlock();
+                setPlay(false);
+                setStep(step + 1);
+              }}
+            >
+              ›
+            </button>
+            <span>
+              {step + 1} / {last + 1}
+            </span>
+          </div>
+        )}
+        {(busy || error || result) && (
+          <div
+            className={styles.status}
+            role="status"
+            data-warn={!!error || (!!result && !result.valid)}
+          >
+            {busy ? "Testing your solver…" : error || result?.message}
+            {current ? (
+              <small>
+                Read · cell {current.id}{" "}
+                {current.line > 0 && " · line " + current.line}
+                {current.line > 0 && (
+                  <code className={styles.source}>
+                    {code.split(/\r?\n/)[current.line - 1]?.trim()}
+                  </code>
+                )}
+              </small>
+            ) : (
+              route.length > 0 && (
+                <small>
+                  {advanced ? "Example route" : "Your route"} ·{" "}
+                  {route.join(" → ")}
+                </small>
+              )
+            )}
+            {partial && (
+              <small>Only the first part of the search was recorded.</small>
+            )}
+            {result && !reads.length && (
+              <small>No indexed cell reads recorded.</small>
+            )}
+            {finished && result?.valid && mask === 255 && (
+              <div>World complete · 8/8</div>
+            )}
+          </div>
         )}
       </section>
     </main>

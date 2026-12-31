@@ -10,7 +10,7 @@ export type Frame = {
   step: number;
   playing: boolean;
   bad?: number;
-  plain: boolean;
+  reading?: boolean;
   zoom: number;
   success: boolean;
 };
@@ -134,6 +134,43 @@ export function mount(
     }),
   );
   scene.add(dust);
+  // A low luminous plane and thin orbital arcs sit underneath the board.
+  // They share its perspective but never participate in picking.
+  const orbit = new THREE.Group();
+  scene.add(orbit);
+  orbit.position.y = -0.58;
+  const halo = new THREE.Mesh(
+    new THREE.PlaneGeometry(12, 12),
+    new THREE.MeshBasicMaterial({
+      map: bloom,
+      color: 0x329dff,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+    }),
+  );
+  halo.rotation.x = -Math.PI / 2;
+  orbit.add(halo);
+  for (const [radius, angle, length, color] of [
+    [3.8, 0, 4.4, 0x55caff],
+    [3.8, 4.7, 1.42, 0xba9aff],
+    [4.08, 1.2, 2.1, 0x956bff],
+    [4.08, 3.8, 1.8, 0x49eada],
+  ] as const) {
+    const arc = new THREE.Mesh(
+      new THREE.RingGeometry(radius, radius + 0.013, 160, 1, angle, length),
+      new THREE.MeshBasicMaterial({
+        color,
+        transparent: true,
+        opacity: 0.28,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    arc.rotation.x = -Math.PI / 2;
+    orbit.add(arc);
+  }
   const rimBase = new THREE.Mesh(
     new RoundedBoxGeometry(5.1, 0.09, 5.1, 2, 0.045),
     new THREE.MeshBasicMaterial({ color: 0x304364 }),
@@ -279,14 +316,28 @@ export function mount(
   };
   let aspect = 1,
     canvasHeight = 0;
-  const resize = new ResizeObserver(([entry]) => {
-    if (!entry?.contentRect.height) return;
-    const { width, height } = entry.contentRect;
-    aspect = width / height;
-    canvasHeight = height;
-    renderer.setSize(width, height, false);
+  // The full scene extends under the editor. Fit the camera to the
+  // unobstructed area and use the same projection for pointer picking.
+  const viewport = canvas.parentElement!;
+  const resize = new ResizeObserver(() => {
+    const bounds = viewport.getBoundingClientRect();
+    const surface = canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height || !surface.width || !surface.height)
+      return;
+    aspect = bounds.width / bounds.height;
+    canvasHeight = bounds.height;
+    renderer.setSize(surface.width, surface.height, false);
+    camera.setViewOffset(
+      bounds.width,
+      bounds.height,
+      surface.left - bounds.left,
+      surface.top - bounds.top,
+      surface.width,
+      surface.height,
+    );
   });
   resize.observe(canvas);
+  resize.observe(viewport);
   let last = -1,
     from = 0,
     start = 0,
@@ -311,12 +362,17 @@ export function mount(
     const fade =
       reduced.matches || !paint ? 1 : 1 - Math.exp((paint - now) / 75);
     paint = now;
-    const { grid, path, step, bad, plain, zoom, success, level, playing } =
+    const { grid, path, step, bad, reading, zoom, success, level, playing } =
       read();
     const time = reduced.matches ? 0 : now / 1000;
+    orbit.rotation.y = -0.035 * time;
     dust.rotation.y = time * 0.035;
     dust.position.y = 0.15 * Math.sin(time * 0.6);
-    const span = Math.max(3.55 / aspect, 3.55 * Math.sin(tilt) + 0.64) / zoom;
+    const span = Math.max(
+      3.55 / aspect,
+      (3.4 * Math.sin(tilt) + 0.64) / zoom,
+      3.55 / (aspect * zoom),
+    );
     // Use projected tile height so zoomed-out and low-angle views keep
     // enough contrast, including on narrow screens.
     const projectedHeight = (canvasHeight * Math.sin(tilt)) / (span * 2);
@@ -360,7 +416,7 @@ export function mount(
       const blocked = !!grid[Math.floor(id / 5)]![id % 5];
       const wet = level === 6 ? !blocked : level === 7 && blocked;
       const top =
-        elevation(level, id, blocked, visited.has(id)) +
+        elevation(level, id, blocked, !reading && visited.has(id)) +
         (wet ? Math.sin(time * 2 + id * 0.7) * 0.012 : 0);
       tops[id] = top;
       const tile = tiles[id]!.tile;
@@ -369,27 +425,29 @@ export function mount(
     }
     const progress = reduced.matches ? 1 : Math.min(1, (now - start) / 245);
     const fraction = progress * progress * (3 - 2 * progress);
-    base
-      .copy(toPoint(path[from] ?? 0))
-      .lerp(toPoint(path[step] ?? 0), fraction);
-    pip.visible = !plain;
+    // Observing a wall or a distant cell never moves Pip or opens the wall.
+    if (reading) base.copy(toPoint(0));
+    else
+      base
+        .copy(toPoint(path[from] ?? 0))
+        .lerp(toPoint(path[step] ?? 0), fraction);
     pip.position.copy(base);
     pip.position.y +=
       0.08 +
       0.042 * Math.sin(time * 3) +
-      (from === step ? 0 : 0.18 * Math.sin(Math.PI * progress));
+      (reading || from === step ? 0 : 0.18 * Math.sin(Math.PI * progress));
     pip.rotation.y = angle + 0.13 * Math.sin(time * 2);
     pool.position.copy(base);
-    const target = level === 7 ? path.at(-1) : 24;
+    const target = reading ? undefined : level === 7 ? path.at(-1) : 24;
     beacon.visible = target !== undefined && path[step] !== target;
     if (target !== undefined) {
       beacon.position.copy(toPoint(target));
       celebration.position.copy(toPoint(target));
     }
-    pip.visible = !plain && (level !== 7 || !!path.length);
-    pool.visible = pip.visible;
+    pip.visible = !!reading || level !== 7 || !!path.length;
+    pool.visible = pip.visible && !reading;
     celebration.visible =
-      success && step === path.length - 1 && !plain && !beacon.visible;
+      success && step === path.length - 1 && !reading && !beacon.visible;
     celebration.material.opacity = 0.6 + Math.sin(time * 3) * 0.17;
     pip.rotation.order = "YXZ";
     pip.rotation.x = -tilt * 0.55;
@@ -405,9 +463,10 @@ export function mount(
       const blocked = !!grid[Math.floor(id / 5)]![id % 5];
       const wet = level === 6 ? !blocked : level === 7 && blocked;
       const bank = level === 7 && !blocked && (id < 5 || id >= 20);
-      const wall = blocked && level < 6 && !(level === 5 && visited.has(id));
+      const wall =
+        blocked && level < 6 && !(level === 5 && !reading && visited.has(id));
       const active = visited.has(id);
-      const error = end && id === bad;
+      const error = !reading && end && id === bad;
       tile.material.roughness = wet ? 0.15 : 0.38;
       tile.material.emissiveIntensity = wet
         ? 1 + 0.38 * Math.sin(time * 2.7 + (id % 5) + Math.floor(id / 5))
@@ -446,11 +505,29 @@ export function mount(
       edge.material.color.setHex(
         error ? 0xff839c : id === target ? gold : mint,
       );
+      const currentRead = reading && id === path[step];
+      if (reading && active) {
+        // Keep the inspection cursor distinct from prior reads even on walls.
+        tile.material.color.setHex(
+          currentRead ? 0xffb636 : wall ? 0xaf59d8 : 0x067887,
+        );
+        tile.material.emissive.setHex(
+          currentRead ? 0x692903 : wall ? 0x411659 : 0x013b40,
+        );
+        edge.visible = true;
+        edge.material.color.setHex(
+          currentRead ? 0xfff1a8 : wall ? 0xf0bcff : mint,
+        );
+      }
       const focus = id === hovered || id === path[step] || error;
       // Light ink disappears into the amber exit glow. Deepen its
       // engraving instead, including the dry south bank in Last Crossing.
       const amber =
-        !error && !wet && ((bank && id >= 20) || (!bank && id === target));
+        currentRead ||
+        (!error &&
+          !wet &&
+          !(reading && active) &&
+          ((bank && id >= 20) || (!bank && id === target)));
       const ink = wall ? 0xe7d9ff : active || wet || bank ? 0xcafffa : 0xc3deff;
       label.material.color.setHex(amber ? 0x301806 : focus ? 0xffffff : ink);
       const opacity = focus ? 1 : amber ? Math.max(contrast, 0.69) : contrast;
@@ -458,7 +535,7 @@ export function mount(
       label.scale.setScalar(size);
     });
     trail.forEach((line, index) => {
-      line.visible = index < Math.max(from, step);
+      line.visible = !reading && index < Math.max(from, step);
       if (!line.visible) return;
       const left = toPoint(path[index]!),
         right = toPoint(path[index + 1]!);

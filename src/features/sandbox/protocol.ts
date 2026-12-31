@@ -16,6 +16,7 @@ export const requestSchema = z.strictObject({
   stdin: z.string().max(4096),
   trace: z.boolean().optional(),
   helpers: z.boolean().optional(),
+  pip: z.enum(["grid", "flood"]).optional(),
 });
 export const eventSchema = z.strictObject({
   line: z.number().int().min(0).max(32769),

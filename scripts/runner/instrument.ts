@@ -356,9 +356,15 @@ export function instrument(
         let title = label ?? "function";
         if ("key" in node) {
           if (node.key.type === "Identifier") title = node.key.name;
-          inner.set("this", token + ".id+':this'");
         } else if (node.type !== "ArrowFunctionExpression" && node.id)
           title = node.id.name;
+        // An ordinary function inside a method receives its own receiver,
+        // even when invoked with the same object. Only arrows inherit this.
+        if (
+          "key" in node ||
+          (node.type !== "ArrowFunctionExpression" && inner.has("this"))
+        )
+          inner.set("this", token + ".id+':this'");
         for (const param of node.params) bind(inner, param, token);
         wrap(node, node.body, title, inner, token);
         return;
@@ -525,7 +531,5 @@ export function instrument(
   source += code.slice(cursor) + (trace && script ? "" : suffix);
   return {
     source,
-    invoke:
-      !!entry || program.body.some((node) => node.type === "ReturnStatement"),
   };
 }

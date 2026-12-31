@@ -30,6 +30,7 @@ export default defineConfig({
         "consent.critical.ts",
         "sandbox-local.spec.ts",
         "sandbox-preparation.spec.ts",
+        "sandbox-pip.spec.ts",
         "sandbox-isolation.spec.ts",
         "sandbox-cases.spec.ts",
         "sandbox-depth.spec.ts",
