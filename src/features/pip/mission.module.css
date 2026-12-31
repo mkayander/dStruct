@@ -564,3 +564,18 @@
     line-height: 1.2;
   }
 }
+@media (max-width: 850px) {
+  .shell :focus-visible:where(:not(.solver *, canvas)) {
+    outline-offset: -3px;
+  }
+}
+.shell button.primary:focus-visible,
+.shell .track button[aria-current]:focus-visible {
+  outline: 2px solid #073a48;
+  outline-offset: -4px;
+}
+@media (max-width: 375px) {
+  .brief {
+    top: 386px;
+  }
+}
