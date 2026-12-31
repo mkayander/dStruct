@@ -94,33 +94,8 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
           />
         )}
 
-        <div className={styles.interval}>
-          <label>
-            <span>{LL.PLAYBACK_INTERVAL()}</span>
-            <input
-              type="range"
-              min={1}
-              max={700}
-              disabled={disabled}
-              value={sliderValue}
-              onChange={(event) => setSliderValue(event.target.valueAsNumber)}
-            />
-          </label>
-          <input
-            aria-label={LL.PLAYBACK_INTERVAL()}
-            type="number"
-            step={1}
-            min={1}
-            max={700}
-            onBlur={handleBlur}
-            value={sliderValue}
-            disabled={disabled}
-            onChange={handleInputChange}
-          />
-          {LL.MS()}
-        </div>
+        <FrameIndexLabel />
       </div>
-      <FrameIndexLabel />
       <Control
         title="Step back"
         disabled={disabled || !callstackLength || isRootFrame}
@@ -143,6 +118,31 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
       >
         <Glyph name="next" />
       </Control>
+      <div className={styles.interval}>
+        <label>
+          <span>{LL.PLAYBACK_INTERVAL()}</span>
+          <input
+            type="range"
+            min={1}
+            max={700}
+            disabled={disabled}
+            value={sliderValue}
+            onChange={(event) => setSliderValue(event.target.valueAsNumber)}
+          />
+        </label>
+        <input
+          aria-label={LL.PLAYBACK_INTERVAL()}
+          type="number"
+          step={1}
+          min={1}
+          max={700}
+          onBlur={handleBlur}
+          value={sliderValue}
+          disabled={disabled}
+          onChange={handleInputChange}
+        />
+        {LL.MS()}
+      </div>
     </div>
   );
 };

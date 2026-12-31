@@ -51,7 +51,7 @@
 }
 .surface {
   position: absolute;
-  inset: 56px 0 62px;
+  inset: 56px 0 var(--playback-inset, 62px);
 }
 .surface canvas {
   display: block;
@@ -63,7 +63,7 @@
   touch-action: none;
   user-select: none;
   cursor: grab;
-  bottom: 68px;
+  bottom: var(--playback-inset, 68px);
 }
 .interactive:active {
   cursor: grabbing;
