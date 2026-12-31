@@ -13,6 +13,27 @@ type Bootstrap = {
   interrupt?: Uint8Array<SharedArrayBuffer>;
 };
 
+// Some isolated WebKit builds support shared WebAssembly memory without
+// exposing a standalone SharedArrayBuffer constructor. Use a single fixed
+// page there and hand the worker only a one-byte view. Older engines may
+// ignore the shared option, in which case a copied byte cannot signal Stop.
+function interruptByte(): Uint8Array<SharedArrayBuffer> | undefined {
+  if (globalThis.crossOriginIsolated !== true || typeof Atomics === "undefined")
+    return;
+  try {
+    const buffer =
+      typeof SharedArrayBuffer === "function"
+        ? new SharedArrayBuffer(1)
+        : new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })
+            .buffer;
+    if (Object.prototype.toString.call(buffer) === "[object SharedArrayBuffer]")
+      return new Uint8Array(buffer as SharedArrayBuffer, 0, 1);
+  } catch {
+    // Shared allocation can be unavailable even in an isolated document.
+    return;
+  }
+}
+
 // Private frame-to-worker state. A synchronous interpreter cannot process a
 // cancel message until it returns, so the frame writes SIGINT out of band.
 export function startWorker(
@@ -20,11 +41,8 @@ export function startWorker(
   assets: Assets,
 ): (() => void) | undefined {
   const transfers = Object.values(assets);
-  if (
-    globalThis.crossOriginIsolated &&
-    typeof SharedArrayBuffer !== "undefined"
-  ) {
-    const interrupt = new Uint8Array(new SharedArrayBuffer(1));
+  const interrupt = interruptByte();
+  if (interrupt) {
     try {
       worker.postMessage(
         { ...assets, interrupt } satisfies Bootstrap,
