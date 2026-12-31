@@ -74,7 +74,7 @@ export function SolverEditor({
           wordWrap: "on",
           wrappingIndent: "same",
           tabSize: language === "python" ? 4 : 2,
-          lineNumbersMinChars: 2,
+          lineNumbersMinChars: 3,
           lineDecorationsWidth: 9,
           folding: false,
           stickyScroll: { enabled: false },

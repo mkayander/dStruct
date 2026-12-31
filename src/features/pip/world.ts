@@ -292,9 +292,12 @@ export function mount(
   canvas.addEventListener("wheel", wheel, { passive: false });
   const contacts = new Map<number, PointerEvent>();
   function distance() {
-    const [a, b] = contacts.values();
-    return a && b
-      ? Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+    const [first, second] = contacts.values();
+    return first && second
+      ? Math.hypot(
+          first.clientX - second.clientX,
+          first.clientY - second.clientY,
+        )
       : 0;
   }
   canvas.onpointerdown = (event) => {
