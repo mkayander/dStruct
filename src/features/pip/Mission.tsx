@@ -184,7 +184,7 @@ export function Mission(props: Props) {
       change={change}
       offline={offline}
       wide={wide}
-      toggle={() => setWide((v) => !v)}
+      toggle={() => setWide((value) => !value)}
     />
   );
 }
