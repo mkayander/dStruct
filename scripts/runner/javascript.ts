@@ -66,6 +66,7 @@ function execute(
         entry: job.entry,
         stdin: job.stdin,
         helpers: job.helpers === true,
+        pip: job.pip,
         trace,
       }),
     );

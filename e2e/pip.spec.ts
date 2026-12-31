@@ -1,85 +1,182 @@
 import { expect, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
-test("Pip accepts alternate rescues, explains a collision and reverses without running code", async ({
+test("Pip saves separate drafts and exports runnable examples with guest execution disabled", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
+  const runnerRequests: string[] = [];
+  page.on("request", (request) => {
+    if (
+      ["dstruct-runner.vercel.app", "127.0.0.1:4174"].includes(
+        new URL(request.url()).host,
+      )
+    )
+      runnerRequests.push(request.url());
+  });
   await page.goto("/playground?view=pip");
   await dismissCookieBannerIfVisible(page);
   const action = (name: string) =>
-    page.getByRole("button", { name, exact: true }).first();
-  await action("Commands").click();
-  await page
-    .getByLabel("Movement commands")
-    .fill("right(2)\ndown(4)\nright(2)");
-  await action("Run moves").click();
-  await expect(page.getByText(/Both goals complete/)).toBeVisible();
-  await action("Draw").click();
-  const field = page.getByLabel("Cell IDs");
-  async function testPath(value: string) {
-    await field.fill(value);
-    await action("Test route").click();
+    page.getByRole("button", { name, exact: true });
+  const select = page.getByRole("combobox", { name: "Language", exact: true });
+  const editor = page.getByTestId("pip-editor");
+  const lines = editor.locator(".monaco-editor .view-lines:visible");
+  async function replace(code: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 }, timeout: 30000 });
+    await pasteMonacoSource(page, code);
   }
-  await testPath("0,1,6");
-  await expect(page.getByText(/is a wall/)).toBeVisible();
-  await testPath("0,1,2,3,4,9,8,13,12,17,22,23,24");
-  await action("Try 8 moves").click();
-  await expect(field).toHaveValue("0,1,2,3,4,9,8,13,12,17,22,23,24");
-  for (const path of ["0,1,2,7,12,17,22,23,24", "0,5,10,11,12,17,22,23,24"]) {
-    await testPath(path);
-    await expect(page.getByText(/Both goals complete/)).toBeVisible();
+  await expect(page.getByText(/Running code here is disabled/)).toBeVisible();
+  await expect(action("Run code")).toHaveCount(0);
+  await expect(action("Download example")).toHaveCount(1);
+  await expect(
+    page.getByRole("button", {
+      name: /^(Interview|Commands|Draw|Run moves|Test route)$/,
+    }),
+  ).toHaveCount(0);
+  await waitForPlaygroundMonacoEditor(page);
+  const geometry = () =>
+    Promise.all([
+      editor.boundingBox(),
+      action("Download example").boundingBox(),
+    ]);
+  const initial = await geometry();
+  const details = action("Task details");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await lines
+    .locator(".view-line")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+  expect(await geometry()).toEqual(initial);
+  await details.click();
+  expect(await geometry()).toEqual(initial);
+  await lines
+    .locator(".view-line")
+    .first()
+    .click({ position: { x: 5, y: 5 } });
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  const samples = [
+    [
+      "javascript",
+      "function escapeMaze(grid) { return []; }",
+      "js",
+      "console.log(escapeMaze",
+    ],
+    [
+      "python",
+      "def escape_maze(grid):\n    return []",
+      "py",
+      "print(escape_maze",
+    ],
+  ] as const;
+  for (const [language, code, extension, prefix] of samples) {
+    await select.selectOption(language);
+    await replace(code);
+    const downloading = page.waitForEvent("download");
+    await action("Download example").click();
+    const file = await downloading;
+    expect(file.suggestedFilename()).toBe("pip-1." + extension);
+    const stream = await file.createReadStream();
+    let content = "";
+    for await (const chunk of stream) content += chunk.toString();
+    content = content.replaceAll("\r\n", "\n");
+    const start = code + "\n\n" + prefix + "(";
+    expect(content.startsWith(start)).toBe(true);
+    expect(content.endsWith("))\n")).toBe(true);
+    const grid = JSON.parse(content.slice(start.length, -3));
+    expect(grid).toHaveLength(5);
+    expect(grid[1]).toEqual([0, 1, 0, 0, 0]);
   }
-  await action("Step back").click();
-  await expect(page.getByLabel("Route position")).toHaveValue("7");
-  await action("Step forward").click();
-  await action("Try next board").click();
-  await expect(page.getByLabel("Board", { exact: true })).toHaveValue("1");
-  await expect(page.getByText(/Both goals complete/)).toHaveCount(0);
+  await page.reload();
+  await expect(select).toHaveValue("python");
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(lines).toContainText("escape_maze");
+  await expect(lines).toContainText("return []");
+  await select.selectOption("javascript");
+  await expect(lines).toContainText("escapeMaze");
+  await expect(lines).toContainText("return []");
+  await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+  await expect(page.locator("iframe[title='Isolated execution']")).toHaveCount(
+    0,
+  );
+  expect(runnerRequests).toEqual([]);
 });
 
-test("maze progression survives reload and checks both water boundaries", async ({
+test("Pip level and water controls survive reload without awarding progress", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/playground?view=pip");
   await dismissCookieBannerIfVisible(page);
-  const button = (name: string) =>
-    page.getByRole("button", { name, exact: true }).first();
-  await button("Draw").click();
-  for (const [index, path] of [
-    "0,1,2,7,12,17,22,23,24",
-    "0,5,10,15,16,17,18,19,24",
-    "",
-    "0,1,7,13,19,24",
-    "0,5,10,15,20,21,22,23,24",
-  ].entries()) {
-    if (index) await button("Draw").click();
-    await page.getByLabel("Cell IDs").fill(path);
-    await button("Test route").click();
-    await button("Try next board").click();
-  }
-  for (const [label, target] of [
-    ["time", 16],
-    ["day", 7],
-  ] as const) {
-    await button("Timeline").click();
-    const slider = page.getByLabel("Water timeline");
-    await slider.press("Home");
-    for (let i = 0; i < target; i++) await slider.press("ArrowRight");
-    await slider.press("ArrowRight");
-    await button("Check " + label + " " + (target + 1)).click();
-    await expect(page.getByText(/One possible route/)).toHaveCount(0);
-    await slider.press("ArrowLeft");
-    await button("Check " + label + " " + target).click();
-    await expect(page.getByText(/One possible route/).first()).toBeVisible();
-    if (label === "time") await button("Try next board").click();
-  }
-  await expect(page.getByText(/World complete/)).toBeVisible();
+  const level = page.getByRole("button", { name: /^Level 8 / });
+  await level.click();
+  const day = page.getByLabel("Water timeline");
+  await day.press("Home");
+  for (let i = 0; i < 7; i++) await day.press("ArrowRight");
   await page.reload();
-  await expect(page.getByText("MAZE · 8/8")).toBeVisible();
-  await expect(page.getByLabel("Water timeline")).toHaveValue("7");
+  await expect(level).toHaveAttribute("aria-current", "step");
+  await expect(day).toHaveValue("7");
+  await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run code" })).toHaveCount(0);
+});
+
+test("Pip supports wheel, pinch and keyboard zoom without extra buttons", async ({
+  page,
+  browserName,
+}) => {
+  test.skip(browserName !== "chromium", "Chromium touch input");
+  await page.setViewportSize({ width: 1280, height: 840 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const map = page.getByRole("img", { name: /3D maze/ });
+  await expect(map).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /Zoom in|Zoom out/ }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Close task details" }).click();
+  const bar = page.getByTestId("app-bar");
+  await page.getByRole("button", { name: "Hide app bar" }).click();
+  await expect(bar).toBeHidden();
+  await expect(page.getByRole("main")).toHaveCSS("height", "840px");
+  await page.getByRole("button", { name: "Show app bar" }).click();
+  await expect(bar).toBeVisible();
+  const reset = page.getByRole("button", { name: "Reset", exact: true });
+  await map.press("+");
+  await expect(map).toHaveAccessibleName(/115%/);
+  await map.press("-");
+  await expect(map).toHaveAccessibleName(/100%/);
+  await page.mouse.move(900, 400);
+  await expect(async () => {
+    await page.mouse.wheel(0, -120);
+    await expect(map).not.toHaveAccessibleName(/100%/, { timeout: 500 });
+  }).toPass({ timeout: 8000 });
+  await reset.click();
+  await expect(map).toHaveAccessibleName(/100%/);
+  const session = await page.context().newCDPSession(page);
+  const touches = (radius: number) =>
+    [900 - radius, 900 + radius].map((x, id) => ({ x, y: 400, id }));
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: touches(50),
+  });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: touches(100),
+  });
+  await session.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await session.detach();
+  await expect(map).toHaveAccessibleName(/160%/);
+  await reset.click();
+  await expect(map).toHaveAccessibleName(/100%/);
 });

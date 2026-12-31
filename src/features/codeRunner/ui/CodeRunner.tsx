@@ -100,7 +100,24 @@ const MonacoEditorShellInner: React.FC<MonacoEditorShellInnerProps> = ({
               monaco.editor.defineTheme("app-dark", {
                 base: "vs-dark",
                 inherit: true,
-                rules: [],
+                rules: [
+                  {
+                    token: "keyword",
+                    foreground: tokens["depth-far"].slice(1),
+                  },
+                  { token: "string", foreground: tokens.action.slice(1) },
+                  { token: "number", foreground: tokens.focus.slice(1) },
+                  {
+                    token: "comment",
+                    foreground: "92A9C6",
+                    fontStyle: "italic",
+                  },
+                  {
+                    token: "type.identifier",
+                    foreground: tokens["depth-near"].slice(1),
+                  },
+                  { token: "delimiter", foreground: "B8CDE9" },
+                ],
                 colors: {
                   "editor.background": "#00000000",
                   "editorGutter.background": "#00000000",

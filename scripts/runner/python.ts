@@ -25,13 +25,26 @@ listen("python", async (assets) => {
         controller.close();
       },
     });
-    return new Response(stream, {
+    const response = new Response(stream, {
       headers: {
         "Content-Type": key.endsWith("wasm")
           ? "application/wasm"
           : "application/zip",
       },
     });
+    // Pyodide 0.29.4 installs the zip via arrayBuffer(). Give that one
+    // consumer the transferred archive directly. Consume the body as well
+    // so a second read still fails. Keep native WASM streaming untouched.
+    if (key === "python_stdlib.zip") {
+      delete assets[key];
+      response.arrayBuffer = async () => {
+        if (response.bodyUsed || stream.locked)
+          throw new TypeError("Standard library already consumed");
+        await stream.cancel();
+        return content;
+      };
+    }
+    return response;
   };
   let py: Awaited<ReturnType<typeof loadRuntime>>;
   try {
