@@ -5,7 +5,7 @@
   height: calc(100dvh - 57px);
   overflow: auto;
   display: grid;
-  grid-template-columns: 1.35fr 1fr;
+  grid-template-columns: 1fr 1.25fr;
   gap: 24px;
   padding: clamp(12px, 3vw, 40px) max(12px, calc((100vw - 1200px) / 2)) 90px;
   align-items: start;
@@ -151,7 +151,7 @@
 .stage canvas {
   display: block;
   width: 100%;
-  height: clamp(245px, calc(100dvh - 520px), 540px);
+  height: clamp(270px, calc(100dvh - 390px), 540px);
   touch-action: none;
 }
 .status {
@@ -255,14 +255,6 @@
   isolation: isolate;
   position: relative;
 }
-.track::before {
-  content: "";
-  position: absolute;
-  inset: 50% 5% auto;
-  height: 2px;
-  background: linear-gradient(90deg, #4de9d6, #9185ff, #ffcd76);
-  z-index: -1;
-}
 .track button {
   min-width: 0;
   padding: 0;
@@ -302,7 +294,141 @@
   .track {
     grid-template-columns: repeat(4, 1fr);
   }
-  .track::before {
-    display: none;
+}
+
+.source {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ds-text);
+}
+.board button[data-current="true"] {
+  outline: 3px solid #ffcc72;
+}
+.board button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px #55e8d1;
+}
+
+.shell textarea[data-line] {
+  background-image: linear-gradient(#ffce6726, #ffce6726);
+  background-attachment: local;
+  background-repeat: no-repeat;
+  background-size: 100% 1lh;
+}
+
+.shell section + section {
+  scroll-margin-top: 68px;
+}
+.shell section + section > .row:first-child {
+  margin-bottom: 10px;
+}
+.shell section > button.primary {
+  width: 100%;
+}
+
+@media (min-width: 851px) {
+  .shell {
+    position: relative;
+    isolation: isolate;
+    grid-template-columns: clamp(355px, 38vw, 610px) minmax(0, 1fr);
+    gap: clamp(12px, 2vw, 40px);
+    padding: clamp(12px, 2vw, 30px);
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse at 70% 66%, #0c798659, transparent 40%),
+      radial-gradient(ellipse at 82% 25%, #5635a562, transparent 47%),
+      radial-gradient(ellipse at 15% 28%, #15559466, transparent 53%), #030815;
+  }
+  .shell section:first-child {
+    position: relative;
+    z-index: 2;
+    box-sizing: border-box;
+    max-height: calc(100dvh - 57px - clamp(24px, 4vw, 60px));
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #44638a transparent;
+    padding: clamp(16px, 1.65vw, 28px);
+    border-radius: 24px;
+    background: linear-gradient(140deg, #122844a6, #081021b8);
+    box-shadow:
+      inset 0 1px 0 #d9eaff26,
+      0 24px 80px #01061366;
+    backdrop-filter: blur(20px);
+  }
+  .shell section + section {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 57px - clamp(24px, 4vw, 60px));
+    padding: 0;
+    background: none;
+    border: 0;
+    pointer-events: none;
+  }
+  .shell section + section > :not(.stage),
+  .stage .row,
+  .board {
+    position: relative;
+    pointer-events: auto;
+    z-index: 1;
+  }
+  .stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    overflow: visible;
+    border: 0;
+    background: none;
+    margin: 0;
+    min-height: 0;
+  }
+  .viewport {
+    flex: 1;
+    min-height: 0;
+  }
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    pointer-events: auto;
+    z-index: 0;
+  }
+  .shell button:where(:not([data-wall])),
+  .shell select {
+    border-color: transparent;
+    background: #aacaff10;
+  }
+  .shell button.primary {
+    background: var(--ds-action);
+  }
+  .shell textarea {
+    border: 0;
+    background-color: #030915a6;
+    height: clamp(170px, 33dvh, 490px);
+  }
+  .shell details {
+    border: 0;
+    margin-top: 3px;
+  }
+  .shell summary {
+    padding: 7px 0;
+  }
+  .shell h1 {
+    font-size: clamp(25px, 2.4vw, 36px);
+  }
+  .shell p {
+    font-size: 14px;
+    line-height: 1.45;
+    margin: 6px 0;
+  }
+  .stage .row {
+    margin: 0;
+  }
+  .status {
+    font-size: 14px;
+    max-height: 17vh;
+    overflow: auto;
+  }
+  .board {
+    width: min(90%, 400px, 52vh);
   }
 }

@@ -33,7 +33,15 @@ test("Python initialization releases pinned inputs on success and failure", () =
         assert.equal(lockFileContents, "{}");
         assert.equal(indexURL, origin + "/0.29.4/");
         for (const name of ["pyodide.asm.wasm", "python_stdlib.zip"]) {
+          const original = inputs[name];
           const response = await fetch(indexURL + name);
+          if (name === "python_stdlib.zip") {
+            assert.equal(await response.arrayBuffer(), original);
+            assert.equal(response.bodyUsed, true);
+            await assert.rejects(response.arrayBuffer(), TypeError);
+            await assert.rejects(fetch(indexURL + name), /Missing runtime asset/);
+            continue;
+          }
           const {value} = await response.body.getReader().read();
           assert.equal(value.buffer, inputs[name]);
         }
@@ -153,5 +161,81 @@ assert last["small"]["fields"]["0"] == 42
 assert json.loads(result["value"])["fields"]["0"] == 7
 assert json.loads(result["argumentsAfter"])["fields"]["0"]["fields"]["0"] == 2
   `);
+  },
+);
+
+test.skipIf(!binary)(
+  "a discarded memoryview does not pin a guest buffer while recording",
+  () => {
+    runTraceChecks(`
+events = []
+def observe(item):
+    events.append(json.loads(item))
+    return True
+job = {
+    "entry": "grow",
+    "stdin": "",
+    "input": "[]",
+    "code": """
+def grow():
+    data = bytearray(b'abc')
+    view = memoryview(data)
+    del view
+    data.extend(b'd')
+    return len(data)
+"""
+}
+plain = execute(dict(job, trace=False), observe)
+assert json.loads(plain)["value"] == "4"
+assert execute(job, observe) == plain
+assert any(json.loads(step["value"])["fields"].get("view") == {"$cut": True}
+           for step in events if step["kind"] == "line" and step["scope"] == "grow")
+`);
+  },
+);
+
+test.skipIf(!binary)(
+  "Pip reports actual guest reads and no serializer reads",
+  () => {
+    runTraceChecks(`
+def check(mode, args, code, expected, limit=256):
+    events = []
+    def observe(item):
+        events.append(json.loads(item))
+        return len(events) < limit
+    job = dict(entry="solve", stdin="", input=json.dumps(args), code=code, pip=mode)
+    plain = execute(dict(job, trace=False), observe)
+    assert not events
+    assert execute(job, observe) == plain
+    assert all(step["kind"] == "highlight" and step["scope"] == "pip" for step in events)
+    assert [(step["line"], json.loads(step["value"])) for step in events] == expected, events
+
+grid = [[[0,1],[2,3]]]
+check("grid", grid, """def solve(grid):
+    print("static")
+    grid[0][0] = 4
+    grid[0].append(99)
+    scratch = grid[0][-1]
+    return grid
+""", [])
+check("grid", grid, """def solve(grid):
+    row = grid[1]
+    result = row[-1]
+    for value in grid[0]:
+        result += value
+    return result
+""", [(3,[1,1]),(4,[0,0]),(4,[0,1])])
+check("grid", grid, """def solve(grid):
+    return sum(grid[0]) + sum(grid[1])
+""", [(2,[0,0])], limit=1)
+check("flood", [2,2,[[1,2],[2,1]]], """def solve(rows, cols, cells):
+    last = cells[-1]
+    for row, col in cells:
+        pass
+    cells.append([1,1])
+    scratch = cells[-1]
+    return last
+""", [(2,[1,0]),(3,[0,1]),(3,[1,0])])
+`);
   },
 );
