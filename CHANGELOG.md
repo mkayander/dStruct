@@ -1,3 +1,10 @@
+## [1.414.1](https://github.com/mkayander/dStruct/compare/v1.414.0...v1.414.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** patch ws to 8.23.4 across the locked dependency tree ([feee4aa](https://github.com/mkayander/dStruct/commit/feee4aa8dc84e21612210c3d9369da7d0e7a6187))
+
 # [1.414.0](https://github.com/mkayander/dStruct/compare/v1.413.2...v1.414.0) (2026-12-31)
 
 
