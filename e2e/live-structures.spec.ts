@@ -373,3 +373,32 @@ test("3D is the default outside replay and sound follows the tab into live data"
   await page.goto("/");
   await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
 });
+
+test("tablet playback separates seeking from stepping and timing", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto(
+    "/playground/studio-quick-sort-v1/case-1/solution-1?view=code&demo=sort-v1",
+  );
+  await dismissCookieBannerIfVisible(page);
+  await waitForPlaygroundMonacoEditor(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Run").click();
+  await button("Pause").click({ timeout: 20000 });
+  const seek = page.getByRole("slider", { name: "Operation", exact: true });
+  const interval = page.getByRole("spinbutton", { name: "Playback interval" });
+  for (const control of [seek, interval, button("Step forward")])
+    await expect(control).toBeInViewport({ ratio: 0.99 });
+  const track = await seek.boundingBox();
+  expect(track!.width).toBeGreaterThan(280);
+  expect(track!.y + track!.height).toBeLessThanOrEqual(
+    (await interval.boundingBox())!.y,
+  );
+  await interval.fill("200");
+  await seek.press("Home");
+  await button("Step forward").click();
+  await expect(seek).toHaveValue("1");
+  await expect(interval).toHaveValue("200");
+});

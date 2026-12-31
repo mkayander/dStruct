@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { Group, Panel, type PanelProps } from "react-resizable-panels";
 
 import { PLAYGROUND_DESKTOP_APP_BAR_HEIGHT } from "#/features/appBar/constants";
+import { useMediaMatch } from "#/shared/hooks/useMediaMatch";
 import { ResizeHandle } from "#/shared/ui/atoms/ResizeHandle";
 
 import styles from "../panels.module.css";
@@ -50,21 +51,31 @@ export const SplitPanelsLayout: React.FC<SplitPanelsLayoutProps> = ({
   BottomLeft,
   BottomRight,
 }) => {
+  const narrow = useMediaMatch("(max-width: 959px)");
+  const tall = useMediaMatch("(min-height: 920px)");
   return (
     <Root
       className={styles.split}
-      style={{ height: `calc(100vh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)` }}
+      style={{
+        height: `calc(100dvh - ${PLAYGROUND_DESKTOP_APP_BAR_HEIGHT}px)`,
+      }}
     >
       <Group autoSave="main-horizontal" orientation="horizontal">
-        <Panel defaultSize="60%">
+        <Panel defaultSize={narrow ? "50%" : "60%"} minSize="280px">
           <Group autoSave="main-vertical-left" orientation="vertical">
-            <ControlledPanel defaultSize="25%" Child={TopLeft} />
+            <ControlledPanel
+              defaultSize={tall ? "190px" : "25%"}
+              Child={TopLeft}
+            />
             <ResizeHandle />
-            <ControlledPanel defaultSize="75%" Child={BottomLeft} />
+            <ControlledPanel Child={BottomLeft} />
           </Group>
         </Panel>
         <ResizeHandle />
-        <Panel defaultSize="40%">
+        <Panel
+          defaultSize={narrow ? "50%" : "40%"}
+          minSize={narrow ? "46%" : "320px"}
+        >
           <Group autoSave="main-vertical-right" orientation="vertical">
             <ControlledPanel defaultSize="74%" Child={TopRight} />
             <ResizeHandle />

@@ -84,7 +84,9 @@
 .playback {
   inset: auto 0 0;
   z-index: 70;
-  padding: 6px 12px;
+  flex-wrap: wrap;
+  gap: 0 6px;
+  padding: 4px 12px 8px;
   border-top: 1px solid var(--ds-outline);
   color: var(--ds-secondary);
   font: 500 12px var(--ds-font-body);
@@ -96,34 +98,45 @@
 .nav button:focus-visible {
   outline-offset: -3px;
 }
-.playback > span {
-  border-inline-start: 1px solid var(--ds-outline);
-  padding-inline-start: 8px;
+
+.track {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.track:empty {
+  display: none;
+}
+.track span {
   font: 500 12px var(--ds-font-mono);
   color: var(--ds-text);
 }
-.track {
+.interval {
+  margin-inline-start: auto;
+  gap: 6px;
   min-width: 0;
-  flex: 1;
-  margin-inline-end: 6px;
 }
 .interval label {
-  flex: 1;
+  max-width: 160px;
   min-width: 0;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 0;
 }
 .interval label span {
-  width: 100%;
   font-size: 11px;
 }
 .interval input[type="number"] {
   background: var(--ds-surface);
   border: 0;
-  border-radius: 6px;
-  width: 54px;
+  border-radius: 8px;
+  width: 62px;
   padding: 4px;
+  text-align: center;
+  min-height: var(--ds-touch);
   color: var(--ds-text);
-  font: inherit;
+  font: 500 13px var(--ds-font-mono);
   color-scheme: dark;
 }
 .playback input[type="range"] {
@@ -131,48 +144,53 @@
   width: 100%;
   margin: 0;
   min-width: 0;
-  height: 24px;
+  height: 26px;
   accent-color: var(--ds-action);
 }
-@container (max-width:400px) {
-  .playback {
-    gap: 2px;
-    padding: 6px;
-  }
+.playback input.seek {
+  height: 34px;
+  flex: 1;
+}
+.viewer:has(.seek) {
+  --playback-inset: 96px;
+}
+@container (max-width:435px) {
   .interval label {
     display: none;
-  }
-  .track {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .track .seek {
-    flex: 1;
-    height: var(--ds-touch);
-  }
-  .interval input[type="number"] {
-    min-height: var(--ds-touch);
-    text-align: center;
   }
   .nav button {
     padding: 0 5px;
   }
+  .playback {
+    padding-inline: 6px;
+  }
 }
 @media (max-height: 540px) {
+  .viewer:has(.seek) {
+    --playback-inset: 62px;
+  }
+  .playback {
+    flex-wrap: nowrap;
+    padding: 3px 6px;
+    gap: 2px;
+  }
   .track {
-    display: flex;
-    gap: 4px;
+    flex: 1;
+    gap: 5px;
+    margin-inline-end: 4px;
   }
   .interval label {
     display: none;
+  }
+  .interval {
+    gap: 3px;
+  }
+  .interval input[type="number"] {
+    width: 50px;
   }
   .zoom {
     flex-direction: row;
     top: 56px;
     transform: none;
-  }
-  .playback {
-    padding-block: 3px;
   }
 }
