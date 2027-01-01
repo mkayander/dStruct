@@ -1,1 +1,2 @@
+pnpm exec tsx src/scripts/checkStagedDumps.ts
 pnpm run lint-staged

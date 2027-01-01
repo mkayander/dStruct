@@ -6,6 +6,8 @@
 import { promises as fs } from "fs";
 import { join } from "path";
 
+import { assertPublicDump } from "./publicDump";
+
 type DumpSolution = {
   id: string;
   projectId: string;
@@ -48,6 +50,7 @@ async function main(): Promise<void> {
     fail("validateMainDump: invalid JSON");
   }
 
+  assertPublicDump(data);
   if (!data.projects || typeof data.projects !== "object") {
     fail("validateMainDump: missing projects object");
   }
