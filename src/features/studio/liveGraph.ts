@@ -85,7 +85,12 @@ export function liveGraph(
           ? { from: source, to: active }
           : undefined,
     });
-    return { snapshot, active };
+    const detail = path.length
+      ? path.join(" → ")
+      : source
+        ? source + " → " + active
+        : active;
+    return { snapshot, active, detail };
   } catch {
     // Invalid edits remain inspectable as raw arrays in 2D.
     return null;

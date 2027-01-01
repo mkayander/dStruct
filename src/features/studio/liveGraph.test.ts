@@ -35,6 +35,7 @@ it("only illuminates recorded predecessors and a matching returned route, even w
   parent[trace.vertices.indexOf("T")] = "A";
   const changed = values(roads, parent);
   const view = liveGraph(example, changed, undefined, 7, "10 · S → A → T")!;
+  expect(view.detail).toBe("S → A → T");
   expect(view.snapshot.network?.path).toEqual(["S", "A", "T"]);
   expect(
     view.snapshot.edges

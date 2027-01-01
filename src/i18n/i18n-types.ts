@@ -467,6 +467,14 @@ type RootTranslation = {
 	 */
 	SANDBOX_STORE_ERROR: string
 	/**
+	 * P​r​e​d​e​c​e​s​s​o​r​ ​t​a​b​l​e
+	 */
+	SANDBOX_PREDECESSORS: string
+	/**
+	 * N​o​ ​o​v​e​r​l​a​y​.​ ​C​h​e​c​k​ ​t​h​e​ ​r​e​c​o​r​d​e​d​ ​n​o​d​e​ ​I​D​s​ ​a​n​d​ ​d​i​r​e​c​t​e​d​ ​e​d​g​e​s​ ​a​t​ ​t​h​i​s​ ​s​t​e​p​.
+	 */
+	SANDBOX_NO_PREDECESSORS: string
+	/**
 	 * M​a​p​ ​r​e​c​o​r​d​s​ ​t​o​ ​a​ ​g​r​a​p​h
 	 */
 	SANDBOX_MAP: string
@@ -2602,6 +2610,14 @@ export type TranslationFunctions = {
 	 * Browser storage unavailable. Export your code before reloading.
 	 */
 	SANDBOX_STORE_ERROR: () => LocalizedString
+	/**
+	 * Predecessor table
+	 */
+	SANDBOX_PREDECESSORS: () => LocalizedString
+	/**
+	 * No overlay. Check the recorded node IDs and directed edges at this step.
+	 */
+	SANDBOX_NO_PREDECESSORS: () => LocalizedString
 	/**
 	 * Map records to a graph
 	 */

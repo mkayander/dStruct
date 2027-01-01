@@ -202,11 +202,15 @@ export function liveStage(
         );
       }
     }
-    for (const { from, to, label, directed } of edges) {
+    for (const { from, to, label, directed, highlighted } of edges) {
       const start = positions.get(from),
         end = positions.get(to);
       if (!start || !end) continue;
-      const color = focus === from || focus === to ? pearl : aqua;
+      const color = highlighted
+        ? hot
+        : focus === from || focus === to
+          ? pearl
+          : aqua;
       // Opposite directed edges use separate lanes. The line and pulse
       // share the same endpoints even while nodes move or the user orbits.
       const direction = end.clone().sub(start).normalize();
@@ -218,6 +222,10 @@ export function liveStage(
       const origin = start.clone().addScaledVector(normal, offset);
       const target = end.clone().addScaledVector(normal, offset);
       art.line(origin, target, color, 0.85);
+      if (highlighted) {
+        const rail = normal.clone().multiplyScalar(0.09);
+        art.line(origin.clone().add(rail), target.clone().add(rail), color, 1);
+      }
       if (directed) {
         const tip = target.clone().addScaledVector(direction, -0.69);
         for (const side of [-1, 1]) {

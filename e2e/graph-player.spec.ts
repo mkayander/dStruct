@@ -1,7 +1,15 @@
 import { expect, test } from "@playwright/test";
 
+import {
+  graphExamples,
+  graphInputs,
+  graphProgram,
+} from "../src/features/studio/graphExamples";
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
-import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test("one stage plays a weighted route, reverses a proposal and recovers after editing", async ({
   page,
@@ -141,3 +149,77 @@ test("graph focus and frontier follow the selected route into the live editor", 
   await button("2D").click();
   await expect(page.locator("canvas[data-renderer]:visible")).toHaveCount(0);
 });
+for (const example of graphExamples) {
+  test(
+    example.method +
+      " toll " +
+      example.toll +
+      " follows edits, rewind and a corrected rerun",
+    async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      await page.goto(
+        "/playground/" +
+          example.slug +
+          "/case-1/solution-1?view=code&demo=" +
+          example.id,
+      );
+      await dismissCookieBannerIfVisible(page);
+      await waitForPlaygroundMonacoEditor(page);
+      const original = graphProgram(example, false);
+      const edited =
+        example.method === "BFS"
+          ? original.replace(
+              "const step =",
+              'if (other === "B") continue\n    const step =',
+            )
+          : example.method === "DFS"
+            ? original.replace(
+                ".sort()",
+                '.sort(([left],[right]) => "BTSACDEFGHIV".indexOf(left) - "BTSACDEFGHIV".indexOf(right))',
+              )
+            : original.replace(
+                "const step = dist.get(node) + cost",
+                'const step = dist.get(node) + cost + (other === "' +
+                  (example.toll === 9 ? "B" : "A") +
+                  '" ? 100 : 0)',
+              );
+      const expected =
+        example.method === "BFS"
+          ? "S → A → C → D → T"
+          : example.method === "DFS"
+            ? "S → B → T"
+            : example.toll === 9
+              ? "S → A → T"
+              : "S → B → C → T";
+      const seek = page.getByRole("slider", { name: "Operation", exact: true });
+      const live = page.getByText(/Live · parent/);
+      for (const [code, status, path] of [
+        [edited, "Differs on this case", expected],
+        [
+          original,
+          "Matches this case",
+          graphInputs(example).trace.path.join(" → "),
+        ],
+      ] as const) {
+        await page
+          .locator(".monaco-editor .view-lines:visible")
+          .first()
+          .locator(".view-line")
+          .first()
+          .click();
+        await pasteMonacoSource(page, code);
+        await page.getByRole("button", { name: "Run", exact: true }).click();
+        await expect(page.getByText(status, { exact: true })).toBeVisible({
+          timeout: 20000,
+        });
+        await seek.press("End");
+        await expect(live).toHaveAttribute("title", path);
+        await seek.press("Home");
+        await expect(live).toBeVisible();
+        await expect(live).not.toHaveAttribute("title", path);
+        await seek.press("End");
+        await expect(live).toHaveAttribute("title", path);
+      }
+    },
+  );
+}

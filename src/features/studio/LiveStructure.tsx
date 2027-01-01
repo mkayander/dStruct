@@ -68,7 +68,8 @@ export function LiveStructure() {
     : frame && "nodeId" in frame
       ? frame.nodeId
       : undefined;
-  const item = snapshot.marks.find((mark) => mark.id === active);
+  const detail =
+    graph?.detail ?? snapshot.marks.find((mark) => mark.id === active)?.value;
   return (
     <div className={styles.layer + " " + ui.theme} data-active={enabled}>
       {enabled && (
@@ -104,8 +105,9 @@ export function LiveStructure() {
           </Select>
         )}
         {enabled && (
-          <span>
-            Live · {name} {item && " · " + item.value}
+          <span title={graph?.detail}>
+            Live · {name}
+            {detail !== undefined && " · " + detail}
           </span>
         )}
       </div>
