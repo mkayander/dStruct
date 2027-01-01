@@ -1,3 +1,11 @@
+## [1.418.1](https://github.com/mkayander/dStruct/compare/v1.418.0...v1.418.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** keep the compact toolbar and disclosure rows stable across engines ([b624087](https://github.com/mkayander/dStruct/commit/b624087fe542a3440bfa12337c089f6c81ed731d))
+* **pip:** size loading placeholders from the saved task and water timeline ([2b9469b](https://github.com/mkayander/dStruct/commit/2b9469be7db623ebd6f4b2766f2cfe0b60a45b02))
+
 # [1.418.0](https://github.com/mkayander/dStruct/compare/v1.417.4...v1.418.0) (2027-01-01)
 
 
