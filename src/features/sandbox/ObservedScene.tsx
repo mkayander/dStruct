@@ -23,6 +23,7 @@ type Props = {
   selected?: TraceBinding;
   previous?: unknown;
   cursor: number;
+  from?: number;
   direction: "forward" | "back" | "seek";
   graphics: boolean;
   active?: string;
@@ -44,6 +45,7 @@ export const ObservedScene: React.FC<Props> = ({
   selected,
   previous,
   cursor,
+  from,
   direction,
   graphics,
   active,
@@ -85,10 +87,10 @@ export const ObservedScene: React.FC<Props> = ({
       change: transition(
         project(previous, view, mapping),
         snapshot,
-        direction === "back" ? cursor + 1 : cursor,
+        direction === "back" ? (from ?? cursor + 1) : cursor,
       ),
     }),
-    [cursor, previous, snapshot, direction, view, mapping, azimuth],
+    [cursor, from, previous, snapshot, direction, view, mapping, azimuth],
   );
   const fail = useCallback(() => setFlat(true), []);
   const show =

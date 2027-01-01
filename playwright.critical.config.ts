@@ -34,6 +34,7 @@ export default defineConfig({
         "sandbox-isolation.spec.ts",
         "sandbox-cases.spec.ts",
         "sandbox-depth.spec.ts",
+        "sandbox-checkpoints.spec.ts",
         "sandbox-privacy.spec.ts",
         "sandbox-sound.spec.ts",
         "sandbox-monaco.spec.ts",

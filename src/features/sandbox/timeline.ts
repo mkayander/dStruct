@@ -1,3 +1,4 @@
+import { checkpoints } from "./checkpoints";
 import type { Observation } from "./protocol";
 import {
   replay,
@@ -80,6 +81,7 @@ export function timeline(events: readonly Observation[]) {
   }
   return {
     steps,
+    checkpoints: checkpoints(steps),
     writes,
     entries,
     out,
@@ -118,7 +120,11 @@ export function inspected(
   const viewed = step?.frames.find((frame) => frame.id === caller) ?? active;
   const from = trace.steps[cursor.from ?? cursor.index - 1];
   const backward =
-    cursor.direction === "back" && cursor.from === cursor.index + 1;
+    cursor.direction === "back" &&
+    cursor.from !== undefined &&
+    (cursor.from === cursor.index + 1 ||
+      trace.checkpoints.group[cursor.from] ===
+        trace.checkpoints.group[cursor.index]! + 1);
   const changes = (backward ? from : step)?.changes ?? [];
   const lines = viewed === active ? step?.event.line : viewed?.line;
   const pinned =

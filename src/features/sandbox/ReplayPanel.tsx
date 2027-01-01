@@ -4,11 +4,13 @@ import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { Control, Glyph } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
+import { assignment } from "./checkpoints";
 import { Inspector } from "./Inspector";
 import { ObservedScene } from "./ObservedScene";
 import styles from "./sandbox.module.css";
-import type { inspected, Pin } from "./timeline";
+import { type inspected, type Pin, short } from "./timeline";
 import type { RunState } from "./useRun";
+import { VisitNote } from "./VisitNote";
 import { display, unpack } from "./watch";
 
 type Props = {
@@ -39,6 +41,29 @@ export const ReplayPanel: React.FC<Props> = ({
   const frame = step?.event;
   const index = cursor.index;
   const last = trace.steps.length - 1;
+  const { playback, raw, details } = state;
+  const { current, count, start, end, previous, next, target } = playback;
+  const change = step && !view.backward && assignment(step);
+  const created =
+    !view.backward &&
+    !step?.partial &&
+    step?.changes.length === 1 &&
+    step.changes[0]?.kind === "create"
+      ? step.changes[0].after
+      : undefined;
+  const countLabel =
+    (raw ? LL.SANDBOX_EVENT() : LL.SANDBOX_STEP()) +
+    " " +
+    (step ? current + 1 : 0) +
+    " / " +
+    count;
+  const inside =
+    end > start
+      ? LL.SANDBOX_INSIDE({
+          position: index - start + 1,
+          count: end - start + 1,
+        })
+      : "";
   const over = trace.over[index];
   const out = trace.out[index];
   const code = useMemo(() => source.split(/\r?\n/), [source]);
@@ -92,6 +117,7 @@ export const ReplayPanel: React.FC<Props> = ({
             run={id}
             graphics={graphics}
             cursor={index}
+            from={cursor.from}
             direction={cursor.direction}
             active={mark}
             selected={selected}
@@ -128,38 +154,81 @@ export const ReplayPanel: React.FC<Props> = ({
                 : " "}
         </pre>
         <div className={styles.transport}>
+          {step && (
+            <div className={styles.detail}>
+              <div role="group" aria-label={LL.SANDBOX_DETAIL()}>
+                <Control aria-pressed={!raw} onClick={() => details(false)}>
+                  {LL.SANDBOX_STEPS()}
+                </Control>
+                <Control aria-pressed={raw} onClick={() => details(true)}>
+                  {LL.SANDBOX_EVENTS()}
+                </Control>
+              </div>
+              <span dir="auto">
+                {raw ? LL.SANDBOX_EVENT() : LL.SANDBOX_STEP()}{" "}
+                <span dir="ltr">
+                  {current + 1} / {count}
+                </span>
+              </span>
+            </div>
+          )}
+          {step && (
+            <div className={styles.caption}>
+              {change ? (
+                LL.SANDBOX_CHANGED(change)
+              ) : created &&
+                (created.value === null ||
+                  typeof created.value !== "object") ? (
+                <span dir="auto">
+                  {short(created.name, 24)} ={" "}
+                  {short(JSON.stringify(created.value), 32)}
+                </span>
+              ) : !view.backward &&
+                !step.partial &&
+                step.event.phase === "after" &&
+                !step.changes.length ? (
+                LL.SANDBOX_OBSERVED()
+              ) : null}
+              {inside && <small>{inside}</small>}
+            </div>
+          )}
           <input
             aria-label={LL.SANDBOX_STEP()}
             type="range"
             min={0}
-            max={Math.max(0, last)}
-            value={index}
-            disabled={last < 1}
-            onInput={(event) => seek(Number(event.currentTarget.value))}
+            max={Math.max(0, count - 1)}
+            value={current}
+            aria-valuetext={[countLabel, inside].filter(Boolean).join(" · ")}
+            disabled={count < 2}
+            onInput={(event) => seek(target(Number(event.currentTarget.value)))}
           />
           <div className={styles.row}>
             <Control
               aria-label={LL.SANDBOX_PREV()}
-              disabled={!index}
-              onClick={() => seek(index - 1, "back")}
+              disabled={previous === undefined}
+              onClick={() => seek(previous!, "back")}
             >
               <Glyph name="back" />
             </Control>
-            <Control disabled={last < 1 || busy} onClick={toggle}>
-              {playing
-                ? LL.HOME_LANDING_PREVIEW_PAUSE()
-                : LL.HOME_LANDING_PREVIEW_PLAY()}
+            <Control
+              disabled={count < 2 || busy}
+              onClick={toggle}
+              aria-label={
+                playing
+                  ? LL.HOME_LANDING_PREVIEW_PAUSE()
+                  : LL.HOME_LANDING_PREVIEW_PLAY()
+              }
+            >
+              <Glyph name={playing ? "pause" : "play"} />
             </Control>
             <Control
               aria-label={LL.STUDIO_PENDING_NEXT()}
-              disabled={index >= last}
-              onClick={() => seek(index + 1, "forward")}
+              disabled={next === undefined}
+              onClick={() => seek(next!, "forward")}
             >
               <Glyph name="next" />
             </Control>
-            <span dir="ltr">
-              {step ? index + 1 : 0} / {trace.steps.length}
-            </span>
+
             <select
               aria-label={LL.STUDIO_SPEED()}
               value={speed}
@@ -173,6 +242,15 @@ export const ReplayPanel: React.FC<Props> = ({
             </select>
           </div>
         </div>
+        {!busy && !state.limited && state.returned !== undefined && step && (
+          <VisitNote
+            key={id}
+            code={code}
+            steps={trace.steps}
+            index={index}
+            seek={seek}
+          />
+        )}
         <Inspector
           key={"inspector-" + id}
           view={view}
