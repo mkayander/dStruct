@@ -1,3 +1,11 @@
+## [1.414.3](https://github.com/mkayander/dStruct/compare/v1.414.2...v1.414.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **exports:** enforce public-only playground dumps and reject orphaned rows ([#348](https://github.com/mkayander/dStruct/issues/348)) ([5982fcc](https://github.com/mkayander/dStruct/commit/5982fcca4dd10b74cf3c9a5e825da36dbc014804))
+* **runner:** verify the historical sample after the public catalog cleanup ([4260c2d](https://github.com/mkayander/dStruct/commit/4260c2da2ca92f66bd22eb4b56c6249991f90f80))
+
 ## [1.414.2](https://github.com/mkayander/dStruct/compare/v1.414.1...v1.414.2) (2027-01-01)
 
 
