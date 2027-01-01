@@ -15,6 +15,7 @@ import {
   soundEnabled,
   subscribeToSound,
 } from "../studio/scene/soundPreference";
+import { DownloadNotice } from "./DownloadNotice";
 import {
   argsFor,
   challenge,
@@ -622,10 +623,7 @@ function Quest({
           </button>
         ) : (
           <>
-            <p>
-              Running code here is disabled. Save a runnable example to test on
-              your device.
-            </p>
+            <DownloadNotice />
             <button
               className={styles.primary}
               onClick={() => {

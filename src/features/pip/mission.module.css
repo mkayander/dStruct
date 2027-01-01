@@ -793,7 +793,7 @@
   height: 10px;
   width: 84%;
 }
-.shell[role="status"] p {
+.shell[role="status"] .heading + p {
   display: flex;
   align-items: center;
   height: 1lh;
