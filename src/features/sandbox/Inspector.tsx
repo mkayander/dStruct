@@ -122,6 +122,9 @@ export const Inspector: React.FC<Props> = ({
         aria-label={
           (selected ? LL.SANDBOX_UNPIN() : LL.SANDBOX_PIN()) + " " + local.name
         }
+        aria-description={
+          text + (!change ? " · " + LL.SANDBOX_NO_CHANGE() : "")
+        }
         data-updated={!!change}
         data-useful-step={
           !!(
@@ -145,26 +148,48 @@ export const Inspector: React.FC<Props> = ({
       </Control>
     );
   }
+  // Announce the same frame and direction as the chips. A missing pin
+  // must remain distinct from a namesake in another invocation.
+  const summary: string[] = [];
+  if (!playing) {
+    if (view.lines) summary.push(LL.SANDBOX_LINE() + " " + view.lines);
+    if (step.partial) summary.push(LL.SANDBOX_PARTIAL());
+    if (pin) {
+      const value = pinned
+        ? changeText(
+            pinned,
+            changes.find((change) => affects(change, pin.id)),
+          )
+        : LL.SANDBOX_UNAVAILABLE();
+      summary.push(
+        LL.SANDBOX_PINNED() +
+          " " +
+          pin.name +
+          " #" +
+          pin.frame +
+          " · " +
+          short(value),
+      );
+    }
+    for (const local of updates
+      .filter((item) => item.id !== pin?.id)
+      .slice(0, pin ? 2 : 3)) {
+      summary.push(
+        local.name +
+          " " +
+          short(
+            changeText(
+              local,
+              changes.find((change) => affects(change, local.id)),
+            ),
+          ),
+      );
+    }
+  }
   return (
     <div className={styles.inspector}>
       <div className={styles.sr} aria-live="polite" aria-atomic="true">
-        {!playing &&
-          LL.SANDBOX_LINE() +
-            " " +
-            view.lines +
-            " · " +
-            updates
-              .slice(0, 3)
-              .map(
-                (local) =>
-                  local.name +
-                  " " +
-                  changeText(
-                    local,
-                    changes.find((change) => affects(change, local.id)),
-                  ),
-              )
-              .join(", ")}
+        {summary.join(" · ")}
       </div>
       {returned && (
         <div className={styles.returned}>
