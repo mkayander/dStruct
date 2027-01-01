@@ -591,3 +591,119 @@
     top: 386px;
   }
 }
+
+.transport {
+  display: grid;
+  grid-template-columns: 44px 44px 44px minmax(0, 1fr) 9ch 64px;
+  align-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.shell .transport button,
+.shell button.audio,
+.shell .transport select {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  color: #cfddf6;
+}
+.shell .transport button:enabled:hover,
+.shell button.audio:hover,
+.shell .transport select:hover {
+  color: var(--ds-action);
+  background: #64dace18;
+}
+.shell button.audio[aria-pressed="true"] {
+  color: var(--ds-action);
+}
+.shell .transport button.toggle {
+  background: var(--ds-action);
+  color: #041829;
+}
+.shell .transport button.toggle:hover {
+  background: #9affe7;
+  color: #041829;
+}
+.shell .transport button.toggle:focus-visible {
+  outline: 2px solid #073a48;
+  outline-offset: -4px;
+}
+.shell .transport select {
+  width: 64px;
+  border-radius: 12px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.transport option {
+  background: #101b30;
+  color: var(--ds-text);
+}
+.count {
+  text-align: center;
+  color: #cadbf1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.seek {
+  position: relative;
+  color: var(--ds-action);
+  margin-inline: 8px;
+  height: 44px;
+}
+.seek svg {
+  position: absolute;
+  inset: calc(50% - 2px) 7px auto;
+  width: calc(100% - 14px);
+  pointer-events: none;
+}
+.shell .seek input[type="range"] {
+  position: relative;
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+}
+.seek input::-webkit-slider-thumb {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  background: var(--ds-action);
+  border-radius: 50%;
+}
+.seek input::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  background: var(--ds-action);
+  border-radius: 50%;
+  border: 0;
+}
+.seek input::-moz-range-track {
+  background: transparent;
+}
+@media (max-width: 540px) {
+  .transport {
+    grid-template-columns: 44px 44px 44px 1fr 64px;
+    row-gap: 0;
+  }
+  .seek {
+    grid-row: 1;
+    grid-column: 1/-1;
+    margin: 0;
+  }
+}
+@media (forced-colors: active) {
+  .shell .seek input[type="range"] {
+    appearance: auto;
+  }
+  .seek svg {
+    display: none;
+  }
+}

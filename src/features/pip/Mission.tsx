@@ -24,6 +24,7 @@ import {
   terrain,
 } from "./levels";
 import styles from "./mission.module.css";
+import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
 import { SolverEditor } from "./SolverEditor";
@@ -288,6 +289,7 @@ function Quest({
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const active = useRef<AbortController | null>(null);
   const [audio] = useState(createCuePlayer);
   const sound = useSyncExternalStore(
@@ -318,6 +320,11 @@ function Quest({
       audio.dispose();
     };
   }, [audio]);
+  function seek(target: number) {
+    unlock();
+    setPlay(false);
+    setStep(target);
+  }
   function unlock() {
     if (sound) void audio.unlock().catch(() => setSoundEnabled(false));
   }
@@ -329,10 +336,10 @@ function Quest({
         setStep(step + 1);
         if (step + 1 === last) setPlay(false);
       },
-      reading ? 150 : 390,
+      (reading ? 150 : 390) / speed,
     );
     return () => clearTimeout(timer);
-  }, [play, step, last, reading]);
+  }, [play, step, last, reading, speed]);
   // Scrubbing and reversing use the destination cell’s voice.
   useEffect(() => {
     const cell = current?.id ?? result?.path[position];
@@ -446,6 +453,7 @@ function Quest({
     reveal();
     change(target);
   }
+  const playbackAction = play ? "Pause" : step === last ? "Replay" : "Play";
   const finished = !play && step === last;
   return (
     <main
@@ -638,6 +646,9 @@ function Quest({
                 : "Pip’s maze"}
           </strong>
           <button
+            className={styles.audio}
+            title={sound ? "Mute sound" : "Enable sound"}
+            aria-label="Sound"
             aria-pressed={sound}
             onClick={() => {
               setSoundEnabled(!sound);
@@ -646,7 +657,7 @@ function Quest({
               else audio.silence();
             }}
           >
-            Sound {sound ? "on" : "off"}
+            <ReplayIcon name={sound ? "Sound" : "Muted"} />
           </button>
         </div>
         <Stage
@@ -691,54 +702,78 @@ function Quest({
         )}
         <div className={styles.playback}>
           {last > 0 && (
-            <div className={styles.row}>
+            <div
+              className={styles.transport}
+              role="group"
+              aria-label="Playback controls"
+            >
               <button
-                disabled={!last}
+                type="button"
+                aria-label="Step back"
+                title="Step back"
+                disabled={!step}
+                onClick={() => seek(step - 1)}
+              >
+                <ReplayIcon name="Back" />
+              </button>
+              <button
+                type="button"
+                className={styles.toggle}
+                aria-label={playbackAction}
+                title={playbackAction}
                 onClick={() => {
                   unlock();
                   if (step === last) setStep(0);
                   setPlay(!play);
                 }}
               >
-                {play ? "Pause" : step === last ? "Replay" : "Play"}
+                <ReplayIcon name={playbackAction} />
               </button>
               <button
-                aria-label="Step back"
-                disabled={!step}
-                onClick={() => {
-                  unlock();
-                  setPlay(false);
-                  setStep(step - 1);
-                }}
-              >
-                ‹
-              </button>
-              <input
-                aria-label="Route position"
-                type="range"
-                min={0}
-                max={last}
-                value={step}
-                onChange={(event) => {
-                  unlock();
-                  setPlay(false);
-                  setStep(+event.target.value);
-                }}
-              />
-              <button
+                type="button"
                 aria-label="Step forward"
-                disabled={step >= last}
-                onClick={() => {
-                  unlock();
-                  setPlay(false);
-                  setStep(step + 1);
-                }}
+                title="Step forward"
+                disabled={step === last}
+                onClick={() => seek(step + 1)}
               >
-                ›
+                <ReplayIcon name="Forward" />
               </button>
-              <span>
+              <div className={styles.seek}>
+                <svg aria-hidden="true" height="4" width="100%">
+                  <rect width="100%" height="4" rx="2" fill="#ffffff38" />
+                  <rect
+                    width={(100 * step) / last + "%"}
+                    height="4"
+                    rx="2"
+                    fill="currentColor"
+                  />
+                </svg>
+                <input
+                  aria-label="Route position"
+                  aria-valuetext={`Step ${step + 1} of ${last + 1}, ${reading ? "grid read" : advanced ? "example route" : "returned route"}, cell ${path[position]}`}
+                  type="range"
+                  min={0}
+                  max={last}
+                  value={step}
+                  onPointerDown={() => setPlay(false)}
+                  onChange={(event) => seek(Number(event.target.value))}
+                />
+              </div>
+              <span className={styles.count} aria-hidden="true">
                 {step + 1} / {last + 1}
               </span>
+              <select
+                aria-label="Playback speed"
+                title="Playback speed"
+                value={speed}
+                onChange={(event) => setSpeed(Number(event.target.value))}
+              >
+                {[0.5, 1, 2, 4].map((rate) => (
+                  <option key={rate} value={rate}>
+                    {rate}&times;
+                  </option>
+                ))}
+              </select>
             </div>
           )}
           {(busy || error || result) && (
