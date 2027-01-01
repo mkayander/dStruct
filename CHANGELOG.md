@@ -1,3 +1,11 @@
+## [1.417.1](https://github.com/mkayander/dStruct/compare/v1.417.0...v1.417.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** align ground light with the grid and prevent beacon clipping ([4f52d5f](https://github.com/mkayander/dStruct/commit/4f52d5f33e81559485d8ccc8703f4738ca5c9995))
+* **pip:** soften and dither the sidebar fade ([f55600c](https://github.com/mkayander/dStruct/commit/f55600cfdc1eb82403860e33d47b8cb7b59dcba4))
+
 # [1.417.0](https://github.com/mkayander/dStruct/compare/v1.416.0...v1.417.0) (2027-01-01)
 
 
