@@ -1,3 +1,10 @@
+## [1.418.2](https://github.com/mkayander/dStruct/compare/v1.418.1...v1.418.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deploy:** reserve Vercel Hobby capacity for production ([#363](https://github.com/mkayander/dStruct/issues/363)) ([a8ddcc2](https://github.com/mkayander/dStruct/commit/a8ddcc22aac5a6061fb5fa18a09e5adad31f9cfd))
+
 ## [1.418.1](https://github.com/mkayander/dStruct/compare/v1.418.0...v1.418.1) (2027-01-01)
 
 
