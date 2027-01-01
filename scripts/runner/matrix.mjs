@@ -17,7 +17,7 @@ const dump = await readFile(
 ).then((text) => text.replaceAll("\r\n", "\n"));
 assert.equal(
   digest(dump),
-  "671bdea62e83dfc67fed2ac12bfc1b5a3818a23f92254ff13d873602c3ddd9bf",
+  "e79f9009ea274884e58b6a7cb5a425c711ce2f5209b231d3d6ad9100725d0a37",
   "Review the new fixture pool before updating this benchmark",
 );
 const catalog = JSON.parse(dump);
@@ -58,7 +58,14 @@ const fixtures = sample
   .sort((left, right) => left.key.localeCompare(right.key))
   .slice(0, 50);
 assert.equal(fixtures.length, 50);
-console.info("Public history diagnostic", digest(JSON.stringify(fixtures)));
+// A reviewed catalog refresh must also preserve the actual comparison set.
+const sampleDigest = digest(JSON.stringify(fixtures));
+assert.equal(
+  sampleDigest,
+  "7cee99a12b8e19d9e63e366be56961188fddcd65c085e09dc146c318290d1b4f",
+  "Review changes to the historical comparison set before running it",
+);
+console.info("Public history diagnostic", sampleDigest);
 if (process.argv.includes("--list")) process.exit(0);
 
 const { server } = await import("./serve.mjs");
