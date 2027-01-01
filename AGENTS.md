@@ -10,6 +10,8 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## dStruct (this repo)
 
+Before any bulk Git history rewrite, run `pwsh -File scripts/deployment-maintenance.ps1 pause` and verify the pause. Wait for in-flight deployment jobs to finish. Keep `git.deploymentEnabled` false in both Vercel configs on the rewritten main tip. After checking all remote refs, run `pwsh -File scripts/deployment-maintenance.ps1 resume` and verify the latest main deployment.
+
 **Precedence:** The section above is the source of truth for **Next.js** (framework APIs, App Router, `next.config`, version-specific behavior). **`.cursor/rules/`** is the source of truth for **this repo's code style and patterns**. If bundled Next.js docs or generic examples disagree with a Cursor rule—hook imports, type imports, comment conventions—**follow the Cursor rule** for code in this repository.
 
 Cursor rules to apply (see each file for full wording):

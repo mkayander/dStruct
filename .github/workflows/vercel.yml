@@ -1,0 +1,40 @@
+name: Vercel deployments
+on:
+  push:
+    branches: [main]
+  workflow_run:
+    workflows: ["Main CI"]
+    types: [requested]
+  schedule:
+    - cron: "17,47 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: dstruct-vercel
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.repository == 'mkayander/dStruct' && github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' || github.event.workflow_run.event == 'pull_request')
+    environment: vercel-deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # Never checkout the PR, consume artifacts or install dependencies here.
+      - uses: actions/checkout@v6
+        with:
+          ref: refs/heads/main
+          persist-credentials: false
+      - run: node --test scripts/deployment-policy.test.mjs
+      - run: node scripts/vercel-deploy.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APP_TOKEN: ${{ secrets.DSTRUCT_DEPLOY_TOKEN }}
+          RUNNER_TOKEN: ${{ secrets.DSTRUCT_RUNNER_TOKEN }}
+          PAUSED: ${{ vars.VERCEL_DEPLOYS_PAUSED }}
