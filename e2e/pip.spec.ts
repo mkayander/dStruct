@@ -234,6 +234,7 @@ test("Pip formats both drafts locally, supports undo and preserves incomplete co
   ] as const) {
     await language.selectOption(lang);
     await replace(code);
+    await expect(lines).toContainText(code);
     const before = await editor.evaluate((element: HTMLElement) => [
       element.offsetTop,
       element.offsetHeight,
@@ -347,4 +348,54 @@ test("Pip keeps the board and primary action in view across portrait, rotation a
   await expect(scene).toBeInViewport({ ratio: 0.99 });
   await expect(download).toBeInViewport({ ratio: 0.99 });
   await expect(page.getByTestId("pip-first-move")).toHaveCount(0);
+});
+
+test("Home resumes only the current viewer and progress reset preserves drafts", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  const tracking: string[] = [];
+  await page.route(/\/_vercel\/(insights|speed-insights)\//, async (route) => {
+    tracking.push(new URL(route.request().url()).pathname);
+    await route.fulfill({ contentType: "text/javascript", body: "" });
+  });
+  let signedIn = false;
+  await page.route("**/api/auth/session*", (route) =>
+    route.fulfill({ json: signedIn ? { user: { id: "other" } } : {} }),
+  );
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const start = page.getByRole("link", { name: /Help Pip escape/ });
+  await start.click();
+  const level = page.getByRole("button", { name: /^Level 3 / });
+  await level.click();
+  await waitForPlaygroundMonacoEditor(page);
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  await pasteMonacoSource(page, "function escapeMaze(grid) { return [0,5]; }");
+  await expect(page.getByTestId("pip-editor")).toContainText("[0,5]");
+  await page.goBack();
+  const resume = page.getByRole("link", { name: /Continue with Pip.*Level 3/ });
+  await expect(resume).toBeVisible();
+  signedIn = true;
+  await page.reload();
+  await expect(start).toBeVisible();
+  await expect(resume).toHaveCount(0);
+  signedIn = false;
+  await page.reload();
+  await resume.click();
+  await expect(level).toHaveAttribute("aria-current", "step");
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "dstruct:pip:solver:v1:null",
+      JSON.stringify({ level: 2, mask: 4 }),
+    ),
+  );
+  await page.reload();
+  await page.getByText("Progress · 1/8 checked").click();
+  await page.getByRole("button", { name: "Reset checked levels" }).click();
+  await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+  await level.click();
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(page.getByTestId("pip-editor")).toContainText("[0,5]");
+  expect(tracking).toEqual([]);
 });

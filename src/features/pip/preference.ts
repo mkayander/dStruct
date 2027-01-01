@@ -11,6 +11,7 @@ export function preferredLanguage() {
   return load(preference) === "python" ? "python" : "javascript";
 }
 
+export const progressPrefix = "dstruct:pip:solver:v1:";
 export function progressKey(viewer: string | null) {
-  return "dstruct:pip:solver:v1:" + JSON.stringify(viewer);
+  return progressPrefix + JSON.stringify(viewer);
 }

@@ -1022,7 +1022,8 @@
   background: #07505a;
 }
 @media (max-width: 850px) {
-  .shell [data-testid="pip-first-move"] {
+  .shell [data-testid="pip-first-move"],
+  .draftState {
     order: -2;
   }
 }
@@ -1035,4 +1036,26 @@
   border-radius: 2px;
   background: #ffcb6e;
   pointer-events: none;
+}
+
+.nextGoal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 13px;
+}
+.shell .nextGoal button {
+  margin: 0;
+  color: var(--ds-action);
+}
+
+.draftState {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  color: #b9c9de;
+  font-size: 12px;
 }

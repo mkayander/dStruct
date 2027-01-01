@@ -162,7 +162,7 @@ for (const [lang, code] of [
       await expect(status).toBeInViewport();
       await expect(levelOne).toHaveAttribute("data-done", "true");
       const next = page.getByRole("button", { name: /^Level 2 / });
-      await next.click();
+      await action("Next · Level 2").click();
       await expect(next).toHaveAttribute("aria-current", "step");
       await expect(show).toHaveCount(0);
     },
@@ -318,3 +318,29 @@ test("Pip validates both water boundaries and distinguishes example paths from r
   await expect(page.getByText("MAZE · 2/8")).toBeVisible();
   await expect(page.getByLabel("Water timeline")).toHaveValue("7");
 });
+
+for (const languageName of ["javascript", "python"]) {
+  test(
+    "Pip counts repeated " +
+      languageName +
+      " reads without treating them as movement",
+    async ({ page }) => {
+      const { action, language, status, submit } = await openMission(page);
+      await language.selectOption(languageName);
+      const code =
+        languageName === "javascript"
+          ? "function escapeMaze(grid) {\n  const wall = grid[1][1];\n  const again = grid[1][1];\n  return [0,1,2];\n}"
+          : "def escape_maze(grid):\n    wall = grid[1][1]\n    again = grid[1][1]\n    return [0,1,2]";
+      await submit(code, /Finish at 24/);
+      const cursor = page.getByLabel("Route position");
+      await cursor.press("Home");
+      await expect(status).toContainText("Read · cell 6 · line 2");
+      await action("Step forward").click();
+      await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
+      await action("Step forward").click();
+      await expect(status).toContainText("Your route · 0 → 1 → 2");
+      await action("Step back").click();
+      await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
+    },
+  );
+}

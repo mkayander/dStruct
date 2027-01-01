@@ -22,6 +22,7 @@ import ui from "#/shared/ui/studio/controls.module.css";
 import type { GraphExample } from "./graphExamples";
 import { families, type Scene, scenes, studioHref } from "./manifest";
 import { MazeFrontier } from "./MazeFrontier";
+import { PipInvitation } from "./PipInvitation";
 import { recording } from "./recording";
 import type { RangeInspection, Stage, StageState } from "./scene/runtime";
 import { SourcePanel, usePython } from "./SourcePanel";
@@ -202,7 +203,7 @@ export function StudioHero({
               strokeLinecap="round"
             />
           </svg>{" "}
-          Help Pip escape <small>8 maze levels →</small>
+          <PipInvitation />
         </a>
         {graph ? (
           <Suspense fallback={<p>Loading graph…</p>}>

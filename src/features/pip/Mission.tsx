@@ -29,6 +29,7 @@ import {
 } from "./levels";
 import styles from "./mission.module.css";
 import { load, preference, preferredLanguage, progressKey } from "./preference";
+import { nextGoal } from "./progress";
 import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
@@ -180,6 +181,15 @@ export function Mission(props: Props) {
   const [wide, setWide] = useState(false);
   const [offline, setOffline] = useState(false);
   const { level, mask } = state;
+  function reset() {
+    try {
+      localStorage.removeItem(key);
+      setState({ level: 0, mask: 0 });
+      setOffline(false);
+    } catch {
+      setOffline(true);
+    }
+  }
   function change(target: number, earned = 0) {
     const next = {
       level: target,
@@ -194,6 +204,7 @@ export function Mission(props: Props) {
       {...props}
       level={level}
       mask={mask}
+      reset={reset}
       change={change}
       offline={offline}
       wide={wide}
@@ -217,6 +228,7 @@ function Quest({
   viewer,
   level,
   mask,
+  reset,
   change,
   offline,
   wide,
@@ -224,6 +236,7 @@ function Quest({
 }: Props & {
   level: number;
   mask: number;
+  reset: () => void;
   change: (target: number, earned?: number) => void;
   offline: boolean;
   wide: boolean;
@@ -280,6 +293,7 @@ function Quest({
   const [reads, setReads] = useState<Read[]>([]);
   const [secondFailed, setSecondFailed] = useState(false);
   const [partial, setPartial] = useState(false);
+  const [earned, setEarned] = useState(false);
   const [tile, setTile] = useState<number>();
   const [result, setResult] = useState<ReturnType<typeof check>>();
   const [error, setError] = useState("");
@@ -341,6 +355,7 @@ function Quest({
     };
   }, [audio]);
   function seek(target: number) {
+    setEarned(false);
     unlock();
     setPlay(false);
     setStep(target);
@@ -373,6 +388,7 @@ function Quest({
       });
   }, [position, current, result, audio]);
   function clear() {
+    setEarned(false);
     setPreview(false);
     active.current?.abort();
     active.current = null;
@@ -493,6 +509,7 @@ function Quest({
             "Your code solved this board only. Check the second input below.";
         } else {
           report.message = "Both inputs passed.";
+          setEarned(!(mask & (1 << level)));
           change(level, 1 << level);
         }
       }
@@ -662,6 +679,7 @@ function Quest({
           change={(value) => {
             clear();
             setCode(value);
+            if (!offline && !load(progressKey(viewer))) change(level);
             setSaved(save(draft(language), value));
           }}
         />
@@ -673,7 +691,11 @@ function Quest({
           <button type="button" onClick={showBoard}>
             {result || error ? "Results" : "Maze"}
           </button>
-          <button type="button" onClick={showCode}>
+          <button
+            type="button"
+            disabled={!formatter.instance}
+            onClick={showCode}
+          >
             Code
           </button>
           {enabled ? (
@@ -712,7 +734,7 @@ function Quest({
             </button>
           )}
         </div>
-        {move && !busy && !error && (
+        {move && !busy && !error ? (
           <FirstMove
             move={move}
             formatter={formatter}
@@ -723,7 +745,12 @@ function Quest({
               setPreview(!preview);
             }}
           />
-        )}
+        ) : level === 0 ? (
+          <div className={styles.draftState}>
+            {saved ? "Draft saved on this device" : "Unsaved draft"}
+            <span>{mask & 1 ? "Level checked" : "Practice"}</span>
+          </div>
+        ) : null}
         {!saved && (
           <p>Local storage unavailable. Copy your work before leaving.</p>
         )}
@@ -750,6 +777,28 @@ function Quest({
           <summary>Hint</summary>
           {hints[level]}
         </details>
+        {mask !== 0 && (
+          <details>
+            <summary>
+              Progress ·{" "}
+              {names.filter((_, index) => mask & (1 << index)).length}/8 checked
+            </summary>
+            <p>
+              Only solvers that pass both inputs count. Resetting clears checked
+              levels and keeps your drafts.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                clear();
+                reset();
+                reveal();
+              }}
+            >
+              Reset checked levels
+            </button>
+          </details>
+        )}
       </section>
       <section aria-label="Pip replay" ref={replay}>
         <div className={styles.row}>
@@ -788,7 +837,7 @@ function Quest({
             playing: play,
             bad: reading ? undefined : result?.bad,
             zoom: 1,
-            success: !!result?.valid && !reading,
+            success: earned && !reading,
           }}
           pick={setTile}
         />
@@ -835,7 +884,10 @@ function Quest({
                 title={playbackAction}
                 onClick={() => {
                   unlock();
-                  if (step === last) setStep(0);
+                  if (step === last) {
+                    setEarned(false);
+                    setStep(0);
+                  }
                   setPlay(!play);
                 }}
               >
@@ -956,8 +1008,22 @@ function Quest({
                       : "Recording is off. Only the result is available."}
                   </small>
                 )}
-              {finished && result?.valid && mask === 255 && (
-                <div>World complete · 8/8</div>
+              {finished && result?.valid && (
+                <div className={styles.nextGoal}>
+                  {mask === 255
+                    ? "World complete · 8/8"
+                    : earned
+                      ? "Level " + (level + 1) + " checked"
+                      : "Already checked"}
+                  <button
+                    type="button"
+                    onClick={() => go(nextGoal(level, mask))}
+                  >
+                    {mask === 255
+                      ? "Replay level 1"
+                      : "Next · Level " + (nextGoal(level, mask) + 1)}
+                  </button>
+                </div>
               )}
             </div>
           )}

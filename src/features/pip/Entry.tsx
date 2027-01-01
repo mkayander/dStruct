@@ -4,7 +4,6 @@ import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ComponentProps } from "react";
 
 import { DownloadNotice } from "./DownloadNotice";
-import { starter } from "./firstMove";
 import { progress } from "./levels";
 import styles from "./mission.module.css";
 import { load, preference, preferredLanguage, progressKey } from "./preference";
@@ -26,18 +25,6 @@ function MazeSkeleton() {
     subscribe,
     () => progress(load(progressKey(viewer))).level,
     () => 0,
-  );
-  const guide = useSyncExternalStore(
-    subscribe,
-    () => {
-      if (level !== 0) return false;
-      const language = preferredLanguage();
-      const draft = load(
-        "dstruct:pip:v1:" + JSON.stringify([viewer, language]),
-      );
-      return draft === null || draft === starter[language];
-    },
-    () => true,
   );
   const downloadOnly = useSyncExternalStore(
     subscribe,
@@ -68,7 +55,7 @@ function MazeSkeleton() {
           <div className={styles.stub} />
           <div className={styles.stub} />
         </div>
-        {guide && (
+        {level === 0 && (
           <div className={styles.row} data-testid="pip-first-move">
             <span className={styles.line} />
           </div>

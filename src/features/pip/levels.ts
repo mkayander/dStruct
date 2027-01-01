@@ -39,33 +39,46 @@ export function argsFor(level: number) {
   if (level === 5) return [boards[2], 1];
   return [boards[0]];
 }
-export function near(first: number, next: number, diagonal: boolean) {
-  const horizontal = Math.abs((first % 5) - (next % 5)),
-    vertical = Math.abs(Math.floor(first / 5) - Math.floor(next / 5));
+export function near(
+  first: number,
+  next: number,
+  diagonal: boolean,
+  width = 5,
+) {
+  const horizontal = Math.abs((first % width) - (next % width)),
+    vertical = Math.abs(Math.floor(first / width) - Math.floor(next / width));
   return (
     (diagonal ? Math.max(horizontal, vertical) : horizontal + vertical) === 1
   );
 }
 // Each queue entry keeps the remaining wall budget. A later arrival with
 // a charge can still reach cells that an earlier arrival could not.
-export function witness(level: number, time: number) {
-  const cells = terrain(level, time).flat();
-  const queue = (level === 7 ? [0, 1, 2, 3, 4] : [0])
+export function referenceRoute(level: number, grid: number[][]) {
+  const width = grid[0]?.length;
+  if (!width || grid.some((row) => row.length !== width)) return [];
+  const cells = grid.flat();
+  const starts =
+    level === 7 ? Array.from({ length: width }, (_, column) => column) : [0];
+  const queue = starts
     .filter((id) => !cells[id])
     .map((id) => ({ route: [id], charge: Number(level === 5) }));
   const seen = new Set<number>();
   for (const { route, charge } of queue) {
     const id = route.at(-1)!;
-    if (level === 7 ? id >= 20 : id === 24) return route;
+    if (level === 7 ? id >= cells.length - width : id === cells.length - 1)
+      return route;
     const key = id * 2 + charge;
     if (seen.has(key)) continue;
     seen.add(key);
-    for (let next = 0; next < 25; next++) {
-      if (near(id, next, level === 4) && charge >= cells[next]!)
+    for (let next = 0; next < cells.length; next++) {
+      if (near(id, next, level === 4, width) && charge >= cells[next]!)
         queue.push({ route: [...route, next], charge: charge - cells[next]! });
     }
   }
   return [];
+}
+export function witness(level: number, time: number) {
+  return referenceRoute(level, terrain(level, time));
 }
 export function optimum(level: number) {
   if (level < 6) return witness(level, 0).length - Number(level === 5);
@@ -77,24 +90,7 @@ export function optimum(level: number) {
   }
   throw Error("Invalid flood schedule");
 }
-export function progress(raw: string | null) {
-  const empty = { level: 0, mask: 0 };
-  try {
-    const data = JSON.parse(raw ?? "null");
-    if (
-      Number.isInteger(data?.level) &&
-      data.level >= 0 &&
-      data.level < 8 &&
-      Number.isInteger(data.mask) &&
-      data.mask >= 0 &&
-      data.mask <= 255
-    )
-      return { level: Number(data.level), mask: Number(data.mask) };
-  } catch {
-    /* Ignore incomplete writes. */
-  }
-  return empty;
-}
+export { progress } from "./progress";
 
 export function challenge(level: number, value: unknown) {
   const best = optimum(level);
@@ -104,6 +100,8 @@ export function challenge(level: number, value: unknown) {
   }
   if (!Array.isArray(value)) {
     if (!Number.isInteger(value)) return result("Return one integer.");
+    if (level === 7 && (Number(value) < 0 || Number(value) > schedule.length))
+      return result("Return a day from 0 to " + schedule.length + ".");
     if (value !== best)
       return result(
         level === 7
