@@ -1125,3 +1125,130 @@
 .adventure:hover {
   border-color: #65efd6;
 }
+
+/* Home reserves the transport before sizing the scene. The focused player
+   and the embedded Playground keep their independent layouts. */
+.hero {
+  padding-top: max(86px, env(safe-area-inset-top) + 68px);
+  row-gap: 20px;
+}
+.gallery {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 10px;
+}
+.gallery > * {
+  flex: 1 1 100%;
+  min-width: 0;
+}
+.gallery .tabs,
+.gallery .compare,
+.gallery .adventure {
+  margin-bottom: 0;
+}
+.gallery .frame[data-focus="false"] .top {
+  padding-block: 6px;
+}
+.gallery .frame[data-focus="false"] .transport {
+  padding-block: 4px 8px;
+}
+.gallery .frame[data-focus="false"] .readout {
+  padding-block: 6px 0;
+}
+.gallery .frame[data-focus="false"] .world {
+  aspect-ratio: auto;
+  height: clamp(210px, 100svh - 430px, 510px);
+}
+.gallery .frame[data-focus="false"]:has(.frontier) .world {
+  height: clamp(190px, 100svh - 510px, 430px);
+}
+@container (min-width:520px) {
+  .gallery .frame[data-focus="false"] .transport input {
+    order: 0;
+    flex: 1;
+    min-height: 44px;
+  }
+  .gallery .frame[data-focus="false"] .world:has(+ .source) {
+    height: clamp(300px, 100svh - 445px, 510px);
+    margin-inline-end: 48%;
+  }
+  .gallery .frame[data-focus="false"] .view .source {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    width: 48%;
+    height: 100%;
+  }
+}
+@container (max-width:700px) {
+  .gallery .tabs img {
+    height: 34px;
+  }
+  .gallery .tabs button {
+    padding: 5px;
+    gap: 3px;
+  }
+  .gallery .frame[data-focus="false"] .top button span {
+    display: inline;
+  }
+  .gallery .frame[data-focus="false"] .top button {
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 560px) {
+  .hero {
+    row-gap: 10px;
+  }
+  .lead > span {
+    display: none;
+  }
+  .lead h1 {
+    font-size: clamp(1.85rem, 8vw, 2.25rem);
+    margin: 0 0 6px;
+  }
+  .lead p {
+    line-height: 1.4;
+  }
+  .gallery {
+    gap: 7px;
+  }
+  .gallery .frame[data-focus="false"] .world {
+    height: clamp(170px, 100svh - 635px, 320px);
+  }
+  .gallery .frame[data-focus="false"]:has(.frontier) .world {
+    height: clamp(160px, 100svh - 685px, 280px);
+  }
+  .gallery .frame[data-focus="false"] .world:has(+ .source) {
+    height: 180px;
+  }
+}
+
+.snippet {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--active);
+  font: 500 1rem/1.6 var(--mono);
+}
+.change {
+  position: absolute;
+  bottom: 6px;
+  inset-inline: 0;
+  margin: auto;
+  width: max-content;
+  max-width: 95%;
+  border-radius: 8px;
+  background: var(--panel, #101929);
+  border: 0;
+  color: var(--active);
+  cursor: pointer;
+  font: 500 12px var(--mono);
+  padding: 6px;
+}
+.sr {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

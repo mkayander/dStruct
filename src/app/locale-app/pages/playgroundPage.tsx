@@ -73,7 +73,7 @@ export async function generateLangPlaygroundMetadata({
 
 type PlaygroundPageProps = {
   params: Promise<{ slug?: string[]; lang?: string }>;
-  searchParams: Promise<{ view?: string }>;
+  searchParams: Promise<{ view?: string; language?: string }>;
 };
 
 export async function PlaygroundPage({
@@ -82,7 +82,7 @@ export async function PlaygroundPage({
 }: PlaygroundPageProps) {
   await connection();
   const { slug, lang: langParam } = await params;
-  const { view: viewParam } = await searchParams;
+  const { view: viewParam, language } = await searchParams;
   const locale = langParam
     ? (resolveLangParamSync(langParam) ?? baseLocale)
     : baseLocale;
@@ -120,9 +120,14 @@ export async function PlaygroundPage({
   const cookieStore = await cookies();
   const rawLastPathCookie =
     cookieStore.get(LAST_PLAYGROUND_PATH_COOKIE)?.value ?? null;
-  const lastPathCookie = rawLastPathCookie
-    ? decodeURIComponent(rawLastPathCookie)
-    : null;
+  let lastPathCookie = null;
+  if (rawLastPathCookie) {
+    try {
+      lastPathCookie = decodeURIComponent(rawLastPathCookie);
+    } catch {
+      /* Ignore malformed saved paths. */
+    }
+  }
 
   const ssrDeviceType =
     parseSsrDeviceTypeHeader(
@@ -135,6 +140,7 @@ export async function PlaygroundPage({
     lastPathCookie,
     ssrDeviceType,
     viewParam,
+    language,
   });
 
   if (redirectPath) {

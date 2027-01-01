@@ -3,7 +3,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { playgroundSandbox } from "#/features/sandbox/release";
-import { lessonSlug } from "#/features/studio/lesson";
 import { scenes, studioHref } from "#/features/studio/manifest";
 import { practice, practiceHref } from "#/features/studio/practice";
 import { StudioHero } from "#/features/studio/Studio";
@@ -54,28 +53,6 @@ export function Home({
         <p>{LL.STUDIO_INTRO()}</p>
       </StudioHero>
       <div className={styles.body}>
-        <section className={styles.swap}>
-          <div>
-            <span className={ui.label}>Quick sort · 01</span>
-            <h2 id="landing-capabilities-heading">{LL.STUDIO_WORKED()}</h2>
-            <p>{LL.STUDIO_SWAP()}</p>
-            <Link href={studioHref(locale, scenes[0], 0)} prefetch={false}>
-              {LL.STUDIO_EDIT()} ↗
-            </Link>
-          </div>
-          <div className={styles.diagram}>
-            <div>
-              Before <b>7</b>
-              <span>···</span>
-              <b>1</b>
-            </div>
-            <div>
-              After <b>1</b>
-              <span>···</span>
-              <b>7</b>
-            </div>
-          </div>
-        </section>
         <section className={styles.structures}>
           <h2>{LL.STUDIO_MORE()}</h2>
           <div>
@@ -100,18 +77,7 @@ export function Home({
               {LL.HOME_DEMO_TRIE()} ↗
             </Link>
           </div>
-          <Link
-            className={styles.lesson}
-            prefetch={false}
-            href={
-              localePathForPage(
-                locale,
-                "/playground/" + lessonSlug + "/case-1/solution-1",
-              ) + "?view=code&demo=debug"
-            }
-          >
-            {LL.LESSON_CTA()} →
-          </Link>
+
           {(process.env.DSTRUCT_SANDBOX === "enabled" ||
             process.env.DSTRUCT_LOCAL_RUNNER === "1") && (
             <Suspense fallback={null}>

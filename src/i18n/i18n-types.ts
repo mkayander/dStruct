@@ -1711,6 +1711,22 @@ type RootTranslation = {
 	 */
 	STUDIO_RETURNED: string
 	/**
+	 * D​i​s​m​i​s​s​ ​c​h​a​n​g​e
+	 */
+	CLOSE_CHANGE: string
+	/**
+	 * T​h​i​s​ ​c​u​s​t​o​m​ ​g​r​a​p​h​ ​s​t​a​y​s​ ​o​n​ ​t​h​i​s​ ​p​a​g​e​.​ ​C​h​o​o​s​e​ ​a​ ​p​r​e​s​e​t​ ​t​o​ ​e​d​i​t​ ​i​t​s​ ​c​o​d​e​ ​i​n​ ​P​l​a​y​g​r​o​u​n​d​.
+	 */
+	STUDIO_LOCAL_GRAPH: string
+	/**
+	 * S​w​a​p​ ​e​a​c​h​ ​n​o​d​e​’​s​ ​l​e​f​t​ ​a​n​d​ ​r​i​g​h​t​ ​c​h​i​l​d​r​e​n​.
+	 */
+	START_TREE_GOAL: string
+	/**
+	 * T​r​y​ ​a​n​ ​e​x​a​m​p​l​e
+	 */
+	START_TREE_TRY: string
+	/**
 	 * V​i​e​w​ ​c​o​d​e
 	 */
 	STUDIO_CODE: string
@@ -3756,6 +3772,22 @@ export type TranslationFunctions = {
 	 * Returned to caller
 	 */
 	STUDIO_RETURNED: () => LocalizedString
+	/**
+	 * Dismiss change
+	 */
+	CLOSE_CHANGE: () => LocalizedString
+	/**
+	 * This custom graph stays on this page. Choose a preset to edit its code in Playground.
+	 */
+	STUDIO_LOCAL_GRAPH: () => LocalizedString
+	/**
+	 * Swap each node’s left and right children.
+	 */
+	START_TREE_GOAL: () => LocalizedString
+	/**
+	 * Try an example
+	 */
+	START_TREE_TRY: () => LocalizedString
 	/**
 	 * View code
 	 */

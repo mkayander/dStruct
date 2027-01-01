@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 
 import { usePlaygroundInitialData } from "#/features/playground/context/PlaygroundInitialDataContext";
 import { usePlaygroundMobileLayout } from "#/features/playground/hooks/usePlaygroundMobileLayout";
+import { starterPath } from "#/features/studio/manifest";
 import { api } from "#/shared/api";
 import { useHasMounted } from "#/shared/hooks";
 import { usePlaygroundRoute } from "#/shared/hooks/usePlaygroundRoute";
@@ -33,11 +34,6 @@ export const useClientCanonicalPlaygroundRedirect = (): void => {
   const viewParam = searchParams?.get("view") ?? null;
   const routePath = route?.pathname ?? "";
 
-  const allBriefQuery = api.project.allBrief.useQuery(undefined, {
-    initialData: serverInitialData?.allBrief,
-    enabled: Boolean(route && !routeProjectSlug && viewParam !== "browse"),
-  });
-
   const projectQuery = api.project.getBySlug.useQuery(routeProjectSlug, {
     enabled: Boolean(route && routeProjectSlug),
     initialData:
@@ -50,7 +46,7 @@ export const useClientCanonicalPlaygroundRedirect = (): void => {
     redirectingRef.current = false;
   }, [routePath]);
 
-  // Bare `/playground`: restore last visit or first public project (mirror server redirect).
+  // Bare `/playground`: restore last visit or the bundled tree (mirror server redirect).
   useEffect(() => {
     if (
       !route ||
@@ -79,28 +75,9 @@ export const useClientCanonicalPlaygroundRedirect = (): void => {
       return;
     }
 
-    const firstProjectSlug = allBriefQuery.data?.[0]?.slug;
-    if (!firstProjectSlug) {
-      return;
-    }
-
     redirectingRef.current = true;
-    const targetPath = buildPlaygroundPath(route.basePath, [firstProjectSlug]);
-    const pathWithMobileView = appendPlaygroundMobileViewQuery(targetPath, {
-      isMobile,
-      hasViewParam: Boolean(viewParam),
-      hasCanonicalSlug: true,
-    });
-    route.navigateTo(pathWithMobileView, { replace: true });
-  }, [
-    allBriefQuery.data,
-    hasMounted,
-    isMobile,
-    route,
-    routePath,
-    routeProjectSlug,
-    viewParam,
-  ]);
+    route.navigateTo(starterPath(route.basePath), { replace: true });
+  }, [hasMounted, isMobile, route, routePath, routeProjectSlug, viewParam]);
 
   useEffect(() => {
     if (

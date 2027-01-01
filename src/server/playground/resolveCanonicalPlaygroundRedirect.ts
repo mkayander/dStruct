@@ -1,3 +1,4 @@
+import { families, starterPath } from "#/features/studio/manifest";
 import type { createCaller } from "#/server/api/root";
 import type { RouterOutputs } from "#/shared/api";
 import { appendPlaygroundMobileViewQuery } from "#/shared/lib/appendPlaygroundMobileViewQuery";
@@ -51,6 +52,7 @@ async function resolveProjectSlug(
     }
   }
 
+  if (!projectSlug) return null;
   const allBrief = await loadCachedPublicProjectsBrief();
   const firstProjectSlug = allBrief[0]?.slug;
   if (!firstProjectSlug) {
@@ -66,6 +68,7 @@ export type ResolveCanonicalPlaygroundRedirectInput = {
   lastPathCookie: string | null;
   ssrDeviceType?: SsrDeviceType;
   viewParam?: string | null;
+  language?: string;
 };
 
 /**
@@ -91,8 +94,12 @@ export async function resolveCanonicalPlaygroundRedirect({
   lastPathCookie,
   ssrDeviceType,
   viewParam,
+  language,
 }: ResolveCanonicalPlaygroundRedirectInput): Promise<string | null> {
-  if (viewParam === "browse") {
+  if (
+    viewParam === "browse" ||
+    (!slug.length && (viewParam === "pip" || viewParam === "sandbox"))
+  ) {
     return null;
   }
 
@@ -106,9 +113,22 @@ export async function resolveCanonicalPlaygroundRedirect({
     basePath,
   );
 
-  if (!project) {
-    return null;
+  const query = new URLSearchParams();
+  if (!slug.length) {
+    if (viewParam === "results" || viewParam === "code")
+      query.set("view", viewParam);
+    else if (!project || ssrDeviceType === "mobile") query.set("view", "code");
+    if (
+      language === "python" ||
+      (!language && project && lastPathCookie?.endsWith("?language=python"))
+    )
+      query.set("language", "python");
+    if (!project) {
+      query.set("demo", families[1].id);
+      return starterPath(basePath) + "?" + query;
+    }
   }
+  if (!project) return null;
 
   const restoredParsed = restoredPath
     ? parsePlaygroundPathname(restoredPath)
@@ -133,5 +153,6 @@ export async function resolveCanonicalPlaygroundRedirect({
   }
 
   const path = buildPlaygroundPath(basePath, canonicalSlug);
+  if (query.size) return path + "?" + query;
   return appendMobileViewQuery(path, canonicalSlug, ssrDeviceType, viewParam);
 }
