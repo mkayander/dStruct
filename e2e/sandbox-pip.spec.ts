@@ -331,10 +331,16 @@ for (const languageName of ["javascript", "python"]) {
         languageName === "javascript"
           ? "function escapeMaze(grid) {\n  const wall = grid[1][1];\n  const again = grid[1][1];\n  return [0,1,2];\n}"
           : "def escape_maze(grid):\n    wall = grid[1][1]\n    again = grid[1][1]\n    return [0,1,2]";
+      await page.setViewportSize({ width: 568, height: 320 });
       await submit(code, /Finish at 24/);
       const cursor = page.getByLabel("Route position");
       await cursor.press("Home");
       await expect(status).toContainText("Read · cell 6 · line 2");
+      await expect(status.locator("code")).toBeInViewport({ ratio: 0.99 });
+      await expect(action("Step forward")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByRole("img", { name: /3D maze/ })).toBeInViewport({
+        ratio: 0.99,
+      });
       await action("Step forward").click();
       await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
       await action("Step forward").click();

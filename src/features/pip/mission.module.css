@@ -1064,10 +1064,9 @@
   .shell {
     display: grid;
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
-    grid-template-rows: minmax(44px, auto) 48px minmax(
-        44px,
-        auto
-      ) auto auto auto;
+    grid-template-rows:
+      minmax(44px, auto) 48px minmax(44px, auto)
+      auto auto auto;
     column-gap: 12px;
     align-content: start;
     --scene-height: clamp(210px, calc(100svh - var(--bar) - 56px), 305px);
@@ -1146,5 +1145,43 @@
   }
   .shell .solver {
     scroll-margin-top: 6px;
+  }
+}
+
+@media (min-width: 568px) and (max-width: 850px) and (max-height: 500px) {
+  .shell:has(.status) > section + section {
+    grid-column: 1/-1;
+    grid-row: 5/7;
+    display: grid;
+    grid-template-columns: subgrid;
+    align-items: start;
+  }
+  .shell:has(.status) .stage {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .shell:has(.status) .playback {
+    grid-column: 1;
+    grid-row: 1;
+    padding-top: 56px;
+  }
+  .shell:has(.status) .actions {
+    grid-row: 5;
+    z-index: 3;
+  }
+  .shell:has(.status) > section + section > :is(small, label) {
+    grid-column: 2;
+  }
+  .shell:has(.status) .status button {
+    margin-top: 0;
+  }
+  .shell:has(.status) .status {
+    max-height: calc(var(--scene-height) - 108px);
+    padding: 6px 10px;
+  }
+  .shell:has(.status)
+    > section:first-child
+    > :is(.heading, .heading + p, .track, .row:first-child) {
+    grid-column: 1/-1;
   }
 }
