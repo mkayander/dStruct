@@ -24,6 +24,7 @@ const eslintConfig = [
       "src/graphql/generated/**",
       "src/server/db/generated/**",
       ".next/**",
+      "playwright/.cache/**",
       "node_modules/**",
       "next-env.d.ts",
     ],
