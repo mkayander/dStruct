@@ -19,7 +19,8 @@ test("Python initialization releases pinned inputs on success and failure", () =
     const origin = "http://127.0.0.1:4174";
     globalThis.location = {origin};
     globalThis.crossOriginIsolated = true;
-    for (const fail of [false, true]) {
+    for (const mode of ["success","failed","bypassed","ignored"]) {
+      const fail=mode!=="success";
       const interrupt = new Uint8Array(new SharedArrayBuffer(1));
       const inputs = {
         "pyodide-lock.json": new TextEncoder().encode("{}").buffer,
@@ -29,6 +30,12 @@ test("Python initialization releases pinned inputs on success and failure", () =
       };
       let reply, signal, checked = false;
       globalThis.postMessage = (message) => { reply = message };
+      const factory = globalThis._createPyodideModule = async (options) => {
+        const memory = options.wasmMemory;
+        assert.equal(memory.buffer.byteLength, 20 * 1024 * 1024);
+        assert.throws(() => memory.grow(2048-320+1),RangeError);
+        options.HEAPU8 = new Uint8Array(mode==="ignored"? new ArrayBuffer(16):memory.buffer);
+      };
       globalThis.loadPyodide = async ({indexURL, lockFileContents}) => {
         assert.equal(lockFileContents, "{}");
         assert.equal(indexURL, origin + "/0.29.4/");
@@ -46,13 +53,15 @@ test("Python initialization releases pinned inputs on success and failure", () =
           assert.equal(value.buffer, inputs[name]);
         }
         checked = true;
-        if (fail) throw Error("bootstrap failed");
+        if (mode!=="bypassed") await globalThis._createPyodideModule({});
+        if (mode==="failed") throw Error("bootstrap failed");
         return { setInterruptBuffer(buffer) { signal = buffer } };
       };
       await import("data:text/javascript;base64," +
-        Buffer.from(outputFiles[0].contents).toString("base64") + "#" + fail);
+        Buffer.from(outputFiles[0].contents).toString("base64") + "#" + mode);
       await globalThis.onmessage({data:inputs});
       assert(checked);
+      assert.equal(factory,globalThis._createPyodideModule);
       assert.equal(reply.type, fail ? "unavailable" : "initialized");
       if (!fail) {
         assert.equal(signal, interrupt);

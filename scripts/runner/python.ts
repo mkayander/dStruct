@@ -6,6 +6,14 @@ import harness from "./trace.py";
 
 declare const loadPyodide: typeof loadRuntime;
 
+// Pinned Pyodide 0.29.4 imports Emscripten's linear memory. This bounds
+// the interpreter and Python allocations, not JS objects or the whole worker.
+type ModuleOptions = {
+  wasmMemory?: WebAssembly.Memory;
+  HEAPU8?: Uint8Array;
+};
+declare let _createPyodideModule: (options: ModuleOptions) => Promise<unknown>;
+
 listen("python", async (assets) => {
   const { interrupt } = assets;
   // Pyodide consumes only buffers supplied by the trusted bootstrap.
@@ -47,7 +55,18 @@ listen("python", async (assets) => {
     return response;
   };
   let py: Awaited<ReturnType<typeof loadRuntime>>;
+  const createModule = _createPyodideModule;
+  let attached = false;
   try {
+    // Match the pinned build's initial 20 MiB and cap growth at 128 MiB.
+    // Refuse to run if a loader bypasses the factory or ignores the import.
+    _createPyodideModule = async (options) => {
+      const memory = new WebAssembly.Memory({ initial: 320, maximum: 2048 });
+      options.wasmMemory = memory;
+      const runtime = await createModule(options);
+      attached = options.HEAPU8?.buffer === memory.buffer;
+      return runtime;
+    };
     const lock = assets["pyodide-lock.json"];
     if (!(lock instanceof ArrayBuffer)) throw Error("Missing runtime asset");
     py = await loadPyodide({
@@ -55,7 +74,9 @@ listen("python", async (assets) => {
       lockFileContents: new TextDecoder().decode(lock),
       jsglobals: Object.create(null),
     });
+    if (!attached) throw Error("Python memory limit unavailable");
   } finally {
+    _createPyodideModule = createModule;
     // Drop the bootstrap's references even if the loader kept the fetch
     // callback. It now rejects every request, including the pinned files.
     for (const key of Object.keys(assets)) delete assets[key];
