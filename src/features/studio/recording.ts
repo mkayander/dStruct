@@ -49,7 +49,16 @@ export function recording(scene: Scene) {
     );
   if (scene.id === "maze-dfs-v1")
     runner = runner.replace("return bfs(", "return dfs(");
-  return { ...trace, src: trace.src + "\n\n" + runner };
+  const src = trace.src + "\n\n" + runner;
+  // The runner returns the sorted array after the final recursive call unwinds.
+  if (scene.mode === 0) {
+    const finish = trace.steps.at(-1)!;
+    finish.line =
+      src.split("\n").findIndex((row) => row.trim() === "return values") + 1;
+    const update = finish.updates?.at(-1);
+    if (update) update.line = finish.line;
+  }
+  return { ...trace, src };
 }
 
 export function fixture(scene: Scene) {

@@ -38,6 +38,9 @@ test("a phone without WebGL or audio can still step through all scenes and open 
     await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
     await button("Sound").click();
     await expect(button("Sound")).toBeDisabled();
+    await expect(
+      page.getByText("Audio is unavailable. Playback can continue silently."),
+    ).toBeVisible();
     await button("Step forward").click();
     await expect(link).toHaveAttribute("href", href + "1");
     await button("Step back").click();
@@ -308,3 +311,49 @@ test.describe("touch gestures", () => {
     await expect(reset).toHaveCount(0);
   });
 });
+
+for (const renderer of ["webgl2", "canvas"]) {
+  test(
+    "a tree swap preserves camera, source and identity on rewind in " +
+      renderer,
+    async ({ page, browserName }) => {
+      test.skip(
+        renderer === "webgl2" && browserName !== "chromium",
+        "WebGL2 is available on the Chromium CI image",
+      );
+      if (renderer === "canvas") await disableWebGL(page);
+      await page.goto("/");
+      await dismissCookieBannerIfVisible(page);
+      const button = (name: string) =>
+        page.getByRole("button", { name, exact: true });
+      await button("Tree").click();
+      const view = page.locator('[role="img"]:has(canvas[data-renderer])');
+      const canvas = view.locator("canvas[data-renderer]");
+      await expect(canvas).toHaveAttribute("data-renderer", renderer);
+      await view.press("ArrowRight");
+      await view.press("+");
+      await expect(button("Reset view")).toBeVisible();
+      for (let i = 0; i < 5; i++) await button("Step forward").click();
+      const link = page.getByTestId("cta-to-playground");
+      const swap = page.locator("strong:visible");
+      const active = page.locator('code[aria-current="step"]');
+      await button("View code").click();
+      await expect(active).toContainText("node.left = node.right");
+      await expect(link).toHaveAttribute("href", /demo=tree-v1&step=5$/);
+      await expect(swap).toContainText(/Node 4 swaps 8 and 9/);
+      await button("Step forward").click();
+      await expect(active).toContainText("invert(node.left)");
+      await button("Step back").click();
+      await expect(swap).toContainText(/Node 4 swaps 8 and 9/);
+      await expect(active).toContainText("node.left = node.right");
+      await button("Python").click();
+      await expect(active).toContainText("root.left, root.right");
+      await expect(link).toHaveAttribute(
+        "href",
+        /language=python&demo=tree-v1&step=5$/,
+      );
+      await expect(button("Reset view")).toBeVisible();
+      await expect(page.locator("canvas[data-renderer]")).toHaveCount(1);
+    },
+  );
+}

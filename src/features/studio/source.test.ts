@@ -90,3 +90,29 @@ it("keeps suspended caller arguments, locals and language-specific return sites"
     }
   }
 });
+
+it("returns the sorted array in the runner after the final swap", () => {
+  for (const scene of scenes.filter((item) => item.mode === 0)) {
+    const trace = recording(scene);
+    const last = trace.steps.at(-1)!;
+    expect(trace.src.split("\n")[last.line - 1]?.trim()).toBe("return values");
+    if (last.updates) expect(last.updates.at(-1)?.line).toBe(last.line);
+    expect(last.a).toEqual(
+      trace.steps[0]!.a!.slice().sort((left, right) => left - right),
+    );
+  }
+});
+
+it("checks the goal before reconstructing the path instead of queuing an unseen cell", () => {
+  const scene = scenes[2];
+  const trace = recording(scene);
+  const arrival = trace.steps.find((step) =>
+    step.group?.includes(trace.aux.goal!),
+  )!;
+  expect(arrival.pending).toEqual([]);
+  expect(trace.src.split("\n")[arrival.line - 1]).toContain(
+    "if (cell === goal)",
+  );
+  const { source, line } = pythonStep(scene, arrival);
+  expect(source.split("\n")[line - 1]).toContain("if cell == goal:");
+});
