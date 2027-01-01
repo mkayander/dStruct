@@ -95,7 +95,7 @@ export function mapGraph(value: unknown, mapping: Mapping): Result {
       const to = field(link, mapping.to);
       if (!validKey(to) || !ids.has(to))
         return { error: "A destination does not match an observed node ID." };
-      const key = JSON.stringify([id, to].sort());
+      const key = JSON.stringify([id, to]);
       if (id === to || pairs.has(key) || edges.length >= 32)
         return {
           error:
@@ -216,4 +216,48 @@ export function graphView(value: unknown, view: GraphView): Snapshot | null {
     }
   }
   return layout(ids, edges, [], value.$id).snapshot ?? null;
+}
+
+// A predecessor table is an explicit overlay, never a guess about traversal.
+// Keep the observed topology unchanged if any entry is ambiguous or missing.
+export function predecessorView(graph: Snapshot, value: unknown) {
+  if (graph.kind !== "graph" || !container(value) || value.more) return;
+  const indexed = sequence(value);
+  const names = new Map(graph.marks.map((mark) => [mark.value, mark.id]));
+  if (indexed) {
+    if (
+      indexed.length !== names.size ||
+      !indexed.every(
+        (_, index) => names.get(String(index)) === "number:" + index,
+      )
+    )
+      return;
+  } else if (!["object", "dict"].includes(value.kind)) return;
+  const highlighted = new Map<string, string>();
+  const summary: string[] = [];
+  for (const [target, parent] of Object.entries(value.fields)) {
+    const to = names.get(target);
+    if (!to) return;
+    if (parent === null || (parent === -1 && !names.has("-1"))) continue;
+    if (!validKey(parent)) return;
+    const from = names.get(String(parent));
+    if (
+      !from ||
+      from !== typeof parent + ":" + parent ||
+      !graph.edges.some((edge) => edge.from === from && edge.to === to)
+    )
+      return;
+    highlighted.set(to, from);
+    summary.push(String(parent) + " → " + target);
+  }
+  return {
+    snapshot: {
+      ...graph,
+      edges: graph.edges.map((edge) => ({
+        ...edge,
+        highlighted: highlighted.get(edge.to) === edge.from,
+      })),
+    },
+    summary,
+  };
 }

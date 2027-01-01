@@ -177,7 +177,7 @@ type RootTranslation = {
 	 */
 	SANDBOX_RECORD: string
 	/**
-	 * E​a​c​h​ ​r​u​n​ ​u​s​e​s​ ​a​ ​f​r​e​s​h​ ​i​n​t​e​r​p​r​e​t​e​r​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.​ ​E​x​e​c​u​t​i​o​n​ ​h​a​s​ ​a​ ​f​i​v​e​-​s​e​c​o​n​d​ ​l​i​m​i​t​.​ ​R​e​c​o​r​d​i​n​g​ ​k​e​e​p​s​ ​u​p​ ​t​o​ ​2​5​6​ ​s​t​e​p​s​ ​a​n​d​ ​b​o​u​n​d​e​d​ ​p​r​e​v​i​e​w​s​.​ ​A​v​o​i​d​ ​s​e​c​r​e​t​s​.
+	 * E​a​c​h​ ​r​u​n​ ​u​s​e​s​ ​a​ ​f​r​e​s​h​ ​i​n​t​e​r​p​r​e​t​e​r​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.​ ​E​x​e​c​u​t​i​o​n​ ​h​a​s​ ​a​ ​f​i​v​e​-​s​e​c​o​n​d​ ​l​i​m​i​t​.​ ​R​e​c​o​r​d​i​n​g​ ​k​e​e​p​s​ ​u​p​ ​t​o​ ​2​5​6​ ​s​t​e​p​s​ ​a​n​d​ ​b​o​u​n​d​e​d​ ​p​r​e​v​i​e​w​s​.​ ​P​u​b​l​i​c​ ​P​y​t​h​o​n​ ​s​u​p​p​o​r​t​s​ ​f​u​n​c​t​i​o​n​s​,​ ​l​o​o​p​s​,​ ​c​o​n​t​a​i​n​e​r​s​ ​a​n​d​ ​s​e​l​e​c​t​e​d​ ​h​e​l​p​e​r​s​.​ ​C​l​a​s​s​e​s​,​ ​r​e​f​l​e​c​t​i​o​n​,​ ​f​i​l​e​ ​a​c​c​e​s​s​ ​a​n​d​ ​g​e​n​e​r​a​l​ ​i​m​p​o​r​t​s​ ​a​r​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​A​v​o​i​d​ ​s​e​c​r​e​t​s​.
 	 */
 	SANDBOX_LIMITS: string
 	/**
@@ -397,6 +397,14 @@ type RootTranslation = {
 	 * B​r​o​w​s​e​r​ ​s​t​o​r​a​g​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​E​x​p​o​r​t​ ​y​o​u​r​ ​c​o​d​e​ ​b​e​f​o​r​e​ ​r​e​l​o​a​d​i​n​g​.
 	 */
 	SANDBOX_STORE_ERROR: string
+	/**
+	 * P​r​e​d​e​c​e​s​s​o​r​ ​t​a​b​l​e
+	 */
+	SANDBOX_PREDECESSORS: string
+	/**
+	 * N​o​ ​o​v​e​r​l​a​y​.​ ​C​h​e​c​k​ ​t​h​e​ ​r​e​c​o​r​d​e​d​ ​n​o​d​e​ ​I​D​s​ ​a​n​d​ ​d​i​r​e​c​t​e​d​ ​e​d​g​e​s​ ​a​t​ ​t​h​i​s​ ​s​t​e​p​.
+	 */
+	SANDBOX_NO_PREDECESSORS: string
 	/**
 	 * M​a​p​ ​r​e​c​o​r​d​s​ ​t​o​ ​a​ ​g​r​a​p​h
 	 */
@@ -2229,7 +2237,7 @@ export type TranslationFunctions = {
 	 */
 	SANDBOX_RECORD: () => LocalizedString
 	/**
-	 * Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Avoid secrets.
+	 * Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Public Python supports functions, loops, containers and selected helpers. Classes, reflection, file access and general imports are unavailable. Avoid secrets.
 	 */
 	SANDBOX_LIMITS: () => LocalizedString
 	/**
@@ -2448,6 +2456,14 @@ export type TranslationFunctions = {
 	 * Browser storage unavailable. Export your code before reloading.
 	 */
 	SANDBOX_STORE_ERROR: () => LocalizedString
+	/**
+	 * Predecessor table
+	 */
+	SANDBOX_PREDECESSORS: () => LocalizedString
+	/**
+	 * No overlay. Check the recorded node IDs and directed edges at this step.
+	 */
+	SANDBOX_NO_PREDECESSORS: () => LocalizedString
 	/**
 	 * Map records to a graph
 	 */

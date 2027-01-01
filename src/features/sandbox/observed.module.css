@@ -73,3 +73,10 @@
     min-height: 70px;
   }
 }
+
+.parents {
+  font: 500 0.875rem/1.5 var(--mono);
+  overflow-wrap: anywhere;
+  margin-block: 4px;
+  color: var(--ink);
+}

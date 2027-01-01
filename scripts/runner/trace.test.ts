@@ -196,6 +196,83 @@ for (const language of ["javascript", "python"]) {
   const fixture = test.skipIf(!js && !binary);
   fixture(
     language +
+      " replays a renamed frontier after a reordered and skipped neighbor",
+    async () => {
+      const source = js
+        ? `function route(neighbors) {
+  const pending = []
+  for (const next of neighbors) {
+    if (next === 'B') continue
+    pending.push(next)
+  }
+  return pending.join("")
+}`
+        : `def route(neighbors):
+    pending = []
+    for next in neighbors:
+        if next == "B": continue
+        pending.append(next)
+    return "".join(pending)`;
+      const result = await run(source, "route", [["G", "B", "A"]]);
+      expect(unpack(result.value)).toBe("GA");
+      const steps = replay(result.events);
+      const writes = steps.flatMap((step, index) =>
+        step.changes
+          .filter(
+            (change) => change.kind === "mutate" && change.name === "pending",
+          )
+          .map((change) => ({
+            line: step.event.line,
+            values: container(change.after?.value)
+              ? Object.values(change.after.value.fields)
+              : [],
+            index,
+          })),
+      );
+      expect(writes.map(({ line, values }) => [line, values])).toEqual([
+        [5, ["G"]],
+        [5, ["G", "A"]],
+      ]);
+      const cursor = writes[0]!.index;
+      expect(replay(result.events.slice(0, cursor + 1)).at(-1)).toEqual(
+        steps[cursor],
+      );
+    },
+  );
+  fixture(
+    language + " preserves the edited DFS stack and call site",
+    async () => {
+      const source = js
+        ? `function visit(node) {
+  if (node === "T") return node
+  const next = node === "S" ? "B" : "T"
+  return node + visit(next)
+}`
+        : `def visit(node):
+    if node == "T": return node
+    next = "B" if node == "S" else "T"
+    return node + visit(next)`;
+      const result = await run(source, "visit", ["S"]);
+      expect(unpack(result.value)).toBe("SBT");
+      const nested = replay(result.events).find(
+        (step) =>
+          step.frames.length === 3 &&
+          step.frames
+            .at(-1)
+            ?.locals.some((item) => item.name === "node" && item.value === "T"),
+      );
+      expect(
+        nested?.frames.map(
+          (frame) => frame.locals.find((item) => item.name === "node")?.value,
+        ),
+      ).toEqual(["S", "B", "T"]);
+      expect(nested?.frames.slice(0, 2).map((frame) => frame.line)).toEqual([
+        4, 4,
+      ]);
+    },
+  );
+  fixture(
+    language +
       " attributes all six edits to the completed line and rewinds each cursor",
     async () => {
       const source = js ? pairs : matching;

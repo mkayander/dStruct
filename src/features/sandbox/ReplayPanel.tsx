@@ -95,6 +95,11 @@ export const ReplayPanel: React.FC<Props> = ({
             direction={cursor.direction}
             active={mark}
             selected={selected}
+            locals={
+              selected &&
+              step?.frames.find((frame) => frame.locals.includes(selected))
+                ?.locals
+            }
             previous={view.previous}
             fallback={fallback}
             onPin={() => {

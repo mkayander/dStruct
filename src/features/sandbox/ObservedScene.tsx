@@ -14,13 +14,16 @@ import {
   type GraphView,
   mapGraph,
   type Mapping,
+  predecessorView,
 } from "./mapping";
 import styles from "./observed.module.css";
 import type { TraceBinding } from "./replay";
+import { container } from "./values";
 
 type View = "auto" | "row" | "stack" | "queue" | GraphView;
 type Props = {
   selected?: TraceBinding;
+  locals?: TraceBinding[];
   previous?: unknown;
   cursor: number;
   direction: "forward" | "back" | "seek";
@@ -42,6 +45,7 @@ function project(value: unknown, view: View, mapping?: Mapping) {
 
 export const ObservedScene: React.FC<Props> = ({
   selected,
+  locals,
   previous,
   cursor,
   direction,
@@ -57,6 +61,7 @@ export const ObservedScene: React.FC<Props> = ({
     binding: string;
     view: View;
     mapping?: Mapping;
+    predecessor?: string;
   }>();
   const binding = selected?.id;
   const value = selected?.value;
@@ -75,6 +80,18 @@ export const ObservedScene: React.FC<Props> = ({
     () => (mapped ? mapped.snapshot : project(value, view)),
     [mapped, value, view],
   );
+  const tables =
+    snapshot?.kind === "graph"
+      ? (locals?.filter(
+          (item) =>
+            item.id !== binding &&
+            (sequence(item.value) ||
+              (container(item.value) &&
+                ["object", "dict"].includes(item.value.kind))),
+        ) ?? [])
+      : [];
+  const table = tables.find((item) => item.id === current?.predecessor);
+  const overlay = table && snapshot && predecessorView(snapshot, table.value);
   // Audio samples the camera on a committed step, independent of React rendering.
   const azimuth = useMemo(() => ({ current: 0 }), []);
   const observation = useMemo(
@@ -165,6 +182,34 @@ export const ObservedScene: React.FC<Props> = ({
             </select>
           </label>
         )}
+        {snapshot?.kind === "graph" &&
+          current &&
+          (!!tables.length || current.predecessor) && (
+            <label>
+              {LL.SANDBOX_PREDECESSORS()}{" "}
+              <select
+                value={current.predecessor ?? ""}
+                onChange={(event) =>
+                  setChoice({
+                    ...current,
+                    predecessor: event.target.value || undefined,
+                  })
+                }
+              >
+                <option value="">{LL.SANDBOX_NONE()}</option>
+                {current.predecessor && !table && (
+                  <option value={current.predecessor} disabled>
+                    {LL.SANDBOX_UNAVAILABLE()}
+                  </option>
+                )}
+                {tables.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
         {view !== "auto" && (
           <Control onClick={() => setChoice(undefined)}>
             {LL.SANDBOX_UNDO_VIEW()}
@@ -180,7 +225,7 @@ export const ObservedScene: React.FC<Props> = ({
           <Surface
             key={run}
             interactive="inline"
-            snapshot={snapshot ?? null}
+            snapshot={overlay?.snapshot ?? snapshot ?? null}
             observation={observation}
             nodeId={active ?? observation.change?.active}
             fail={fail}
@@ -190,6 +235,15 @@ export const ObservedScene: React.FC<Props> = ({
         {(!snapshot || !show) && <strong data-observed-value>{caption}</strong>}
         {snapshot && show && <span data-observed-value>{caption}</span>}
       </div>
+      {current?.predecessor && snapshot && (
+        <p dir="auto" className={styles.parents}>
+          {overlay
+            ? table?.name +
+              " · " +
+              (overlay.summary.join(" · ") || LL.SANDBOX_NONE())
+            : LL.SANDBOX_NO_PREDECESSORS()}
+        </p>
+      )}
       {(view === "edges" || view === "adjacency") && !snapshot && (
         <p>{LL.SANDBOX_INVALID_GRAPH()}</p>
       )}

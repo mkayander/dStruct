@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 
-import { choices, mapGraph, type Mapping } from "../mapping";
+import {
+  choices,
+  graphView,
+  mapGraph,
+  type Mapping,
+  predecessorView,
+} from "../mapping";
 import { inspect } from "../watch";
 
 let id = 0;
@@ -53,3 +59,51 @@ it("resolves aliases without following cycles or crossing observations", () => {
   expect(view[1]?.value).toBe(view[0]?.value);
   expect(inspect(JSON.stringify(node({ alias })))[0]?.value).toEqual(alias);
 });
+
+it("projects only observed predecessor edges and clears the overlay on rewind", () => {
+  const graph = graphView(
+    list(list(list(1, 0)), list(), list(0)),
+    "adjacency",
+  )!;
+  const active = predecessorView(graph, list(2, 0, -1));
+  expect(active?.summary).toEqual(["2 → 0", "0 → 1"]);
+  expect(
+    active?.snapshot.edges.find((edge) => edge.label === "0")?.highlighted,
+  ).toBe(true);
+  expect(predecessorView(graph, list(-1, -1, -1))?.summary).toEqual([]);
+  expect(graph.edges.some((edge) => edge.highlighted)).toBe(false);
+  for (const invalid of [
+    list(1, 0, -1),
+    list("2", 0, null),
+    list(2, 0),
+    { ...list(2, 0, null), more: true },
+    node({ missing: 1 }),
+  ])
+    expect(predecessorView(graph, invalid)).toBeUndefined();
+  expect(
+    predecessorView(
+      graphView(list(list(), list(), list(0)), "adjacency")!,
+      list(2, 0, -1),
+    ),
+  ).toBeUndefined();
+});
+it("distinguishes reciprocal directed roads when overlaying a keyed table", () => {
+  const reverse = node({ key: "B", links: list(node({ to: "A", cost: 1 })) });
+  const graph = mapGraph(list(first, reverse), mapping).snapshot!;
+  const overlay = predecessorView(graph, node({ A: "B" }, "dict"));
+  expect(overlay?.summary).toEqual(["B → A"]);
+  expect(overlay?.snapshot.edges.map((edge) => edge.highlighted)).toEqual([
+    false,
+    true,
+  ]);
+});
+it.each([8, 50, 500])(
+  "keeps the graph renderer bounded for %i rows",
+  (size) => {
+    const graph = graphView(
+      list(...Array.from({ length: size }, () => list())),
+      "adjacency",
+    );
+    expect(graph?.marks.length ?? 0).toBe(size === 8 ? 8 : 0);
+  },
+);

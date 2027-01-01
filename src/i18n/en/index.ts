@@ -92,6 +92,8 @@ const en: BaseTranslation = {
   SANDBOX_EXCEPTION: "Exception",
   SANDBOX_EDITOR: "Code editor",
   SANDBOX_STORE_ERROR: "Browser storage unavailable. Export your code before reloading.",
+  SANDBOX_PREDECESSORS: "Predecessor table",
+  SANDBOX_NO_PREDECESSORS: "No overlay. Check the recorded node IDs and directed edges at this step.",
   SANDBOX_MAP: "Map records to a graph",
   SANDBOX_ID: "Node ID",
   SANDBOX_LINKS: "Outgoing links",
