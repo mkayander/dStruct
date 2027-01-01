@@ -77,10 +77,10 @@ it("announces a lost pin across a gap without substituting a namesake, and stays
       </I18nProvider>
     );
   }
-  const { container, rerender } = render(panel(1));
-  const summary = container.querySelector(
-    '[aria-live="polite"][aria-atomic="true"]',
-  );
+  const { rerender } = render(panel(1));
+  const summary = screen.getByText(/^Line 2 · Pinned low/);
+  expect(summary).toHaveAttribute("aria-live", "polite");
+  expect(summary).toHaveAttribute("aria-atomic", "true");
   expect(summary).toHaveTextContent("Line 2 · Pinned low #1 · 2 → 4");
   rerender(panel(2));
   expect(summary).toHaveTextContent("Incomplete recording.");
