@@ -217,6 +217,14 @@ import ast, json, sys
 from exec import safe_exec
 
 for exercise in json.load(sys.stdin):
+    for arg in exercise["args"]:
+        if arg["type"] == "binaryTree" and arg["value"]:
+            values = arg["value"]
+            arg["value"] = {
+                "levelOrder": values,
+                "nodeIds": [str(index) if value is not None else None for index, value in enumerate(values)],
+                "treeName": "root",
+            }
     result = safe_exec(exercise["code"],exercise["args"],separate_console=True)
     if result["error"]:
         print(exercise["slug"],result["error"]["message"])
@@ -288,6 +296,26 @@ for exercise in json.load(sys.stdin):
           arrayStore: structuredClone(state.arrayStructure),
           treeStore: structuredClone(state.treeNode),
         }).catch((error: Error) => ({ output: error.message }));
+        if (example.slug === "practice-v1-invert-binary-tree") {
+          const structures = {
+            caseArgs,
+            arrayStore: state.arrayStructure,
+            treeStore: state.treeNode,
+          };
+          const original = structuredClone(structures);
+          for (const count of [3, 4]) {
+            const benchmark = await requestWorkerAction(worker, "benchmark", {
+              type: "benchmark",
+              code: example.code,
+              structures,
+              count,
+              input: [],
+            });
+            expect(benchmark.output).toBe(response.output);
+            expect(benchmark.results).toHaveLength(count);
+            expect(structures).toEqual(original);
+          }
+        }
         if ("callstack" in response) {
           expect(
             () => structuredClone(response.callstack),

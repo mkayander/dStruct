@@ -1,7 +1,10 @@
 import { expect, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
-import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test("the skipped swap links to its source and a real edit fixes the result", async ({
   page,
@@ -30,8 +33,8 @@ test("the skipped swap links to its source and a real edit fixes the result", as
     page.getByText("Remove the early return", { exact: false }),
   ).toBeVisible();
   await lines.locator(".view-line").first().click();
-  await page.keyboard.press("ControlOrMeta+a");
-  await page.keyboard.insertText(
+  await pasteMonacoSource(
+    page,
     "return function mirror(root) { if (!root || (!root.left && !root.right)) return root; mirror(root.left); mirror(root.right); const left = root.left; root.left = root.right; root.right = left; return root; }",
   );
   await run.click();

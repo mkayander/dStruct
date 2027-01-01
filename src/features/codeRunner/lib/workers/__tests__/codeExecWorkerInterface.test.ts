@@ -130,3 +130,34 @@ describe("codeExecWorkerInterface", () => {
     });
   });
 });
+
+it("stops a benchmark mid-sample without forwarding late progress or results", async () => {
+  const worker = Object.assign(new EventTarget(), {
+    postMessage: vi.fn(),
+  }) as unknown as Worker;
+  const controller = new AbortController();
+  const progress = vi.fn();
+  const result = requestBenchmarkWithProgress(
+    worker,
+    { type: "benchmark", count: 3, code: "return () => 1", input: [] },
+    progress,
+    5000,
+    controller.signal,
+  );
+  const emit = (current: number) =>
+    worker.dispatchEvent(
+      new MessageEvent("message", {
+        data: { type: "benchmark-progress", current, total: 3 },
+      }),
+    );
+  emit(1);
+  controller.abort();
+  emit(2);
+  worker.dispatchEvent(
+    new MessageEvent("message", {
+      data: { type: "benchmark", results: [1, 2, 3] },
+    }),
+  );
+  await expect(result).rejects.toMatchObject({ name: "AbortError" });
+  expect(progress).toHaveBeenCalledExactlyOnceWith(1, 3);
+});

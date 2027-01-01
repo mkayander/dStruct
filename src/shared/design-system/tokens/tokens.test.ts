@@ -25,10 +25,18 @@ it("keeps primary controls, secondary copy and outcomes legible", () => {
       tokens.text,
       tokens.secondary,
       tokens.focus,
+      tokens.path,
+      tokens.frontier,
+      tokens.change,
+      tokens["depth-near"],
+      tokens["depth-far"],
       tokens.positive,
       tokens.negative,
       tokens.warning,
-    ].map((color) => [color, tokens.panel]),
+    ].flatMap((color) => [
+      [color, tokens.panel],
+      [color, tokens.surface],
+    ]),
   ]) {
     expect(
       (luminance(ink!) + 0.05) / (luminance(paper!) + 0.05),
