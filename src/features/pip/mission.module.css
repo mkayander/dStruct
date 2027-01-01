@@ -350,7 +350,34 @@
     pointer-events: none;
     background: linear-gradient(165deg, #08162c85, #040b1ac9);
     backdrop-filter: blur(14px);
-    mask-image: linear-gradient(to right, black 64%, transparent);
+    mask-image: linear-gradient(
+      to right,
+      black 56%,
+      #000e 66%,
+      #0008 78%,
+      #0002 90%,
+      transparent
+    );
+  }
+  /* Dither the dark transition after compositing the blur, below the editor. */
+  .shell::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: var(--code-width);
+    width: clamp(360px, 42vw, 680px);
+    transform: translateX(-50%);
+    z-index: 1;
+    pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2 -1'/%3E%3C/filter%3E%3Cpath fill='white' filter='url(%23grain)' d='M0 0h128v128H0z'/%3E%3C/svg%3E");
+    opacity: 0.024;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      black 35%,
+      black 65%,
+      transparent
+    );
   }
   .shell > section:first-child {
     position: relative;
