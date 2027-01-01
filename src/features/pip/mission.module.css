@@ -774,12 +774,23 @@
 }
 
 /* Keep the same grid, editor height and task overlay while chunks arrive. */
-.shell[role="status"] :is(.row, .heading),
+.shell[role="status"] .row,
 .stub {
   min-height: 44px;
 }
-.shell[role="status"] .heading .stub {
-  min-height: 0;
+.shell[role="status"] :is(.heading, .brief) button {
+  visibility: hidden;
+}
+/* Size the bars with the same typography and wrapping as the saved task. */
+.shell[role="status"] :is(.heading h1, .heading + p, .brief p, .brief strong) {
+  color: transparent;
+  background: linear-gradient(
+      transparent 25%,
+      #98bfef20 25% 75%,
+      transparent 75%
+    )
+    0 0 / 100% 1lh;
+  user-select: none;
 }
 .stub,
 .line,
@@ -793,11 +804,6 @@
   height: 10px;
   width: 84%;
 }
-.shell[role="status"] .heading + p {
-  display: flex;
-  align-items: center;
-  height: 1lh;
-}
 .shell[role="status"] .row .line {
   width: 110px;
 }
@@ -806,13 +812,6 @@
   align-items: center;
   width: 42%;
   grid-auto-rows: 38px;
-}
-.shell[role="status"] .brief > .line {
-  margin-top: 10px;
-}
-.shell[role="status"] .brief > .line:last-child {
-  width: 60%;
-  margin-bottom: 6px;
 }
 .solver:empty::before,
 .solver [data-testid="playground-monaco-editor-loading"]::before {
@@ -854,7 +853,8 @@
   .viewport canvas:not([width]) {
     grid-area: 1/1;
   }
-  .shell[role="status"] .brief {
-    min-height: clamp(105px, calc(220px - 13.33vw), 168px);
-  }
+}
+
+.shell[role="status"] label.row {
+  visibility: hidden;
 }

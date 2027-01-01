@@ -25,11 +25,12 @@ import {
   terrain,
 } from "./levels";
 import styles from "./mission.module.css";
-import { load, preference, preferredLanguage } from "./preference";
+import { load, preference, preferredLanguage, progressKey } from "./preference";
 import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
 import { SolverEditor } from "./SolverEditor";
+import { TaskDetails, TaskHeading, WaterTimeline } from "./Task";
 import { useSolutionFormat } from "./useSolutionFormat";
 import type { Frame, mount } from "./world";
 
@@ -158,7 +159,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
 
 type Props = { tracing: boolean; languages: Language[]; viewer: string | null };
 export function Mission(props: Props) {
-  const key = "dstruct:pip:solver:v1:" + JSON.stringify(props.viewer);
+  const key = progressKey(props.viewer);
   const [state, setState] = useState(() => progress(load(key)));
   const [wide, setWide] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -184,16 +185,6 @@ export function Mission(props: Props) {
     />
   );
 }
-const goals = [
-  "Reach the gold beacon at 24. Any safe route wins.",
-  "Reach 24 in eight moves. One charge per move.",
-  "Find the shortest route through a different maze.",
-  "Is the beacon reachable? Detect when a route is impossible.",
-  "Cut diagonally. Use the fewest cells from 0 to 24.",
-  "One charge breaks one raised wall. Minimize moves from 0 to 24.",
-  "Find the earliest time Pip can swim from the top left to the bottom right.",
-  "Cross from any top tile to any bottom tile. Find the last day a dry path remains.",
-];
 const hints = [
   "Try keeping track of the cells you have already visited.",
   "Use a queue to explore one distance at a time.",
@@ -575,18 +566,11 @@ function Quest({
           ))}
         </nav>
         {offline && <p>Progress is available only in this tab.</p>}
-        <div className={styles.heading}>
-          <h1>{names[level]}</h1>
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls="pip-task"
-            onClick={() => setBrief(expanded ? "compact" : "pinned")}
-          >
-            Task details <span aria-hidden="true">{expanded ? "⌃" : "⌄"}</span>
-          </button>
-        </div>
-        <p>{goals[level]}</p>
+        <TaskHeading
+          level={level}
+          expanded={expanded}
+          toggle={() => setBrief(expanded ? "compact" : "pinned")}
+        />
         <SolverEditor
           formatter={formatter}
           focus={() =>
@@ -721,20 +705,14 @@ function Quest({
           </small>
         )}
         {water && (
-          <label className={styles.row}>
-            {level === 6 ? "Time" : "Day"} · {time}
-            <input
-              aria-label="Water timeline"
-              type="range"
-              min={0}
-              max={level === 6 ? 24 : 25}
-              value={time}
-              onChange={(event) => {
-                clear();
-                setTime(+event.target.value);
-              }}
-            />
-          </label>
+          <WaterTimeline
+            level={level}
+            time={time}
+            change={(value) => {
+              clear();
+              setTime(value);
+            }}
+          />
         )}
         <div className={styles.playback}>
           {last > 0 && (
@@ -851,33 +829,7 @@ function Quest({
         </div>
       </section>
       <div className={styles.brief} id="pip-task" hidden={!expanded}>
-        <button
-          type="button"
-          aria-label="Close task details"
-          onClick={() => setBrief("compact")}
-        >
-          ×
-        </button>
-        <strong>Task details</strong>
-        <p>
-          {advanced
-            ? [
-                "Return the fewest cells including both ends. Use eight directions.",
-                "Return the fewest moves with k wall breaks. Use four directions.",
-                "Return the minimum water height. Use four directions.",
-                "Return the last safe day. Use four directions.",
-              ][level - 4]
-            : "Return cell IDs from 0 to 24, including both ends. Move up, down, left or right. Return [] if blocked."}
-        </p>
-        <p>
-          {level === 7
-            ? "Each day floods the next [row, column], counting from 1. Day 0 is dry. "
-            : level === 6
-              ? "Each cell gives the height at which it becomes swimmable. "
-              : "0 = open · 1 = wall. "}
-          {!advanced ? "ID = row × 5 + column. " : ""}Your function must solve
-          two inputs{advanced ? " of different sizes" : ""}.
-        </p>
+        <TaskDetails level={level} close={() => setBrief("compact")} />
       </div>
     </main>
   );

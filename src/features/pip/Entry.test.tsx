@@ -2,14 +2,17 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { Mission } from "./Entry";
-import { preference } from "./preference";
+import { preference, progressKey } from "./preference";
 
 vi.mock("next/dynamic", () => ({
   default: (_: unknown, options: { loading: () => React.ReactNode }) =>
     options.loading,
 }));
 
-afterEach(() => localStorage.removeItem(preference));
+afterEach(() => {
+  localStorage.removeItem(preference);
+  localStorage.removeItem(progressKey("viewer"));
+});
 
 it.each(["javascript", "python"])(
   "reserves the correct controls for a saved %s draft during a JS-only rollout",
@@ -25,3 +28,14 @@ it.each(["javascript", "python"])(
     expect(screen.queryByRole("button")).toBeNull();
   },
 );
+
+it("sizes the loading view for the viewer's saved water task without enabling controls", () => {
+  localStorage.setItem(
+    progressKey("viewer"),
+    JSON.stringify({ level: 7, mask: 127 }),
+  );
+  render(<Mission languages={[]} viewer="viewer" tracing={false} />);
+  expect(screen.getByText("Last safe crossing")).toBeInTheDocument();
+  expect(screen.getByLabelText("Water timeline")).toBeDisabled();
+  expect(screen.queryByRole("slider")).toBeNull();
+});

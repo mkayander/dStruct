@@ -10,3 +10,7 @@ export function load(key: string) {
 export function preferredLanguage() {
   return load(preference) === "python" ? "python" : "javascript";
 }
+
+export function progressKey(viewer: string | null) {
+  return "dstruct:pip:solver:v1:" + JSON.stringify(viewer);
+}
