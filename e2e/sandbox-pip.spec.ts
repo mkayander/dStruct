@@ -93,6 +93,82 @@ for (const [lang, code] of [
   ["python", python],
 ] as const) {
   test(
+    "Pip teaches one undoable " + lang + " move without credit or auto-run",
+    async ({ page }) => {
+      const { action, editor, language, status, submit, lines } =
+        await openMission(page);
+      if (lang === "javascript")
+        await page.setViewportSize({ width: 360, height: 800 });
+      await language.selectOption(lang);
+      const run = action("Run code");
+      const show = action("Show first move");
+      const apply = action("Apply edit");
+      const levelOne = page.getByRole("button", { name: /^Level 1 / });
+      const edited = /return\s+\[0,\s+1\]/;
+      await expect(run).toBeInViewport({ ratio: 1 });
+      await expect(show).toBeInViewport({ ratio: 1 });
+      await expect(action("Task details")).toHaveAttribute(
+        "aria-expanded",
+        "false",
+      );
+      await run.click();
+      await expect(status).toContainText("Your route · 0", { timeout: 55000 });
+      if (await action("2D").isVisible()) await action("2D").click();
+      await show.press("Enter");
+      await expect(action("Start at cell 0")).toBeInViewport();
+      await expect(action("Suggested move to cell 1")).toBeInViewport();
+      await expect(
+        page.getByTestId("pip-first-move").locator("code"),
+      ).toHaveText(lang === "javascript" ? "return [0, 1];" : "return [0, 1]");
+      await expect(lines).not.toContainText(edited);
+      await expect(levelOne).toHaveAttribute("data-done", "false");
+      await apply.press("Enter");
+      await expect(lines).toContainText(edited);
+      await expect(lines).toContainText("Return the cell IDs in order");
+      await expect(status).toHaveCount(0);
+      await expect(show).toHaveCount(0);
+      const mac = await page.evaluate(() =>
+        navigator.userAgent.includes("Macintosh"),
+      );
+      await page.keyboard.press(mac ? "Meta+z" : "Control+z");
+      await expect(lines).toContainText(/return\s+\[0\]/);
+      await show.click();
+      await apply.click();
+      await expect(lines).toContainText(edited);
+      await page.reload();
+      await waitForPlaygroundMonacoEditor(page);
+      await expect(language).toHaveValue(lang);
+      await expect(lines).toContainText(edited);
+      await expect(status).toHaveCount(0);
+      if (await action("2D").isVisible()) await action("2D").click();
+      await action("Code").click();
+      await expect(editor.locator(".monaco-editor.focused")).toBeVisible();
+      await run.click();
+      await expect(status).toContainText("Pip moved!", { timeout: 55000 });
+      await expect(status).toBeInViewport();
+      await expect(status).toContainText("Your route · 0 → 1");
+      await expect(page.getByLabel("Route position")).toHaveAttribute(
+        "aria-valuetext",
+        /returned route, cell 1$/,
+      );
+      await expect(action("●1")).toBeInViewport();
+      await expect(levelOne).toHaveAttribute("data-done", "false");
+      await action("See hint").press("Enter");
+      await expect(page.getByText("Hint", { exact: true })).toBeFocused();
+      await action("Results").click();
+      await expect(status).toBeInViewport();
+      await action("Code").click();
+      await submit(code);
+      await expect(status).toBeInViewport();
+      await expect(levelOne).toHaveAttribute("data-done", "true");
+      const next = page.getByRole("button", { name: /^Level 2 / });
+      await action("Next · Level 2").click();
+      await expect(next).toHaveAttribute("aria-current", "step");
+      await expect(show).toHaveCount(0);
+    },
+  );
+
+  test(
     "Pip replays real " + lang + " reads separately from the returned path",
     async ({ page }) => {
       const { action, editor, language, status, submit, replace, lines } =
@@ -127,6 +203,12 @@ for (const [lang, code] of [
         );
         await expect(tile).toHaveText(new RegExp("^\\D*" + id + "$"));
       }
+      await checkRead(0, 2);
+      await action("Code").click();
+      await expect(editor).toBeInViewport();
+      await expect(editor).toHaveAttribute("data-line", "2");
+      await action("Results").click();
+      await expect(status).toBeInViewport();
       await checkRead(0, 2);
       const controls = page.getByRole("group", { name: "Playback controls" });
       const play = action("Play");
@@ -236,3 +318,29 @@ test("Pip validates both water boundaries and distinguishes example paths from r
   await expect(page.getByText("MAZE · 2/8")).toBeVisible();
   await expect(page.getByLabel("Water timeline")).toHaveValue("7");
 });
+
+for (const languageName of ["javascript", "python"]) {
+  test(
+    "Pip counts repeated " +
+      languageName +
+      " reads without treating them as movement",
+    async ({ page }) => {
+      const { action, language, status, submit } = await openMission(page);
+      await language.selectOption(languageName);
+      const code =
+        languageName === "javascript"
+          ? "function escapeMaze(grid) {\n  const wall = grid[1][1];\n  const again = grid[1][1];\n  return [0,1,2];\n}"
+          : "def escape_maze(grid):\n    wall = grid[1][1]\n    again = grid[1][1]\n    return [0,1,2]";
+      await submit(code, /Finish at 24/);
+      const cursor = page.getByLabel("Route position");
+      await cursor.press("Home");
+      await expect(status).toContainText("Read · cell 6 · line 2");
+      await action("Step forward").click();
+      await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
+      await action("Step forward").click();
+      await expect(status).toContainText("Your route · 0 → 1 → 2");
+      await action("Step back").click();
+      await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
+    },
+  );
+}

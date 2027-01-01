@@ -31,6 +31,7 @@ export default defineConfig({
         "sandbox-local.spec.ts",
         "sandbox-preparation.spec.ts",
         "sandbox-pip.spec.ts",
+        "sandbox-flood.spec.ts",
         "sandbox-isolation.spec.ts",
         "sandbox-cases.spec.ts",
         "sandbox-depth.spec.ts",

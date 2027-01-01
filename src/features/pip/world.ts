@@ -10,6 +10,7 @@ export type Frame = {
   step: number;
   playing: boolean;
   bad?: number;
+  suggested?: number;
   reading?: boolean;
   zoom: number;
   success: boolean;
@@ -425,8 +426,18 @@ export function mount(
     const fade =
       reduced.matches || !paint ? 1 : 1 - Math.exp((paint - now) / 75);
     paint = now;
-    const { grid, path, step, bad, reading, zoom, success, level, playing } =
-      read();
+    const {
+      grid,
+      path,
+      step,
+      bad,
+      reading,
+      zoom,
+      success,
+      level,
+      playing,
+      suggested,
+    } = read();
     const time = reduced.matches ? 0 : now / 1000;
     orbit.rotation.y = -0.035 * time;
     dust.rotation.y = time * 0.035;
@@ -582,7 +593,14 @@ export function mount(
           currentRead ? 0xfff1a8 : wall ? 0xf0bcff : mint,
         );
       }
-      const focus = id === hovered || id === path[step] || error;
+      const preview = suggested !== undefined && (id === 0 || id === suggested);
+      if (preview) {
+        edge.visible = true;
+        edge.material.color.setHex(mint);
+        tile.material.color.setHex(0x065260);
+        tile.material.emissive.setHex(0x013b40);
+      }
+      const focus = preview || id === hovered || id === path[step] || error;
       // Light ink disappears into the amber exit glow. Deepen its
       // engraving instead, including the dry south bank in Last Crossing.
       const amber =

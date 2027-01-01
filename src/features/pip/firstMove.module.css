@@ -1,0 +1,29 @@
+.guide {
+  color: var(--ds-secondary);
+  font-size: 13px;
+}
+.row:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.guide .row button {
+  flex-shrink: 0;
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 6px;
+  color: var(--ds-action);
+  font-size: 13px;
+}
+.row code {
+  color: var(--ds-text);
+  font: 600 14px/1.5 monospace;
+  user-select: all;
+}
+@media (forced-colors: active) {
+  .guide .row button {
+    border-color: ButtonText;
+  }
+}

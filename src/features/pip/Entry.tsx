@@ -50,7 +50,16 @@ function MazeSkeleton() {
         <TaskHeading level={level} />
         <div className={styles.solver} />
         {downloadOnly && <DownloadNotice />}
-        <div className={styles.stub} />
+        <div className={styles.actions}>
+          <div className={styles.stub} />
+          <div className={styles.stub} />
+          <div className={styles.stub} />
+        </div>
+        {level === 0 && (
+          <div className={styles.row} data-testid="pip-first-move">
+            <span className={styles.line} />
+          </div>
+        )}
         <details inert>
           <summary>Example input</summary>
         </details>
