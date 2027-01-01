@@ -24,3 +24,21 @@ The counter only models activity when an input explicitly includes `databaseActi
 3. Isolate preview deployments and CI. Investigate monitors and background work before changing indexing or probe schedules.
 
 After recovery, capture another comparable UTC interval and a seven-day baseline. Compare p50/p95 load latency, transferred bytes, 5xx, rendered failures, provider egress, storage and connections. Keep signed-in and anonymous activity separate. Supabase has different capacity limits, so compare request and transfer rates rather than converting CU-hours to a Supabase quota.
+
+## Compare a provider interval offline
+
+The request-only pipeline above reports counts and unknown CU-hours. For a comparison, normalize a private copy of events and CU observations to JSON Lines. Use a distinct anonymous endpoint label per branch compute or replica and the same label in both sources. These synthetic rows show one endpoint whose size changes midway through a five-minute window.
+
+```jsonl
+{"timestamp":0,"endpoint":"primary","databaseActivity":true,"route":"/playground","httpStatus":200,"cacheResult":"MISS","category":"interactive","prefetch":false}
+{"timestamp":60000,"endpoint":"primary","kind":"background","databaseActivity":true}
+{"timestamp":0,"end":150000,"kind":"compute","endpoint":"primary","cu":0.25}
+{"timestamp":150000,"end":450000,"kind":"compute","endpoint":"primary","cu":1}
+```
+
+Pipe the normalized stream to `python scripts/compute_windows.py`. The two overlapping events cover 360 seconds. The provider samples total 337.5 CU-seconds. The intersection accounts for 247.5 CU-seconds, leaving 90 CU-seconds (0.025 CU-hours) outside the model. This overlap cannot establish which event kept the endpoint awake.
+
+- Use half-open, non-overlapping compute intervals per endpoint. Include an explicit zero for confirmed suspension. A gap represents missing evidence. With no samples, the CU fields are null. Compare `sampleCUHours` with the dashboard total for exactly the sampled interval before interpreting `overlappingCUHours` or `residualCUHours`.
+- Include activity from five minutes before the first sample to capture existing wake windows. Request totals include every supplied request. Run the request-only report separately for the exact comparison period. `unobservedEndpointSeconds` includes tails outside the sampled time range as well as interior gaps.
+- Use `kind: "background"` for observed non-HTTP work. Supply `databaseActivity: true` only with independent evidence or in a separately labeled simulation. Unknown request classifications remain unknown. The optional `category` accepts bot, monitor, interactive, preview or build. `prefetch` is a boolean. Cache buckets are hit, miss, stale and bypass.
+- Keep the input and detailed aggregates private. Report coverage gaps, comparisons and unexpected changes without endpoint identifiers, individual timestamps or low-volume user segments. Re-run `python scripts/test_compute_windows.py` with synthetic fixtures before using the report.
