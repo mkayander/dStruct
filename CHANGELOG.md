@@ -1,3 +1,10 @@
+## [1.417.4](https://github.com/mkayander/dStruct/compare/v1.417.3...v1.417.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** keep download controls stable while public execution is gated ([840bbd6](https://github.com/mkayander/dStruct/commit/840bbd6c428166ee8bec639189ff1821c09cdb15))
+
 ## [1.417.3](https://github.com/mkayander/dStruct/compare/v1.417.2...v1.417.3) (2027-01-01)
 
 
