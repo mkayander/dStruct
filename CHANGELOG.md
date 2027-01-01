@@ -1,3 +1,10 @@
+## [1.414.2](https://github.com/mkayander/dStruct/compare/v1.414.1...v1.414.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **runner:** bound Python linear memory and isolate JavaScript helper bindings ([53069be](https://github.com/mkayander/dStruct/commit/53069bee67417a7def9e0bff39535f97778e8744))
+
 ## [1.414.1](https://github.com/mkayander/dStruct/compare/v1.414.0...v1.414.1) (2026-12-31)
 
 
