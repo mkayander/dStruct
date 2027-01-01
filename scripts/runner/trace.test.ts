@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { Worker } from "node:worker_threads";
 import { beforeAll, expect, test } from "vitest";
 
+import { traceBudget } from "#/features/sandbox/budget";
 import {
   eventSchema,
   type Observation,
@@ -10,6 +11,7 @@ import {
   responseSchema,
 } from "#/features/sandbox/protocol";
 import { replay } from "#/features/sandbox/replay";
+import { inspected, timeline } from "#/features/sandbox/timeline";
 import { container, display, unpack } from "#/features/sandbox/watch";
 
 type Result = {
@@ -906,3 +908,307 @@ test("QuickJS completes a large local loop after the observation cap", async () 
   expect(trace.value).toBe(off.value);
   expect(trace.argumentsAfter).toBe(off.argumentsAfter);
 }, 15000);
+
+for (const language of ["javascript", "python"]) {
+  const js = language === "javascript";
+  const run = js ? javascript : python;
+  const fixture = test.skipIf(!js && !binary);
+
+  fixture(
+    language +
+      " follows sibling calls, shadowed locals and a shared argument through mutual recursion",
+    async () => {
+      const source = js
+        ? `function branch(depth, log) {
+  let score = depth * 10;
+  if (depth === 0) {
+    log.push(score);
+    return 1;
+  }
+  score = hop(depth - 1,log);
+  score += hop(depth - 1,log);
+  return score;
+}
+function hop(depth, log) {
+  const score = depth + 1;
+  return branch(depth, log) + score;
+}`
+        : `def branch(depth, log):
+    score = depth * 10
+    if depth == 0:
+        log.append(score)
+        return 1
+
+    score = hop(depth - 1,log)
+    score += hop(depth - 1,log)
+    return score
+
+def hop(depth, log):
+    score = depth + 1
+    return branch(depth, log) + score`;
+      const recorded = await run(source, "branch", [2, []]);
+      const baseline = await run(source, "branch", [2, []], false);
+      expect(recorded.value).toBe("12");
+      expect(display(unpack(recorded.argumentsAfter))).toBe(
+        "[2, [0, 0, 0, 0]]",
+      );
+      expect(recorded.limited).toBe(false);
+      expect({ ...recorded, events: [] }).toEqual(baseline);
+      const trace = timeline(recorded.events);
+      const leaves = trace.steps.flatMap((step, index) =>
+        step.changes.some(
+          (change) => change.kind === "mutate" && change.name === "log",
+        )
+          ? [index]
+          : [],
+      );
+      expect(leaves).toHaveLength(4);
+      const frames = new Set<number>();
+      for (const [offset, index] of leaves.entries()) {
+        const view = inspected(trace, { index, direction: "seek" });
+        const chain = view.step!.frames;
+        expect(chain.map((frame) => frame.scope)).toEqual([
+          "branch",
+          "hop",
+          "branch",
+          "hop",
+          "branch",
+        ]);
+        expect(view.lines).toBe(4);
+        const leaf = view.active!;
+        frames.add(leaf.id);
+        const binding = leaf.locals.find((local) => local.name === "score")!;
+        const pin = { frame: leaf.id, id: binding.id, name: binding.name };
+        expect(
+          inspected(trace, { index, direction: "seek" }, pin).selected?.text,
+        ).toBe("0");
+        for (const other of leaves.filter((position) => position !== index))
+          expect(
+            inspected(trace, { index: other, direction: "seek" }, pin).selected,
+          ).toBeUndefined();
+        const scores = chain.map(
+          (frame) => frame.locals.find((local) => local.name === "score")?.text,
+        );
+        expect(scores).toEqual([
+          offset < 2 ? "20" : "6",
+          "2",
+          offset % 2 ? "2" : "10",
+          "1",
+          "0",
+        ]);
+        for (const frame of chain) {
+          const caller = inspected(
+            trace,
+            { index, direction: "seek" },
+            undefined,
+            frame.id,
+          );
+          expect(
+            caller.locals.find((local) => local.name === "log")?.text,
+          ).toBe(
+            "[" +
+              Array(offset + 1)
+                .fill(0)
+                .join(", ") +
+              "]",
+          );
+        }
+        const target = trace.out[index]!;
+        expect(trace.steps[target]?.frames.at(-1)?.id).toBe(chain.at(-2)?.id);
+        expect(
+          inspected(
+            trace,
+            { index: target - 1, direction: "back", from: target },
+            pin,
+          ).selected?.text,
+        ).toBe("0");
+        expect(
+          timeline(recorded.events.slice(0, index + 1)).out[index],
+        ).toBeUndefined();
+      }
+      expect(frames.size).toBe(4);
+    },
+  );
+  // The local Python adapter supports Solution methods. The hosted
+  // algorithms profile rejects classes before execution.
+  fixture(
+    language +
+      " preserves callback receivers and the interrupted assignment across two unwinds",
+    async () => {
+      const source = js
+        ? `class Solution {
+  sample(items) {
+    const Map = items;
+    let result = 80;
+    this.increment = 4;
+    function write(value) {
+      Map.push(value + this.increment);
+      throw Error("skip");
+    }
+    function visit(receiver) {
+      return write.call(receiver, 5);
+    }
+    try {
+      result = visit(this);
+    } catch (problem) {
+      Map.push(result);
+    }
+    return result;
+  }
+}`
+        : `class Solution:
+    def sample(self, items):
+        Map = items
+        result = 80
+        self.increment = 4
+        def write(receiver, value):
+            Map.append(value + receiver.increment)
+            raise ValueError("skip")
+
+        def visit(receiver):
+            return write(receiver, 5)
+
+        try:
+            result = visit(self)
+        except ValueError:
+            Map.append(result)
+
+        return result`;
+      const recorded = await run(source, "Solution.sample", [[]]);
+      const baseline = await run(source, "Solution.sample", [[]], false);
+      expect(recorded.value).toBe("80");
+      expect(display(unpack(recorded.argumentsAfter))).toBe("[[9, 80]]");
+      expect({ ...recorded, events: [] }).toEqual(baseline);
+      const trace = timeline(recorded.events);
+      const interrupted = trace.steps.findIndex(
+        (step) => step.event.kind === "exception" && step.event.line === 8,
+      );
+      expect(interrupted).toBeGreaterThan(0);
+      const changes = trace.steps.flatMap((step) => step.changes);
+      expect(
+        changes
+          .filter((change) => change.name === "result")
+          .map((change) => change.kind),
+      ).toEqual(["create"]);
+      const mutations = trace.steps.flatMap((step) =>
+        step.changes
+          .filter(
+            (change) =>
+              change.kind === "mutate" &&
+              ["Map", "items"].includes(change.name),
+          )
+          .map((change) => [step.event.line, change.after?.text]),
+      );
+      expect(mutations).toEqual([
+        [7, "[9]"],
+        [16, "[9, 80]"],
+      ]);
+      const firstExit = trace.out[interrupted]!;
+      expect(trace.steps[firstExit]?.frames.at(-1)?.scope).toBe("visit");
+      const secondExit = trace.out[firstExit]!;
+      expect(trace.steps[secondExit]?.frames.at(-1)?.scope).toBe("sample");
+      expect(
+        inspected(trace, {
+          index: secondExit - 1,
+          from: secondExit,
+          direction: "back",
+        }).active?.scope,
+      ).toBe("visit");
+    },
+  );
+  fixture(
+    language +
+      " keeps a complete result after the last batch and resets the next job",
+    async () => {
+      const source = js
+        ? `function pack(size) {
+  let total = 0;
+  for (let index=0; index<size; index++) {
+    total += index;
+  }
+  return total;
+}`
+        : `def pack(size):
+    total = 0
+    for index in range(size):
+        total += index
+    return total`;
+      const recorded = await run(source, "pack", [300]);
+      const baseline = await run(source, "pack", [300], false);
+      expect(recorded).toMatchObject({
+        limited: true,
+        value: "44850",
+        argumentsAfter: baseline.argumentsAfter,
+      });
+      expect(recorded.value).toBe(baseline.value);
+      expect(recorded.events).toHaveLength(256);
+      const trace = timeline(recorded.events);
+      const collected: Observation[] = [];
+      const budget = traceBudget({
+        language: js ? "javascript" : "python",
+        code: source,
+      });
+      const id = crypto.randomUUID();
+      for (let start = 0; start < recorded.events.length; start += 4) {
+        const events = recorded.events.slice(start, start + 4);
+        expect(
+          budget({
+            type: "batch",
+            version: PROTOCOL_VERSION,
+            id,
+            start,
+            events,
+          }),
+        ).toBe(true);
+        collected.push(...events);
+        const incremental = timeline(collected);
+        for (const index of [start - 1, start, start + 3]) {
+          if (index >= 0)
+            expect(incremental.steps[index]).toEqual(trace.steps[index]);
+        }
+      }
+      const retry = await run(source, "pack", [2]);
+      expect(retry).toMatchObject({ limited: false, value: "1" });
+      expect(retry.events[0]?.phase).toBe("enter");
+      expect(retry.events.at(-1)?.phase).toBe("return");
+    },
+  );
+  fixture(
+    language +
+      " steps out of adjacent calls in one expression without inventing a caller snapshot",
+    async () => {
+      const source = js
+        ? `function leaf(value) {
+  return value+1;
+}
+function twice(value) {
+  return leaf(value) + leaf(value);
+}`
+        : `def leaf(value):
+    return value+1
+
+def twice(value):
+    return leaf(value) + leaf(value)`;
+      const recorded = await run(source, "twice", [6]);
+      expect(recorded.value).toBe("14");
+      const trace = timeline(recorded.events);
+      const calls = trace.steps.flatMap((step, index) =>
+        step.event.scope === "leaf" && step.event.phase === "enter"
+          ? [index]
+          : [],
+      );
+      expect(calls).toHaveLength(2);
+      const caller = trace.steps[calls[0]!]!.frames.at(-2)!;
+      for (const index of calls) {
+        const target = trace.out[index]!;
+        expect(trace.steps[target]?.frames.at(-1)?.id).toBe(caller.id);
+        expect(trace.steps[target]?.event.line).toBe(5);
+      }
+      const last = calls[1]!;
+      expect(trace.out[calls[0]!]).toBeGreaterThan(last);
+      expect(
+        timeline(recorded.events.slice(0, last + 1)).out[calls[0]!],
+      ).toBeUndefined();
+    },
+  );
+}

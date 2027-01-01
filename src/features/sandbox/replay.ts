@@ -28,19 +28,27 @@ export type TraceStep = {
   partial: boolean;
 };
 
-function unavailable(value: unknown, depth = 0): boolean {
+function unavailable(value: unknown, depth = 0, seen?: Set<number>): boolean {
   if (depth > 6) return true;
-  if (container(value))
+  if (container(value)) {
+    // Refreshed roots contain concrete objects at their first occurrence.
+    // Backlinks are valid, but unresolved IDs cannot prove a mutation.
+    const ids = seen ?? new Set<number>();
+    ids.add(value.$id);
     return (
       value.more ||
-      Object.values(value.fields).some((child) => unavailable(child, depth + 1))
+      Object.values(value.fields).some((child) =>
+        unavailable(child, depth + 1, ids),
+      )
     );
+  }
   return (
     !!value &&
     typeof value === "object" &&
     ("$cut" in value ||
       "$accessor" in value ||
-      (depth === 0 && "$ref" in value))
+      ("$ref" in value &&
+        (typeof value.$ref !== "number" || !seen?.has(value.$ref))))
   );
 }
 

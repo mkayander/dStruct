@@ -44,21 +44,32 @@ export function timeline(events: readonly Observation[]) {
   // An exit is usable only if the matching invocation closes before a gap.
   // Never skip an incomplete branch when stepping over or out.
   const exits = new Map<number, number>();
+  const resumed = new Map<number, number>();
   for (let index = steps.length - 1; index >= 0; index--) {
     const step = steps[index]!;
     const current = step.frames.at(-1);
     if (!current || step.event.kind === "gap") {
       exits.clear();
+      resumed.clear();
       continue;
     }
     const next = steps[index + 1];
-    if (step.event.phase === "return" || step.event.phase === "unwind") {
+    const complete =
+      step.event.phase === "return" || step.event.phase === "unwind";
+    if (complete) {
       const parent = step.frames.at(-2);
-      if (parent && next?.frames.some((frame) => frame.id === parent.id))
-        exits.set(current.id, index + 1);
+      // Two calls in one expression can be consecutive. The next event
+      // may still be a sibling, with no observed caller state between them.
+      const target = parent && resumed.get(parent.id);
+      if (target !== undefined) exits.set(current.id, target);
     }
+    if (step.event.phase) resumed.set(current.id, index);
     out[index] = exits.get(current.id);
     if (!next || next.event.kind === "gap") continue;
+    if (complete) {
+      over[index] = out[index];
+      continue;
+    }
     const child = next.frames.at(-1);
     over[index] =
       next.event.phase === "enter" &&
