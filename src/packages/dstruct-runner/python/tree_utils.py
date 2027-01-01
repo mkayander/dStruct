@@ -195,6 +195,32 @@ class InstrumentedTreeNode(TreeNode):
         return object.__getattribute__(self, name)
 
     def __setattr__(self, name: str, value: Any) -> None:
+        if name in ("left", "right"):
+            data = object.__getattribute__(self, "__dict__")
+            previous = data[name]
+            data[name] = value
+            if previous is value or any(
+                child is not None and not isinstance(child, InstrumentedTreeNode)
+                for child in (previous, value)
+            ):
+                return
+
+            def reference(child: Optional[InstrumentedTreeNode]) -> Dict[str, Any]:
+                return {
+                    "childId": child._node_id if child else None,
+                    "childTreeName": child._tree_name if child else data["_tree_name"],
+                }
+
+            _append_tree_frame(
+                data["_callstack"],
+                tree_name=data["_tree_name"],
+                arg_type=data["_arg_type"],
+                node_id=data["_node_id"],
+                frame_name="setLeftChild" if name == "left" else "setRightChild",
+                args=reference(value),
+                prev_args=reference(previous),
+            )
+            return
         if name == "val":
             data = object.__getattribute__(self, "__dict__")
             previous = data.get("val")
@@ -346,10 +372,8 @@ def build_tracked_binary_tree(
                 arg_type=arg_type,
                 callstack=callstack,
             )
-            node.left = left_node
+            object.__setattr__(node, "left", left_node)
             queue.append(left_node)
-        else:
-            node.left = None
 
         right_val = values[index] if index < len(values) else None
         right_id = node_ids[index] if index < len(node_ids) else None
@@ -365,10 +389,8 @@ def build_tracked_binary_tree(
                 arg_type=arg_type,
                 callstack=callstack,
             )
-            node.right = right_node
+            object.__setattr__(node, "right", right_node)
             queue.append(right_node)
-        else:
-            node.right = None
 
     return root
 

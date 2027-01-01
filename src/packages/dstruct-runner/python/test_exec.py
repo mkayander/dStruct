@@ -2,12 +2,52 @@
 
 from __future__ import annotations
 
+import json
 import unittest
 
 from exec import safe_exec
 
 
 class TestSafeExec(unittest.TestCase):
+    def test_tracked_tree_queue_survives_browser_json_boundary(self):
+        args = [{"type": "binaryTree", "value": {
+            "levelOrder": [1, 2, 3], "nodeIds": ["root", "left", "right"], "treeName": "root",
+        }}]
+        result = safe_exec("""
+def levels(root):
+    row = [root]
+    result = []
+    while row:
+        result.append([node.val for node in row])
+        row = [child for node in row for child in (node.left, node.right) if child]
+    return result
+""", args, separate_console=True)
+        self.assertIsNone(result["error"])
+        payload = json.loads(json.dumps(result))
+        self.assertEqual(json.loads(payload["output"]), [[1], [2, 3]])
+        self.assertIn("TreeNode(1)", str(payload["callstack"]))
+        self.assertEqual([frame["nodeId"] for frame in payload["callstack"]
+                          if frame["name"] == "blink"], ["root", "left", "right"])
+
+    def test_tracked_tree_replay_only_records_solution_writes(self):
+        args = [{"type": "binaryTree", "value": {
+            "levelOrder": [1, 2], "nodeIds": ["root", "leaf"], "treeName": "tree",
+        }}]
+        result = safe_exec("""
+def solve(root):
+    root.left, root.right = root.right, root.left
+    return root
+""", args, separate_console=True)
+        self.assertIsNone(result["error"])
+        frames = result["callstack"]
+        self.assertEqual([frame["name"] for frame in frames], ["setLeftChild", "setRightChild"])
+        self.assertEqual([frame["prevArgs"]["childId"] for frame in frames], ["leaf", None])
+        self.assertEqual([frame["args"]["childId"] for frame in frames], [None, "leaf"])
+        for frame in frames:
+            self.assertEqual(frame["nodeId"], "root")
+            self.assertEqual(frame["treeName"], "tree")
+            self.assertIn("source", frame)
+
     def test_browser_console_separates_timed_prints_from_return_value(self) -> None:
         code = """
 def solve():
