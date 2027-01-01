@@ -128,6 +128,21 @@ for (const [lang, code] of [
         await expect(tile).toHaveText(new RegExp("^\\D*" + id + "$"));
       }
       await checkRead(0, 2);
+      const controls = page.getByRole("group", { name: "Playback controls" });
+      const play = action("Play");
+      const initial = await play.boundingBox();
+      const speed = controls.getByLabel("Playback speed");
+      await speed.selectOption("0.5");
+      await play.click();
+      await expect(action("Pause")).toBeVisible();
+      expect(await action("Pause").boundingBox()).toEqual(initial);
+      await action("Pause").click();
+      await cursor.press("Home");
+      await expect(cursor).toHaveAttribute(
+        "aria-valuetext",
+        /grid read, cell 0$/,
+      );
+      await expect(action("Step back")).toBeDisabled();
       await action("Step forward").click();
       await checkRead(24, 3);
       await action("Step back").click();
@@ -135,6 +150,16 @@ for (const [lang, code] of [
       await cursor.press("End");
       await expect(tile).toHaveCount(0);
       await expect(status).toContainText("Your route");
+      await expect(action("Step forward")).toBeDisabled();
+      await expect(cursor).toHaveAttribute(
+        "aria-valuetext",
+        /returned route, cell 24$/,
+      );
+      expect(await action("Replay").boundingBox()).toEqual(initial);
+      await action("Replay").click();
+      await expect(action("Pause")).toBeVisible();
+      await cursor.press("End");
+      await expect(action("Replay")).toBeVisible();
       const marker =
         lang === "javascript" ? "// editedSolver" : "# editedSolver";
       await replace(marker + "\n" + code);
