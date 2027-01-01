@@ -1,3 +1,10 @@
+## [1.417.3](https://github.com/mkayander/dStruct/compare/v1.417.2...v1.417.3) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** run both inputs when guest tracing is off and qualify JS-only rollout ([5411d4e](https://github.com/mkayander/dStruct/commit/5411d4e4a59292da68d2f33fbaf3aaf75ec0e0ce))
+
 ## [1.417.2](https://github.com/mkayander/dStruct/compare/v1.417.1...v1.417.2) (2027-01-01)
 
 
