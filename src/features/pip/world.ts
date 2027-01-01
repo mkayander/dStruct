@@ -222,7 +222,11 @@ export function mount(
   beacon.position.copy(toPoint(24));
   beacon.scale.y = 1.6;
   scene.add(beacon);
-  glow(beacon, gold, 1.45);
+  // The beacon stretches vertically. Keep its bloom circular and composite
+  // the light over the scene so the billboard cannot slice through the tile.
+  const beaconGlow = glow(beacon, gold, 1.45);
+  beaconGlow.scale.y /= beacon.scale.y;
+  beaconGlow.material.depthTest = false;
   const pip = new THREE.Group();
   scene.add(pip);
   sphere(pip, 0xf2faff, 0.285, 0.215, 0.23, 0.39);
@@ -249,7 +253,24 @@ export function mount(
   const core = sphere(pip, gold, 0.06, 0.06, 0.045, 0.155, 0.14);
   core.material.emissive.setHex(gold);
   glow(core, gold, 0.28);
-  const pool = glow(scene, mint, 1.3);
+  // Ground light follows the board plane, including during camera orbits.
+  function groundGlow(color: number, size: number) {
+    const lightPool = new THREE.Mesh(
+      new THREE.PlaneGeometry(size, size),
+      new THREE.MeshBasicMaterial({
+        map: bloom,
+        color,
+        transparent: true,
+        opacity: 0.75,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      }),
+    );
+    lightPool.rotation.x = -Math.PI / 2;
+    scene.add(lightPool);
+    return lightPool;
+  }
+  const pool = groundGlow(mint, 1.3);
   const link = new THREE.BoxGeometry(1, 0.035, 0.065);
   const trail = Array.from({ length: 59 }, () => {
     const line = new THREE.Mesh(
@@ -389,7 +410,7 @@ export function mount(
   const direction = new THREE.Vector3(),
     axis = new THREE.Vector3(1, 0, 0);
   const base = new THREE.Vector3();
-  const celebration = glow(scene, gold, 2.4);
+  const celebration = groundGlow(gold, 2.4);
   celebration.position.copy(toPoint(24));
   const visited = new Set<number>();
   let visible = true;
