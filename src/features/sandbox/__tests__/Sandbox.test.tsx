@@ -143,3 +143,57 @@ it("pins a write, seeks both directions, inspects a waiting caller and clears th
   ).not.toBeInTheDocument();
   expect(screen.getByText(/Edited since/)).toBeVisible();
 });
+
+it("drops a graph mapping after a source edit even when the new run reuses frame and object IDs", async () => {
+  const user = userEvent.setup();
+  const list = ($id: number, ...values: unknown[]) => ({
+    $id,
+    kind: "array",
+    fields: { ...values },
+    more: false,
+  });
+  const node = ($id: number, fields: Record<string, unknown>) => ({
+    $id,
+    kind: "object",
+    fields,
+    more: false,
+  });
+  const records = list(
+    2,
+    node(3, { key: "root", links: list(4, node(5, { to: "leaf" })) }),
+    node(6, { key: "leaf", links: list(7) }),
+  );
+  const emitRecords: typeof execute = async (_job, _signal, emit) => {
+    emit([
+      {
+        kind: "call",
+        phase: "enter",
+        scope: "walk",
+        frame: 1,
+        line: 1,
+        value: JSON.stringify(node(1, { records })),
+      },
+    ]);
+    return { value: "0", argumentsAfter: "[]", limited: false };
+  };
+  runner
+    .mockImplementationOnce(emitRecords)
+    .mockImplementationOnce(emitRecords);
+  render(
+    <I18nProvider locale="en" i18n={{ translations: { en } }}>
+      <Sandbox />
+    </I18nProvider>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Run" }));
+  await user.click(await screen.findByText("Map records to a graph"));
+  await user.click(button("Preview graph"));
+  expect(screen.getByText("root → leaf")).toBeVisible();
+  expect(button("Unpin records")).toBeVisible();
+  await user.type(screen.getByLabelText("Source code"), " ");
+  expect(screen.queryByText("root → leaf")).toBeNull();
+  await user.click(button("Run"));
+  await user.click(await screen.findByText("Map records to a graph"));
+  expect(button("Preview graph")).toBeVisible();
+  expect(button("Pin records")).toBeVisible();
+  expect(screen.queryByText("Undo mapping")).toBeNull();
+});

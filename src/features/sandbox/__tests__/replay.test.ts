@@ -109,3 +109,25 @@ test("indexed seek and sequential replay agree across 256 positions, including c
     );
   }
 });
+
+test("an unresolved nested link makes both sides of the missing observation unavailable", () => {
+  const box = (next: unknown) => ({
+    $id: 11,
+    kind: "object",
+    fields: { next },
+    more: false,
+  });
+  const steps = replay([
+    observation({ box: box(list(1)) }, { phase: "enter", kind: "call" }),
+    observation({ box: box({ $ref: 99 }) }),
+    observation({ box: box(list(2)) }),
+    observation({ box: box(list(3)) }),
+  ]);
+  expect(steps[1]?.partial).toBe(true);
+  expect(steps.map((step) => step.changes[0]?.kind)).toEqual([
+    "create",
+    "unavailable",
+    "unavailable",
+    "mutate",
+  ]);
+});
