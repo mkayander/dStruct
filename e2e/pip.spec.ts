@@ -322,18 +322,20 @@ test("Pip keeps the board and primary action in view across portrait, rotation a
     [412, 915],
     [320, 640],
     [568, 320],
+    [844, 390],
     [1366, 768],
   ] as const) {
     await page.setViewportSize({ width, height });
     await expect
       .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
       .toBeLessThanOrEqual(width);
-    if (height >= 640) {
-      await expect(scene).toBeInViewport({ ratio: 0.99 });
-      await expect(download).toBeInViewport({ ratio: 0.99 });
-      await expect(page.getByText(/Reach the gold beacon/)).toBeInViewport();
-      expect((await scene.boundingBox())!.height).toBeGreaterThanOrEqual(220);
-    }
+
+    await expect(scene).toBeInViewport({ ratio: 0.99 });
+    await expect(download).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByText(/Reach the gold beacon/)).toBeInViewport();
+    expect((await scene.boundingBox())!.height).toBeGreaterThanOrEqual(
+      height < 640 ? 210 : 220,
+    );
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Code", exact: true }).click();

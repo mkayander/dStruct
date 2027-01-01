@@ -723,7 +723,7 @@
 .seek input::-moz-range-track {
   background: transparent;
 }
-@media (max-width: 540px) {
+@media (max-width: 540px), (max-width: 850px) and (max-height: 500px) {
   .transport {
     grid-template-columns: 44px 44px 44px 1fr 64px;
     row-gap: 0;
@@ -1058,4 +1058,93 @@
   min-height: 44px;
   color: #b9c9de;
   font-size: 12px;
+}
+
+@media (min-width: 568px) and (max-width: 850px) and (max-height: 500px) {
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: minmax(44px, auto) 48px minmax(
+        44px,
+        auto
+      ) auto auto auto;
+    column-gap: 12px;
+    align-content: start;
+    --scene-height: clamp(210px, calc(100svh - var(--bar) - 56px), 305px);
+  }
+  .shell
+    > section:first-child
+    > :is(.row:first-child, .track, .heading, .heading + p),
+  .actions,
+  .draftState,
+  .shell [data-testid="pip-first-move"] {
+    grid-column: 1;
+  }
+  .shell > section:first-child > .row:first-child {
+    gap: 3px;
+  }
+  .shell > section:first-child > .row:first-child strong {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .shell .row select {
+    padding-inline: 4px;
+  }
+  .shell .track {
+    margin-top: 4px;
+  }
+  .shell .heading h1 {
+    font-size: 18px;
+  }
+  .shell .heading + p {
+    font-size: 13px;
+    margin: 6px 0;
+  }
+  .shell > section + section {
+    grid-column: 2;
+    grid-row: 1/7;
+    align-self: start;
+  }
+  .shell .stage .row span {
+    display: none;
+  }
+  .shell .stage .row {
+    justify-content: space-between;
+  }
+  .shell .solver,
+  .shell details,
+  .shell > section:first-child > .solver + p {
+    grid-column: 1/-1;
+  }
+  .shell .brief {
+    top: 48px;
+    left: 2%;
+    max-height: calc(100dvh - var(--bar) - 62px);
+    width: 48%;
+  }
+  .shell .actions {
+    position: static;
+    align-self: start;
+  }
+  .actions > :not(:last-child) {
+    min-width: 0;
+  }
+  .shell .actions button {
+    padding-inline: 6px;
+  }
+  .shell .actions button.primary {
+    font-size: 12px;
+  }
+  .shell .row select {
+    min-width: 0;
+  }
+  .shell .stage .row button:first-child {
+    margin-right: auto;
+  }
+  .shell .status {
+    overflow: auto;
+  }
+  .shell .solver {
+    scroll-margin-top: 6px;
+  }
 }
