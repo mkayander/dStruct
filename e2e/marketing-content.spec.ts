@@ -59,7 +59,10 @@ test("curated gallery screenshots and deep links work on mobile", async ({
   }
   await expect(
     page.getByRole("link", { name: /Binary tree/i }),
-  ).toHaveAttribute("href", "/playground/practice-v1-invert-binary-tree/case-1/solution-1?view=code");
+  ).toHaveAttribute(
+    "href",
+    "/playground/practice-v1-invert-binary-tree/case-1/solution-1?view=code",
+  );
   await expect(
     page.getByRole("link", { name: "Browse Projects", exact: true }),
   ).toHaveAttribute("href", "/playground?view=browse");

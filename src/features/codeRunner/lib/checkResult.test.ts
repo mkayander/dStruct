@@ -91,3 +91,23 @@ it("checks both displays of the reviewed prefix answer", () => {
     ),
   ).toBe(false);
 });
+
+it("rejects a target count, an unreversed suffix and a row sum as solutions", () => {
+  expect(matchesExpectedSequence("0", "[0,1]", "practice-v1-two-sum")).toBe(
+    false,
+  );
+  expect(
+    matchesExpectedSequence(
+      "2 -> 3",
+      "[3,2,1]",
+      "practice-v1-reverse-linked-list",
+    ),
+  ).toBe(false);
+  expect(
+    matchesExpectedSequence(
+      "[1,1]",
+      "2",
+      "practice-v1-shortest-path-in-binary-matrix",
+    ),
+  ).toBe(false);
+});

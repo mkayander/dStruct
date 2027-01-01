@@ -71,7 +71,23 @@ const mazeChecks = [
   },
   expected,
 }));
+const originals = [
+  { slug: "invert-binary-tree", expected: [8, 10, 4, 13, 9, 6, 1] },
+  { slug: "two-sum", expected: [1, 2] },
+].map(({ slug, expected }) => {
+  const item = offlineExamples.find(({ project }) => project.slug === slug)!;
+  return {
+    example: {
+      slug,
+      code: item.solutions[0]!.code,
+      pythonCode: item.solutions[0]!.pythonCode,
+      args: item.cases[0]!.args,
+    },
+    expected,
+  };
+});
 const verified = [
+  ...originals,
   ...reviews,
   ...mazeChecks,
   ...authoredExercises,
@@ -349,7 +365,8 @@ for exercise in json.load(sys.stdin):
             example.slug.includes("reverse-linked-list") &&
               Array.isArray(expected)
               ? "[" + expected.join(" -> ") + "]"
-              : example.slug === scenes[1].slug ||
+              : example.slug === "invert-binary-tree" ||
+                  example.slug === scenes[1].slug ||
                   example.slug === "practice-v1-invert-binary-tree"
                 ? "Binary Tree " + JSON.stringify(expected)
                 : safeStringify(expected),
