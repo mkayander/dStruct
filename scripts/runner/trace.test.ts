@@ -145,6 +145,7 @@ events=[]
 def _observe(item):
     events.append(json.loads(item))
     return len(events)<256
+_restricted=False
 _job=sys.stdin.read()
 tree=ast.parse(pathlib.Path("scripts/runner/trace.py").read_text(encoding="utf-8"))
 last=tree.body.pop()

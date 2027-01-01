@@ -99,6 +99,10 @@ async function boot(language: Job["language"]) {
         {
           version: PROTOCOL_VERSION,
           type: "ready",
+          ...(language === "python" &&
+          reply.data.pythonProfile === "algorithms-v1"
+            ? { pythonProfile: "algorithms-v1" }
+            : {}),
           language,
           interruptible: !!interrupt && reply.data.interruptible === true,
         },

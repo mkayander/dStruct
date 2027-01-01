@@ -42,7 +42,10 @@ for (const isolated of [false, true])
         expect(new URL(page.url()).origin).toBe(app);
         if (isolated)
           expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
-        for (const cancel of [true, false]) {
+        for (const mode of language === "python"
+          ? ["stop", "fresh", "sum"]
+          : ["stop", "sum"]) {
+          const cancel = mode === "stop";
           // Worker observations are available reliably in Chromium.
           const closed =
             isolated && cancel && browserName === "chromium"
@@ -59,7 +62,7 @@ for (const isolated of [false, true])
                   )
               : null;
           const result = await page.evaluate(
-            async ({ runner, language, cancel, version, isolated }) => {
+            async ({ runner, language, cancel, version, isolated, mode }) => {
               let stopTime = 0;
               const iframe = document.createElement("iframe");
               iframe.sandbox.add("allow-scripts", "allow-same-origin");
@@ -130,13 +133,16 @@ for (const isolated of [false, true])
                     id,
                     version,
                     language,
-                    code: cancel
-                      ? language === "javascript"
-                        ? "function total(nums){globalThis.fixture=42;while(true){nums[0]++}}"
-                        : "def total(nums):\n    global fixture\n    fixture=42\n    while True:\n        nums[0]+=1"
-                      : language === "javascript"
-                        ? "function total(nums) { if([typeof fixture, typeof fetch, typeof indexedDB, typeof postMessage, typeof Worker].some(kind=>kind!=='undefined'))return -1;let sum = 0; for(const n of nums) sum += n; return sum; }"
-                        : "def total(nums):\n    assert 'fixture' not in globals()\n    return sum(nums)",
+                    code:
+                      mode === "fresh"
+                        ? "def total(nums):\n    return fixture"
+                        : cancel
+                          ? language === "javascript"
+                            ? "function total(nums){globalThis.fixture=42;while(true){nums[0]++}}"
+                            : "fixture=42\ndef total(nums):\n    while True:\n        nums[0]+=1"
+                          : language === "javascript"
+                            ? "function total(nums) { if([typeof fixture, typeof fetch, typeof indexedDB, typeof postMessage, typeof Worker].some(kind=>kind!=='undefined'))return -1;let sum = 0; for(const n of nums) sum += n; return sum; }"
+                            : "def total(nums):\n    return sum(nums)",
                     entry: "total",
                     input: "[[2,3,7]]",
                     stdin: "",
@@ -160,7 +166,14 @@ for (const isolated of [false, true])
                 iframe.remove();
               }
             },
-            { runner, language, cancel, version: PROTOCOL_VERSION, isolated },
+            {
+              runner,
+              language,
+              cancel,
+              version: PROTOCOL_VERSION,
+              isolated,
+              mode,
+            },
           );
           expect(result.interruptible).toBe(isolated);
           if (closed) {
@@ -177,6 +190,13 @@ for (const isolated of [false, true])
               expect(reply.start).toBe(count);
               count += reply.events.length;
             }
+          }
+          if (mode === "fresh") {
+            expect(replies.at(-1)).toMatchObject({
+              type: "error",
+              message: expect.stringContaining("NameError"),
+            });
+            continue;
           }
           expect(count).toBeGreaterThan(0);
           if (cancel) {
@@ -226,11 +246,16 @@ for (const language of ["javascript", "python"] as const) {
     const live = await page.request.get(endpoint);
     // Pin the expected rollout explicitly. A rollback must restore a 404.
     const beta = process.env.DSTRUCT_EXPECT_JS_BETA === "1";
-    expect(live.status()).toBe(beta ? 200 : 404);
+    const python = process.env.DSTRUCT_EXPECT_PYTHON_BETA === "1";
+    const tracing = process.env.DSTRUCT_EXPECT_TRACE === "1";
+    expect(live.status()).toBe(beta || python ? 200 : 404);
     expect(await live.json()).toEqual({
       version: PROTOCOL_VERSION,
-      languages: beta ? ["javascript"] : [],
-      tracing: false,
+      languages: [
+        ...(beta ? ["javascript"] : []),
+        ...(python ? ["python"] : []),
+      ],
+      tracing,
       graphics: false,
     });
     expect(live.headers()["cache-control"]).toContain("no-store");
