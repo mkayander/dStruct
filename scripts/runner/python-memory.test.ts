@@ -274,6 +274,7 @@ for source in [
 assert "error" in check("def solve(): return 1", "Solution.solve")
 assert "error" in check("def solve(): return 1", "len")
 for trace in [True, False]:
+    assert check("def solve(): return sum(range(4), start=8)", trace=trace)["value"] == "14"
     assert check("from math import sqrt\ndef solve(): return int(sqrt(49))", trace=trace)["value"] == "7"
     assert check("def solve():\n    def tri(n): return n+tri(n-1) if n else 0\n    return tri(6)", trace=trace)["value"] == "21"
     assert check("def solve(): return [num for num in range(3)].count(1)", trace=trace)["value"] == "1"

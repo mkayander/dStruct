@@ -11,6 +11,12 @@ def as_text(value=""):
     return str(value)
 
 
+def interruptible_sum(iterable, /, start=0):
+    # Native range reduction can stay inside C until Chromium's delayed kill.
+    # Return to Python between values so Pyodide can observe the interrupt.
+    return sum((item for item in iterable), start)
+
+
 def make_buffer(source=0):
     return bytearray(source)
 
@@ -28,9 +34,15 @@ def algorithm_program(source, entry):
     allowed = {name: getattr(builtins, name) for name in """
         abs all any bool chr dict divmod enumerate filter float frozenset
         int iter len list map max min next ord range reversed round set
-        sorted sum tuple zip
+        sorted tuple zip
         """.split()}
-    allowed.update(str=as_text, print=show, input=read_line, bytearray=make_buffer)
+    allowed.update(
+        str=as_text,
+        print=show,
+        input=read_line,
+        bytearray=make_buffer,
+        sum=interruptible_sum,
+    )
     helpers = {
         "collections": {"deque": deque},
         "heapq": {
