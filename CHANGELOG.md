@@ -1,3 +1,15 @@
+# [1.417.0](https://github.com/mkayander/dStruct/compare/v1.416.0...v1.417.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** cancel formatting directly on run and language change ([a330b2d](https://github.com/mkayander/dStruct/commit/a330b2dfba2030ab486d37144b43788d34a70a9e))
+
+
+### Features
+
+* **pip:** format JavaScript and Python locally with undo and draft protection ([0cdf0b7](https://github.com/mkayander/dStruct/commit/0cdf0b70b2afb2e9cd1630316782dab2e9fd0f9a))
+
 # [1.416.0](https://github.com/mkayander/dStruct/compare/v1.415.0...v1.416.0) (2027-01-01)
 
 
