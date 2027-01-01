@@ -43,6 +43,11 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
     }),
   ).toHaveCount(0);
   await waitForPlaygroundMonacoEditor(page);
+  await expect(editor).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(editor.locator(".monaco-editor-background").first()).toHaveCSS(
+    "background-color",
+    "rgba(0, 0, 0, 0)",
+  );
   const geometry = () =>
     Promise.all([
       editor.boundingBox(),
@@ -149,6 +154,10 @@ test("Pip supports wheel, pinch and keyboard zoom without extra buttons", async 
   await page.getByRole("button", { name: "Show app bar" }).click();
   await expect(bar).toBeVisible();
   const reset = page.getByRole("button", { name: "Reset", exact: true });
+  const column = page.getByRole("main").locator(":scope > section").first();
+  await expect(column).toHaveCSS("background-image", "none");
+  await expect(column).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(column).toHaveCSS("box-shadow", "none");
   await map.press("+");
   await expect(map).toHaveAccessibleName(/115%/);
   await map.press("-");
