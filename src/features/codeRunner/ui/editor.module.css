@@ -156,6 +156,26 @@
   max-height: 30%;
   overflow: auto;
 }
+.starter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 8px 12px;
+  color: var(--ds-secondary);
+  font: 500 13px/1.5 var(--ds-font-body);
+  max-height: 30%;
+  overflow: auto;
+  flex: none;
+}
+.starter a {
+  color: var(--ds-action);
+}
+@media (max-height: 540px) {
+  .starter {
+    padding-block: 3px;
+    max-height: 34px;
+  }
+}
 .offline {
   padding: 6px 12px;
   background: color-mix(in srgb, var(--ds-warning) 8%, transparent);

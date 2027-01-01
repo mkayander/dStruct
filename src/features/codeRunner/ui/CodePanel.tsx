@@ -1,5 +1,6 @@
 import type * as monaco from "monaco-editor";
 import { useSession } from "next-auth/react";
+import Link from "next/link";
 import React, {
   startTransition,
   useCallback,
@@ -49,7 +50,10 @@ import {
   projectSlice,
   selectIsEditable,
 } from "#/features/project/model/projectSlice";
+import { lessonSlug } from "#/features/studio/lesson";
+import { scenes, studioHref } from "#/features/studio/manifest";
 import { selectIsEditingNodes } from "#/features/treeViewer/model/editorSlice";
+import { localePathForPage } from "#/i18n/localePathForPage";
 import { api } from "#/shared/api";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 import { usePlaygroundSlugs } from "#/shared/hooks/usePlaygroundSlugs";
@@ -73,7 +77,7 @@ export const CodePanel: React.FC<CodePanelProps> = ({ onRunComplete }) => {
   const session = useSession();
   const trpcUtils = api.useUtils();
 
-  const { LL } = useI18nContext();
+  const { LL, locale } = useI18nContext();
   const isMobile = Boolean(onRunComplete);
 
   const [runMode, setRunMode] = useSearchParam<"structure" | "benchmark">(
@@ -644,6 +648,30 @@ export const CodePanel: React.FC<CodePanelProps> = ({ onRunComplete }) => {
             <SolutionSelectBar selectedProject={selectedProject} />
           )}
           <SolutionComplexityLabel solution={currentSolution} />
+        </div>
+      )}
+      {serverInitialData?.projectBySlug?.id === "studio:tree-v1" && (
+        <div className={styles.starter}>
+          <span>{LL.START_TREE_GOAL()}</span>
+          <Link
+            prefetch={false}
+            href={studioHref(locale, scenes[0], 0, language === "python")}
+          >
+            {LL.START_TREE_TRY()}
+          </Link>
+          <Link
+            prefetch={false}
+            href={
+              localePathForPage(
+                locale,
+                "/playground/" + lessonSlug + "/case-1/solution-1",
+              ) +
+              "?view=code&demo=debug" +
+              (language === "python" ? "&language=python" : "")
+            }
+          >
+            {LL.LESSON_CTA()}
+          </Link>
         </div>
       )}
       {serverInitialData?.projectBySlug?.id.startsWith("offline:") && (

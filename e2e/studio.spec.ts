@@ -5,6 +5,56 @@ import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor"
 
 test.use({ reducedMotion: "reduce" });
 
+test("Home keeps the first replay and editor link within reach", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [
+    [1212, 799],
+    [1280, 800],
+    [1024, 768],
+    [1440, 900],
+    [390, 844],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await page.evaluate(() => window.scrollTo(0, 0));
+    for (const control of [
+      page.getByTestId("cta-to-playground"),
+      page.getByRole("button", { name: "Step back" }),
+      page.locator("main button[data-primary=true]").first(),
+      page.getByRole("button", { name: "Step forward" }),
+      page.locator('main input[type="range"]').first(),
+    ]) {
+      await expect(control, String(width)).toBeInViewport({ ratio: 0.99 });
+    }
+  }
+});
+
+test("bare mobile Playground resumes the starter draft", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/playground");
+  await dismissCookieBannerIfVisible(page);
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(page).toHaveURL(/studio-invert-tree-v1\/case-1\/solution-1\?/);
+  const editor = page.locator(".monaco-editor .view-lines:visible").first();
+  await editor.locator(".view-line").first().click();
+  await page.keyboard.press("ControlOrMeta+Home");
+  await page.keyboard.insertText("/*resume-check*/");
+  await expect(editor).toContainText("resume-check");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(editor).not.toContainText("resume-check");
+  await page.keyboard.press("ControlOrMeta+y");
+  await expect(editor).toContainText("resume-check");
+  await expect(
+    page.getByRole("img", { name: "Draft saved in this browser" }),
+  ).toBeAttached();
+  await page.goto("/playground");
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(editor).toContainText("resume-check");
+});
+
 test("one stage keeps the selected operation, source and link in sync", async ({
   page,
 }) => {
@@ -20,6 +70,12 @@ test("one stage keeps the selected operation, source and link in sync", async ({
     await expect(page.locator("canvas[data-renderer]")).toHaveCount(1);
     await expect(
       page.getByRole("link", { name: /Edit this example/ }).first(),
+    ).toHaveAttribute("href", new RegExp("demo=" + key + "&step=1$"));
+    await expect(
+      page
+        .locator("#landing-capabilities-heading")
+        .locator("..")
+        .getByRole("link", { name: /Edit this example/ }),
     ).toHaveAttribute("href", new RegExp("demo=" + key + "&step=1$"));
     const code = page.getByRole("button", { name: "View code" });
     await code.click();

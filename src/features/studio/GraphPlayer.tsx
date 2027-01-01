@@ -51,11 +51,13 @@ export default function GraphPlayer({
   initialStep,
   onStep,
   onExample,
+  onNote,
 }: {
   liveAction?: ReactNode;
   example?: GraphExample;
   initialStep?: string | null;
   onStep?: (index: number) => void;
+  onNote?: (note: string) => void;
   onExample?: (example: GraphExample | undefined) => void;
 }) {
   const initial = example?.method ?? "BFS";
@@ -107,9 +109,10 @@ export default function GraphPlayer({
   );
   // The hero link follows the same operation as the visible player.
   useEffect(() => {
+    onNote?.(moment.note);
     onExample?.(published);
     onStep?.(index);
-  }, [published, index, onExample, onStep]);
+  }, [published, index, onExample, onStep, onNote, moment.note]);
   // Keep the editor modal and restore the invoking button on dismissal.
   useEffect(() => {
     if (!expanded) {
@@ -250,6 +253,7 @@ export default function GraphPlayer({
                         onClick={() => setCode(!code)}
                       >
                         <Glyph name="code" />
+                        {!liveAction && <span>{LL.CODE()}</span>}
                       </Control>
                     )}
                     <LiveSound

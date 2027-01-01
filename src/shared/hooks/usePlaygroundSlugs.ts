@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo } from "react";
 
 import { projectSlice } from "#/features/project/model/projectSlice";
@@ -15,12 +16,14 @@ export const usePlaygroundSlugs = () => {
   const dispatch = useAppDispatch();
   const route = usePlaygroundRoute();
 
+  const python = useSearchParams()?.get("language") === "python";
+  // Persist the language with the route, without storing code or arbitrary query data.
   useEffect(() => {
     if (!route?.slug[0]) {
       return;
     }
-    setLastPlaygroundPath(route.pathname);
-  }, [route]);
+    setLastPlaygroundPath(route.pathname + (python ? "?language=python" : ""));
+  }, [route, python]);
 
   return useMemo(() => {
     if (!route) {

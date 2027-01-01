@@ -13,6 +13,7 @@ import {
 } from "react";
 
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
+import home from "#/features/homePage/ui/studio/home.module.css";
 import type { Locales } from "#/i18n/i18n-types";
 import { localePathForPage } from "#/i18n/localePathForPage";
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
@@ -20,6 +21,7 @@ import { Control, Glyph, Select } from "#/shared/ui/studio/Controls";
 import ui from "#/shared/ui/studio/controls.module.css";
 
 import type { GraphExample } from "./graphExamples";
+import { lessonSlug } from "./lesson";
 import { families, type Scene, scenes, studioHref } from "./manifest";
 import { MazeFrontier } from "./MazeFrontier";
 import { recording } from "./recording";
@@ -28,7 +30,7 @@ import { SourcePanel, usePython } from "./SourcePanel";
 import { pythonStep } from "./starters";
 import styles from "./studio.module.css";
 import { useStageFocus } from "./useStageFocus";
-import { watchScene } from "./watch";
+import { variableName, watchScene } from "./watch";
 
 const GraphPlayer = lazy(() => import("./GraphPlayer"));
 
@@ -131,6 +133,12 @@ export function StudioHero({
   const python = usePython();
   const [graph, setGraph] = useState(false);
   const [graphExample, setGraphExample] = useState<GraphExample>();
+  const [graphNote, setGraphNote] = useState("");
+  const trace = useMemo(() => recording(scene), [scene]);
+  const moment = trace.steps[step] ?? trace.steps[0]!;
+  const selectedSource = python
+    ? pythonStep(scene, moment)
+    : { source: trace.src, line: moment.line };
   const target = graph ? graphExample : scene;
   function choose(item: Scene) {
     if (item !== scene || graph) {
@@ -140,7 +148,7 @@ export function StudioHero({
     }
   }
   const { LL } = useI18nContext();
-  return (
+  const hero = (
     <section className={styles.hero}>
       <div className={styles.lead}>{children}</div>
       <div className={styles.gallery}>
@@ -206,13 +214,18 @@ export function StudioHero({
         </a>
         {graph ? (
           <Suspense fallback={<p>Loading graph…</p>}>
-            <GraphPlayer onExample={setGraphExample} onStep={setStep} />
+            <GraphPlayer
+              onNote={setGraphNote}
+              onExample={setGraphExample}
+              onStep={setStep}
+            />
           </Suspense>
         ) : (
           <>
             <Comparison key={scene.mode} scene={scene} choose={choose} />
             <Player
               key={scene.id}
+              sharedTrace={trace}
               scene={scene}
               intro={scene === scenes[0]}
               onStep={setStep}
@@ -239,10 +252,85 @@ export function StudioHero({
       )}
     </section>
   );
+  return (
+    <>
+      {hero}
+      <div className={home.body}>
+        <section className={home.swap}>
+          <div>
+            <span className={ui.label}>
+              {target?.title ?? "Graph"} · {step + 1}
+            </span>
+            <h2 id="landing-capabilities-heading">
+              {graph
+                ? graphNote || LL.STUDIO_CHALLENGE()
+                : scene === scenes[0] && step === 0
+                  ? LL.STUDIO_WORKED()
+                  : moment.event.replace(/<\/?b>/g, "")}
+            </h2>
+            <p>
+              {graph
+                ? !target
+                  ? LL.STUDIO_LOCAL_GRAPH()
+                  : graphExample?.method === "Dijkstra"
+                    ? LL.STUDIO_PRIORITY_RULE()
+                    : graphExample?.method === "DFS"
+                      ? LL.STUDIO_DFS_RULE()
+                      : LL.STUDIO_QUEUE_RULE()
+                : scene === scenes[0] && step === 0
+                  ? LL.STUDIO_SWAP()
+                  : moment.reason}
+            </p>
+            {target && (
+              <Link
+                href={studioHref(locale, target, step, python)}
+                prefetch={false}
+              >
+                {LL.STUDIO_EDIT()} ↗
+              </Link>
+            )}
+          </div>
+          {!graph && scene === scenes[0] && step === 0 ? (
+            <div className={home.diagram}>
+              <div>
+                Before <b>7</b>
+                <span>···</span>
+                <b>1</b>
+              </div>
+              <div>
+                After <b>1</b>
+                <span>···</span>
+                <b>7</b>
+              </div>
+            </div>
+          ) : !graph ? (
+            <code className={styles.snippet}>
+              {selectedSource.source.split("\n")[selectedSource.line - 1]}
+            </code>
+          ) : null}
+        </section>
+        <Link
+          className={home.lesson}
+          prefetch={false}
+          href={
+            localePathForPage(
+              locale,
+              "/playground/" + lessonSlug + "/case-1/solution-1",
+            ) +
+            "?view=code&demo=debug" +
+            (python ? "&language=python" : "")
+          }
+        >
+          {LL.LESSON_CTA()} →
+        </Link>
+      </div>
+    </>
+  );
 }
 
 type PlayerProps = {
   liveAction?: ReactNode;
+  sharedTrace?: ReturnType<typeof recording>;
   scene: Scene;
   initial?: number;
   intro?: boolean;
@@ -250,6 +338,7 @@ type PlayerProps = {
 };
 
 export function Player({
+  sharedTrace,
   liveAction,
   scene,
   intro = false,
@@ -257,7 +346,10 @@ export function Player({
   onStep,
 }: PlayerProps) {
   const { LL } = useI18nContext();
-  const trace = useMemo(() => recording(scene), [scene]);
+  const trace = useMemo(
+    () => sharedTrace ?? recording(scene),
+    [scene, sharedTrace],
+  );
   const mount = useRef<HTMLDivElement>(null);
   const stage = useRef<Stage | null>(null);
 
@@ -281,6 +373,30 @@ export function Player({
   const python = usePython();
   const { playing, step, sound, fallback } = status;
   const operation = trace.steps[step]!;
+  const [dismissed, setDismissed] = useState(false);
+  const watch = watchScene(scene, trace, step);
+  const current = watch.updates.at(-1);
+  // A swap repeats the last pointer positions. Compare writes within this call only.
+  const prior =
+    current &&
+    watch.updates.findLast(
+      (update) =>
+        update.frame === current.frame &&
+        Object.entries(current.values).some(
+          ([key, value]) =>
+            update.values[key] !== undefined && update.values[key] !== value,
+        ),
+    )?.values;
+  const change =
+    !liveAction &&
+    step > 0 &&
+    !playing &&
+    !dismissed &&
+    !code &&
+    prior &&
+    Object.entries(current.values).find(
+      ([key, value]) => prior[key] !== undefined && prior[key] !== value,
+    );
   const last = trace.steps.length - 1;
   // Keep the stage outside the React tree. Discard imports that finish after navigation.
   useEffect(() => {
@@ -348,7 +464,7 @@ export function Player({
           aria-label={LL.STUDIO_CODE()}
         >
           <Glyph name="code" />
-          <span>{LL.STUDIO_CODE()}</span>
+          <span>{liveAction ? LL.STUDIO_CODE() : LL.CODE()}</span>
         </Control>
         <Control
           aria-label={LL.STUDIO_SOUND()}
@@ -384,7 +500,18 @@ export function Player({
             aria-description={ready ? LL.STUDIO_KEYS() : undefined}
             tabIndex={ready ? 0 : undefined}
           />
-          {ready && adjusted === undefined && (
+          {change && (
+            <button
+              type="button"
+              className={styles.change}
+              onClick={() => setDismissed(true)}
+            >
+              {variableName(change[0], python)} {prior[change[0]]} → {change[1]}{" "}
+              <span aria-hidden="true">×</span>
+              <span className={styles.sr}>{LL.CLOSE_CHANGE()}</span>
+            </button>
+          )}
+          {!change && ready && adjusted === undefined && (
             <div className={styles.hint} aria-hidden="true">
               <span>{LL.STUDIO_CAMERA()}</span>
               <span>{LL.STUDIO_TOUCH()}</span>
@@ -408,7 +535,7 @@ export function Player({
           <SourcePanel
             label={trace.meta[3]}
             onInspect={scene.mode === 0 ? inspectRanges : undefined}
-            watch={watchScene(scene, trace, step)}
+            watch={watch}
             onPause={() => stage.current?.pause()}
             position={step}
             playing={playing}

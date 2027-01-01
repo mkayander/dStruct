@@ -58,6 +58,10 @@ export function studioHref(
   );
 }
 
+export function starterPath(basePath: string) {
+  return basePath + "/" + families[1].slug + "/case-1/solution-1";
+}
+
 export function readStep(value: string | null, length: number) {
   if (!value || !/^(?:0|[1-9]\d{0,2})$/.test(value)) return 0;
   const step = Number(value);
