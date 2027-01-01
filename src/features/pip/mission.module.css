@@ -772,3 +772,89 @@
     transform: rotate(360deg);
   }
 }
+
+/* Keep the same grid, editor height and task overlay while chunks arrive. */
+.shell[role="status"] :is(.row, .heading),
+.stub {
+  min-height: 44px;
+}
+.shell[role="status"] .heading .stub {
+  min-height: 0;
+}
+.stub,
+.line,
+.solver:empty::before,
+.solver [data-testid="playground-monaco-editor-loading"]::before {
+  display: block;
+  background: #98bfef20;
+  border-radius: 12px;
+}
+.line {
+  height: 10px;
+  width: 84%;
+}
+.shell[role="status"] p {
+  display: flex;
+  align-items: center;
+  height: 1lh;
+}
+.shell[role="status"] .row .line {
+  width: 110px;
+}
+.extra {
+  display: grid;
+  align-items: center;
+  width: 42%;
+  grid-auto-rows: 38px;
+}
+.shell[role="status"] .brief > .line {
+  margin-top: 10px;
+}
+.shell[role="status"] .brief > .line:last-child {
+  width: 60%;
+  margin-bottom: 6px;
+}
+.solver:empty::before,
+.solver [data-testid="playground-monaco-editor-loading"]::before {
+  content: "";
+  margin: 18px 0 0 44px;
+  width: 62%;
+  height: 10px;
+  box-shadow:
+    20px 22px #98bfef18,
+    40px 44px #98bfef20,
+    20px 88px #98bfef18,
+    0 110px #98bfef20;
+}
+.viewport:empty,
+.viewport:has(canvas:not([width])) {
+  display: grid;
+  place-items: center;
+}
+.viewport:empty::before,
+.viewport:has(canvas:not([width]))::before {
+  content: "";
+  grid-area: 1/1;
+  width: min(64%, 48vh);
+  aspect-ratio: 1;
+  background: linear-gradient(90deg, #87c4ff24 94%, transparent 94%) 0 0 / 20%
+    100%;
+  mask-image: linear-gradient(black 94%, transparent 94%);
+  mask-size: 100% 20%;
+  transform: scaleY(0.7) rotate(35deg);
+  pointer-events: none;
+}
+@media (max-width: 850px) {
+  .extra {
+    grid-auto-rows: 60px;
+  }
+  .viewport:empty {
+    height: max(215px, min(78vw, 40vh));
+  }
+  .viewport canvas:not([width]) {
+    grid-area: 1/1;
+  }
+  .shell[role="status"] .brief {
+    min-height: clamp(105px, calc(220px - 13.33vw), 168px);
+  }
+}
