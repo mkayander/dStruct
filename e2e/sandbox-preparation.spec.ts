@@ -84,3 +84,37 @@ test("a Python choice prepares one blank interpreter and Run claims it during st
   await expect(source).toHaveValue("def total(value):\n    return value * 7");
   await expect(output).toBeEmpty();
 });
+
+test("Python rejects growth past the linear memory limit and retries in a fresh frame", async ({
+  page,
+}) => {
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const frame = page.locator('iframe[title="Isolated execution"]');
+  const output = page.locator("main output");
+  const source = page.getByLabel("Source code", { exact: true });
+  const input = page.getByLabel(/Arguments .*JSON/);
+  let starts = 0;
+  page.on("request", (request) => {
+    if (request.url() === runner + "/") starts++;
+  });
+  await page.goto("http://localhost:3113/playground?view=sandbox", {
+    waitUntil: "domcontentloaded",
+  });
+  await dismissCookieBannerIfVisible(page);
+  await button("Python").click();
+  await button("Plain text").click();
+  const draft =
+    "def allocate(size):\n    return len(bytearray(size * 1024 * 1024))";
+  await source.fill(draft);
+  await input.fill("[129]");
+  await button("Run").click();
+  await expect(output).toContainText("MemoryError", { timeout: 35000 });
+  await expect(frame).toHaveCount(0);
+  await expect(source).toHaveValue(draft);
+  await input.fill("[2]");
+  await button("Run").click();
+  await expect(output).toContainText("2097152", { timeout: 35000 });
+  await expect(frame).toHaveCount(0);
+  expect(starts).toBe(2);
+});
