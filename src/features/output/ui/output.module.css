@@ -93,3 +93,20 @@
 .warning {
   color: var(--ds-warning);
 }
+
+.values {
+  display: flex;
+  gap: 2px 16px;
+  flex-wrap: wrap;
+  color: var(--ds-text);
+}
+.values code {
+  font: 600 13px var(--ds-font-mono);
+}
+.summary {
+  color: var(--ds-warning);
+  font: 500 13px/20px var(--ds-font-body);
+  padding: 0 12px 6px;
+  overflow-wrap: anywhere;
+  overflow: auto;
+}

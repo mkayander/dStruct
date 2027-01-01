@@ -56,24 +56,19 @@ export function serializeBinaryTreeLevelOrderWithIds(
 
   const queue: TreeNodeData[] = [rootNode];
 
-  while (queue.length > 0) {
-    const node = queue.shift();
-    if (!node) continue;
-
-    const leftId = node.childrenIds[0];
-    const rightId = node.childrenIds[1];
-
-    const leftChild = leftId ? dataMap[leftId] : undefined;
-    const rightChild = rightId ? dataMap[rightId] : undefined;
-
-    levelOrder.push(leftChild?.value ?? null);
-    nodeIds.push(leftChild?.id ?? null);
-
-    levelOrder.push(rightChild?.value ?? null);
-    nodeIds.push(rightChild?.id ?? null);
-
-    if (leftChild) queue.push(leftChild);
-    if (rightChild) queue.push(rightChild);
+  const seen = new Set([rootNode.id]);
+  for (const node of queue) {
+    for (const childId of [node.childrenIds[0], node.childrenIds[1]]) {
+      const child = childId ? dataMap[childId] : undefined;
+      if (childId && !child) return null;
+      if (child) {
+        if (seen.has(child.id)) return null;
+        seen.add(child.id);
+        queue.push(child);
+      }
+      levelOrder.push(child?.value ?? null);
+      nodeIds.push(child?.id ?? null);
+    }
   }
 
   trimTrailingNullPairs(levelOrder, nodeIds);
@@ -99,9 +94,11 @@ export function serializeLinkedListWithIds(
   const nodeIds: string[] = [];
 
   let currentId: string | null | undefined = treeData.rootId;
+  const seen = new Set<string>();
   while (currentId) {
     const node: TreeNodeData | undefined = dataMap[currentId];
-    if (!node) break;
+    if (!node || seen.has(node.id)) return null;
+    seen.add(node.id);
     values.push(node.value ?? null);
     nodeIds.push(node.id);
     currentId = node.childrenIds[0];

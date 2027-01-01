@@ -12,6 +12,7 @@ import { practice, practiceSlug } from "#/features/studio/practice";
 import { fixture } from "#/features/studio/recording";
 
 const reviewedInversions = new Map([
+  ["[1,2,3,4,null,6,7]", "[1,3,2,7,6,null,4]"],
   ["[1,2,3,4,5,6,7]", "[1,3,2,7,6,5,4]"],
   ["[4,2,7,1,3,6,9]", "[4,7,2,9,6,3,1]"],
   ["[8,4,10,1,6,9,13]", "[8,10,4,13,9,6,1]"],
@@ -104,15 +105,20 @@ export function reviewedExpectation(
   return (tree && expectedInversion(tree.levelOrder)) || undefined;
 }
 
-export function matchesExpectedSequence(
+type Comparison = {
+  matches: boolean;
+  difference?: { index: number; expected?: string; actual?: string };
+};
+
+export function compareResult(
   output: string,
   expected: string,
   slug?: string,
-) {
+): Comparison {
   try {
     if (graphExamples.some((item) => item.slug === slug)) {
       const route = JSON.parse(expected);
-      return output === route || output === "'" + route + "'";
+      return { matches: output === route || output === "'" + route + "'" };
     }
     let normalized = output.trim().replace(/^Binary Tree /, "");
     if (
@@ -121,7 +127,7 @@ export function matchesExpectedSequence(
     ) {
       if (normalized.startsWith("[") && normalized.endsWith("]"))
         normalized = normalized.slice(1, -1);
-      if (!/^-?\d+(?: -> -?\d+)*$/.test(normalized)) return false;
+      if (!/^-?\d+(?: -> -?\d+)*$/.test(normalized)) return { matches: false };
       normalized = "[" + normalized.split(" -> ").join(",") + "]";
     }
     const value = JSON.parse(
@@ -131,18 +137,43 @@ export function matchesExpectedSequence(
           ? "false"
           : normalized,
     );
-    if (
-      slug === practiceSlug("two-sum") &&
-      Array.isArray(value) &&
-      value.length === 2
-    ) {
-      return (
-        JSON.stringify(value) === expected ||
-        JSON.stringify([value[1], value[0]]) === expected
-      );
+
+    if (JSON.stringify(value) === expected) return { matches: true };
+    // Index order has no meaning in Two Sum. A positional mismatch would
+    // incorrectly suggest that a correct index belongs in a fixed slot.
+    if (slug === practiceSlug("two-sum"))
+      return {
+        matches:
+          Array.isArray(value) &&
+          value.length === 2 &&
+          JSON.stringify([value[1], value[0]]) === expected,
+      };
+    const target: unknown = JSON.parse(expected);
+    if (Array.isArray(value) && Array.isArray(target)) {
+      for (
+        let index = 0;
+        index < Math.max(target.length, value.length);
+        index++
+      ) {
+        const wanted = JSON.stringify(target[index]);
+        const actual = JSON.stringify(value[index]);
+        if (wanted !== actual)
+          return {
+            matches: false,
+            difference: { index, expected: wanted, actual },
+          };
+      }
     }
-    return JSON.stringify(value) === expected;
+    return { matches: false };
   } catch {
-    return false;
+    return { matches: false };
   }
+}
+
+export function matchesExpectedSequence(
+  output: string,
+  expected: string,
+  slug?: string,
+) {
+  return compareResult(output, expected, slug).matches;
 }

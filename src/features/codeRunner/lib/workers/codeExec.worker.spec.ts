@@ -81,17 +81,31 @@ describe("codeExec.worker", () => {
     }
   });
 
-  it("isolates nested mutable arguments and local state across benchmark iterations", async () => {
-    const response = await requestWorkerAction(worker, "benchmark", {
-      type: "benchmark",
-      code: "let count = 0; return rows => [++count, rows[0].reverse()];",
-      input: [[[1, 2]]],
-      count: 4,
-    });
-    expect(response.output).toBe("[1, [2, 1]]");
-  });
+  it.each([3, 4])(
+    "isolates nested mutable arguments and local state across %s benchmark iterations",
+    async (count) => {
+      const input = [[[1, 2]]];
+      const response = await requestWorkerAction(worker, "benchmark", {
+        type: "benchmark",
+        code: "let count = 0; return rows => [++count, rows[0].reverse()];",
+        input,
+        count,
+      });
+      expect(response.output).toBe("[1, [2, 1]]");
+      expect(response.results).toHaveLength(count);
+      expect(input).toEqual([[[1, 2]]]);
+      const fresh = await requestWorkerAction(worker, "run", {
+        type: "run",
+        code: "let count = 0; return () => [++count, [1,2].reverse()];",
+        caseArgs: [],
+        treeStore: {},
+        arrayStore: {},
+      });
+      expect(fresh.output).toBe(response.output);
+    },
+  );
 
-  // afterAll(() => {
-  //   worker.terminate();
-  // });
+  afterAll(() => {
+    worker.terminate();
+  });
 });
