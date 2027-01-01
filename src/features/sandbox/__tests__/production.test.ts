@@ -146,3 +146,42 @@ it("starts a prepared production VM without a Run request and expires the permis
     vi.useRealTimers();
   }
 });
+
+it.each([undefined, "obsolete", "algorithms-v1"])(
+  "requires an approved hosted Python profile (%s)",
+  async (pythonProfile) => {
+    vi.stubGlobal("crossOriginIsolated", true);
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          Response.json({ version: 3, languages: ["python"] }),
+        ),
+    );
+    const { prepare } = await import("../client");
+    const ready = Promise.withResolvers<string>();
+    const prepared = prepare("python", ready.resolve);
+    const source = document.querySelector("iframe")!.contentWindow!;
+    window.dispatchEvent(
+      new MessageEvent("message", {
+        source,
+        origin: "https://dstruct-runner.vercel.app",
+        data: {
+          version: 3,
+          type: "ready",
+          language: "python",
+          pythonProfile,
+          interruptible: true,
+        },
+      }),
+    );
+    expect(await ready.promise).toContain(
+      pythonProfile === "algorithms-v1"
+        ? "Ready"
+        : "Isolated execution unavailable",
+    );
+    expect(prepared.available).toBe(pythonProfile === "algorithms-v1");
+    prepared.close();
+  },
+);

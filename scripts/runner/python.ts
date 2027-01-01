@@ -1,6 +1,7 @@
 import type { loadPyodide as loadRuntime } from "pyodide";
 
-import { eventSchema } from "../../src/features/sandbox/protocol";
+import { eventSchema, type Job } from "../../src/features/sandbox/protocol";
+import algorithms from "./algorithms.py";
 import { channel, listen } from "./channel";
 import harness from "./trace.py";
 
@@ -81,9 +82,17 @@ listen("python", async (assets) => {
     // callback. It now rejects every request, including the pinned files.
     for (const key of Object.keys(assets)) delete assets[key];
   }
+  // Only the explicit two-origin development lab accepts unrestricted Python.
+  const restricted = location.origin !== "http://127.0.0.1:4174";
+  if (restricted) {
+    py.runPython(algorithms);
+    if (py.runPython("callable(algorithm_program)") !== true)
+      throw Error("Python algorithm profile unavailable");
+  }
   if (interrupt) py.setInterruptBuffer(interrupt);
-  return (request) => {
+  const run = (request: Job) => {
     const output = channel(request);
+    py.globals.set("_restricted", restricted);
     py.globals.set("_job", JSON.stringify(request));
     py.globals.set("_observe", (step: string) => {
       if (output.full || typeof step !== "string" || step.length > 14000) {
@@ -95,9 +104,13 @@ listen("python", async (assets) => {
     });
     try {
       const result = JSON.parse(String(py.runPython(harness)));
-      output.done(result.value, result.argumentsAfter, result.stdout);
+      if (result.error) output.fail(new Error(result.error));
+      else output.done(result.value, result.argumentsAfter, result.stdout);
     } catch (error) {
-      output.fail(error);
+      output.fail(restricted ? new Error("Python execution failed.") : error);
     }
   };
+  return restricted
+    ? Object.assign(run, { pythonProfile: "algorithms-v1" })
+    : run;
 });

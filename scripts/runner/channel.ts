@@ -6,7 +6,7 @@ import type {
 } from "../../src/features/sandbox/protocol";
 
 type Assets = Record<string, ArrayBuffer>;
-type Run = (job: Job) => void;
+type Run = ((job: Job) => void) & { pythonProfile?: string };
 // Keep the flat v3 asset table readable by cached workers in both directions.
 type Bootstrap = {
   [file: string]: ArrayBuffer | Uint8Array<SharedArrayBuffer> | undefined;
@@ -79,6 +79,9 @@ export function listen(
       };
       globalThis.postMessage({
         type: "initialized",
+        ...(language === "python" && execute.pythonProfile
+          ? { pythonProfile: execute.pythonProfile }
+          : {}),
         interruptible,
         language,
         version: PROTOCOL_VERSION,

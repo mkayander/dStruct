@@ -139,7 +139,11 @@ export function prepare(
       }
       // A stale frame, a missing worker capability or soft navigation from
       // an ordinary document must never receive hosted guest source.
-      if (!window.crossOriginIsolated || event.data.interruptible !== true) {
+      if (
+        !window.crossOriginIsolated ||
+        event.data.interruptible !== true ||
+        (language === "python" && event.data.pythonProfile !== "algorithms-v1")
+      ) {
         fail("Isolated execution unavailable. Reload or switch browsers.");
         return;
       }

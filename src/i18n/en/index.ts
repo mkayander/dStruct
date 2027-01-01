@@ -37,7 +37,7 @@ const en: BaseTranslation = {
   SANDBOX_EXPORT: "Export code",
   SANDBOX_ADVANCED: "Inputs, limits and runtime",
   SANDBOX_RECORD: "Record steps",
-  SANDBOX_LIMITS: "Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Avoid secrets.",
+  SANDBOX_LIMITS: "Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Public Python supports functions, loops, containers and selected helpers. Classes, reflection, file access and general imports are unavailable. Avoid secrets.",
   SANDBOX_PREPARE: "Prepare next run",
   SANDBOX_PREPARING: "Preparing…",
   SANDBOX_PREPARE_HINT: "Download the interpreter without sending or running your code.",

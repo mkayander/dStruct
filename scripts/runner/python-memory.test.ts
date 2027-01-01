@@ -248,3 +248,38 @@ check("flood", [2,2,[[1,2],[2,1]]], """def solve(rows, cols, cells):
 `);
   },
 );
+
+test.skipIf(!binary)(
+  "hosted Python compiles only the reviewed algorithm subset",
+  () => {
+    runTraceChecks(String.raw`
+_restricted = True
+_observe = lambda item: True
+def check(source, entry="solve", trace=True):
+    global _job
+    _job=json.dumps(dict(code=source, entry=entry, stdin="ab", input="[]", trace=trace))
+    return json.loads(run_guest())
+assert "error" in check("def solve(): return 42")
+exec(pathlib.Path("scripts/runner/algorithms.py").read_text(encoding="utf-8"))
+for source in [
+    "import math", "from collections import Counter", "from math import sqrt as root",
+    "class Sample: pass", "def solve(arg: int): pass", "@staticmethod\ndef solve(): pass",
+    "def solve(): return 5\nsolve = len", "def solve(): return 1\nsolve = lambda: 5",
+    "def solve(): return 1\nsolve = str", "def solve(): return open('file')",
+    "def solve(): return globals()", "def solve(): return _job",
+    "def solve(): return 'text'.format()", "def solve(): return 'text'.upper",
+    "def solve(): return " + "1+"*100 + "1",
+]:
+    assert "error" in check(source), source
+assert "error" in check("def solve(): return 1", "Solution.solve")
+assert "error" in check("def solve(): return 1", "len")
+for trace in [True, False]:
+    assert check("from math import sqrt\ndef solve(): return int(sqrt(49))", trace=trace)["value"] == "7"
+    assert check("def solve():\n    def tri(n): return n+tri(n-1) if n else 0\n    return tri(6)", trace=trace)["value"] == "21"
+    assert check("def solve(): return [num for num in range(3)].count(1)", trace=trace)["value"] == "1"
+assert check("print(input().upper())", "", False)["stdout"]=="AB\n"
+del _restricted
+assert "error" in check("def solve(): return 42")
+`);
+  },
+);

@@ -9,15 +9,18 @@ from collections import defaultdict, deque
 from opcode import opname
 
 
-def execute(job, observe):
+def execute(job, observe, compiler=None):
     args = json.loads(job["input"])
     if type(args) is not list and not (
         type(args) is dict and all(type(key) is str for key in args)
     ):
         raise TypeError("Arguments must be a JSON array or named arguments object")
     entry = job["entry"]
-    program = compile(job["code"], "<playground>", "exec", dont_inherit=True)
-    namespace = {"__name__": "__main__"}
+    if compiler is not None:
+        program, namespace = compiler(job["code"], entry)
+    else:
+        program = compile(job["code"], "<playground>", "exec", dont_inherit=True)
+        namespace = {"__name__": "__main__"}
     ids = {}
     keep = []
     # Charge exact built-ins at first observation only. This limits the
@@ -309,6 +312,10 @@ def execute(job, observe):
                     raise ValueError("Choose a function or a public Solution method")
                 if owner not in namespace:
                     raise ValueError("Choose a defined function or leave the entry blank for a script")
+                if compiler is not None and (dot or type(namespace[entry]) is not types.FunctionType
+                                             or namespace[entry].__globals__ is not namespace
+                                             or namespace[entry].__code__.co_name != entry):
+                    raise ValueError("Python beta: choose a function defined in your program")
                 function = getattr(namespace[owner](), method) if dot else namespace[entry]
                 target = function.__func__ if type(function) is types.MethodType else function
                 if type(target) is types.FunctionType and target.__code__.co_flags & (0x20 | 0x80 | 0x200):
@@ -332,4 +339,21 @@ def execute(job, observe):
         sys.stdin = previous
 
 
-execute(json.loads(_job), _observe)
+def run_guest():
+    if globals().get("_restricted") is False:
+        return execute(json.loads(_job), _observe)
+    try:
+        if _restricted is not True or not callable(algorithm_program):
+            raise RuntimeError("Python algorithm profile unavailable")
+        return execute(json.loads(_job), _observe, algorithm_program)
+    except BaseException as error:
+        # Keep interpreter tracebacks and large guest errors inside linear memory.
+        message = type(error).__name__
+        if isinstance(error, SyntaxError) and error.lineno:
+            message += " on line " + str(error.lineno)
+        if error.args and type(error.args[0]) is str:
+            message += ": " + error.args[0][:350]
+        return json.dumps({"error": message})
+
+
+run_guest()
