@@ -1,3 +1,10 @@
+## [1.417.2](https://github.com/mkayander/dStruct/compare/v1.417.1...v1.417.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** reserve the responsive mission layout while the maze loads ([2f2f235](https://github.com/mkayander/dStruct/commit/2f2f235571751938ba8544eba9e779957d44344f))
+
 ## [1.417.1](https://github.com/mkayander/dStruct/compare/v1.417.0...v1.417.1) (2027-01-01)
 
 
