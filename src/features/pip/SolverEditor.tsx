@@ -71,6 +71,8 @@ export function SolverEditor({
           lineHeight: 22,
           padding: { top: 12, bottom: 12 },
           minimap: { enabled: false },
+          overviewRulerBorder: false,
+          hideCursorInOverviewRuler: true,
           wordWrap: "on",
           wrappingIndent: "same",
           tabSize: language === "python" ? 4 : 2,
@@ -83,6 +85,7 @@ export function SolverEditor({
           links: false,
           renderLineHighlightOnlyWhenFocus: true,
           scrollbar: {
+            useShadows: false,
             verticalScrollbarSize: 8,
             horizontalScrollbarSize: 8,
             alwaysConsumeMouseWheel: false,
