@@ -224,13 +224,16 @@ for (const language of ["javascript", "python"] as const) {
     await isolateParent(page);
     const endpoint = app + "/api/sandbox/availability";
     const live = await page.request.get(endpoint);
-    expect(live.status()).toBe(404);
+    // Pin the expected rollout explicitly. A rollback must restore a 404.
+    const beta = process.env.DSTRUCT_EXPECT_JS_BETA === "1";
+    expect(live.status()).toBe(beta ? 200 : 404);
     expect(await live.json()).toEqual({
       version: PROTOCOL_VERSION,
-      languages: [],
+      languages: beta ? ["javascript"] : [],
       tracing: false,
       graphics: false,
     });
+    expect(live.headers()["cache-control"]).toContain("no-store");
     const bundle = await build({
       entryPoints: ["src/features/sandbox/client.ts"],
       bundle: true,

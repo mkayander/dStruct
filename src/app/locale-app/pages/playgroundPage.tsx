@@ -97,6 +97,7 @@ export async function PlaygroundPage({
       <Mission
         key={viewer}
         viewer={viewer}
+        tracing={local || release.tracing}
         languages={local ? ["javascript", "python"] : release.languages}
       />
     );
