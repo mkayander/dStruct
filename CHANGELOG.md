@@ -1,3 +1,10 @@
+# [1.416.0](https://github.com/mkayander/dStruct/compare/v1.415.0...v1.416.0) (2027-01-01)
+
+
+### Features
+
+* **pip:** keep playback icons steady and make the timeline easier to scrub ([31ba6e2](https://github.com/mkayander/dStruct/commit/31ba6e2aa8e2c1747c6dae908acf0321f9a076fc))
+
 # [1.415.0](https://github.com/mkayander/dStruct/compare/v1.414.3...v1.415.0) (2027-01-01)
 
 
