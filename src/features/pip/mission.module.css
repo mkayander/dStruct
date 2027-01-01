@@ -707,3 +707,41 @@
     display: none;
   }
 }
+
+.format {
+  position: relative;
+}
+.format span:not(:empty) {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 6px);
+  right: -44px;
+  padding: 8px 12px;
+  width: max-content;
+  max-width: min(65vw, 260px);
+  border-radius: 10px;
+  color: var(--ds-text);
+  background: var(--ds-panel);
+  box-shadow: 0 6px 24px #02061788;
+  pointer-events: none;
+}
+
+.format[data-quiet="true"] span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spinning {
+    transform-origin: center;
+    animation: rotateFormat 900ms linear infinite;
+  }
+}
+@keyframes rotateFormat {
+  to {
+    transform: rotate(360deg);
+  }
+}

@@ -38,6 +38,9 @@ importers:
       '@apollo/client':
         specifier: ^3.14.1
         version: 3.14.1(@types/react@19.2.18)(graphql-ws@6.2.0(graphql@16.14.0)(ws@8.23.4))(graphql@16.14.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+      '@astral-sh/ruff-wasm-web':
+        specifier: 0.17.8
+        version: 0.17.8
       '@aws-sdk/client-s3':
         specifier: ^3.1194.0
         version: 3.1194.0
@@ -460,6 +463,9 @@ packages:
 
   '@asamuzakjp/css-color@3.2.0':
     resolution: {integrity: sha512-K1A6z8tS3XsmCMM86xoWdn7Fkdn9m6RSVtocUrJYIwZnFVkng/PvkEoWtOWmP+Scc6saYWHWZYbndEEXxl24jw==}
+
+  '@astral-sh/ruff-wasm-web@0.17.8':
+    resolution: {integrity: sha512-N8CIuIKhWHtZeLSU4uYX4QQ9mxqqrUFMbNRmr+AdpOWlM31dMumf9Mg7ABA+HwrulMKemK4Rd69U6K+0FDeQXw==}
 
   '@aws-sdk/checksums@3.1003.0':
     resolution: {integrity: sha512-W8qHobioYECJiH7Z6VvkFhkvpFKvN0Uup4MMYvSdWypZvHyd2bmeRwjpI/UWPHOUbYgU6RzoW39pr5YTkloj5Q==}
@@ -6842,6 +6848,8 @@ snapshots:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-tokenizer': 3.0.4
       lru-cache: 10.4.3
+
+  '@astral-sh/ruff-wasm-web@0.17.8': {}
 
   '@aws-sdk/checksums@3.1003.0':
     dependencies:

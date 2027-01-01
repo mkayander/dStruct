@@ -189,3 +189,110 @@ test("Pip supports wheel, pinch and keyboard zoom without extra buttons", async 
   await reset.click();
   await expect(map).toHaveAccessibleName(/100%/);
 });
+
+test("Pip formats both drafts locally, supports undo and preserves incomplete code", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const external: string[] = [];
+  const origin = new URL(page.url()).origin;
+  page.on("request", (request) => {
+    if (
+      request.url().startsWith("http") &&
+      new URL(request.url()).origin !== origin
+    )
+      external.push(new URL(request.url()).origin);
+  });
+  const button = page.getByRole("button", { name: "Format code", exact: true });
+  const language = page.getByRole("combobox", {
+    name: "Language",
+    exact: true,
+  });
+  const editor = page.getByTestId("pip-editor");
+  const lines = editor.locator(".view-lines:visible");
+  const mac = await page.evaluate(() =>
+    navigator.userAgent.includes("Macintosh"),
+  );
+  async function replace(code: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await pasteMonacoSource(page, code);
+  }
+  for (const [lang, code, invalid] of [
+    [
+      "javascript",
+      "function escapeMaze(grid){return [1,2]}",
+      "function escapeMaze( {",
+    ],
+    ["python", "def escape_maze(grid): return [1,2]", "def escape_maze(:"],
+  ] as const) {
+    await language.selectOption(lang);
+    await replace(code);
+    const before = await editor.boundingBox();
+    await button.click();
+    await expect(page.getByText("Formatted", { exact: true })).toBeAttached({
+      timeout: 30000,
+    });
+    await expect(lines).toContainText("[1, 2]");
+    expect(await editor.boundingBox()).toEqual(before);
+    await page.keyboard.press("Shift+Alt+f");
+    await expect(
+      page.getByText("Already formatted", { exact: true }),
+    ).toBeAttached({ timeout: 30000 });
+    await page.keyboard.press(mac ? "Meta+z" : "Control+z");
+    await expect(lines).toContainText("[1,2]");
+    await replace(invalid);
+    await button.click();
+    await expect(
+      page.getByText("Check the syntax before formatting."),
+    ).toBeVisible({ timeout: 30000 });
+    await expect(lines).toContainText(invalid);
+  }
+  expect(external).toEqual([]);
+});
+
+test("a slow Python formatter cannot overwrite newer edits", async ({
+  page,
+}) => {
+  const gate = Promise.withResolvers<void>();
+  const file = "**/ruff_wasm_bg*.wasm";
+  await page.route(
+    file,
+    async (route) => {
+      await gate.promise;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  await page
+    .getByRole("combobox", { name: "Language", exact: true })
+    .selectOption("python");
+  const button = page.getByRole("button", { name: "Format code", exact: true });
+  const lines = page.getByTestId("pip-editor").locator(".view-lines:visible");
+  await waitForPlaygroundMonacoEditor(page);
+  const next = "def escape_maze(grid): return [0,5]";
+  try {
+    const loading = page.waitForRequest(file, { timeout: 15000 });
+    await button.click();
+    await loading;
+    await expect(button).toHaveAttribute("aria-busy", "true");
+    await lines
+      .locator(".view-line")
+      .first()
+      .click({ position: { x: 5, y: 5 } });
+    await pasteMonacoSource(page, next);
+    await expect(button).toBeEnabled();
+  } finally {
+    gate.resolve();
+  }
+  await expect(lines).toContainText(next);
+  await button.click();
+  await expect(lines).toContainText("[0, 5]", { timeout: 30000 });
+});
