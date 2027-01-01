@@ -6,6 +6,8 @@ import {
   waitForPlaygroundMonacoEditor,
 } from "./helpers/playgroundMonacoEditor";
 
+test.use({ hasTouch: true });
+
 test("the skipped swap links to its source and a real edit fixes the result", async ({
   page,
 }) => {
@@ -48,4 +50,30 @@ test("the skipped swap links to its source and a real edit fixes the result", as
   await expect(scrubber).toHaveValue("0");
   await page.keyboard.press("End");
   await expect(scrubber).toHaveValue("3");
+  const replay = page.getByRole("button", { name: "Replay", exact: true });
+  const play = page.getByRole("button", { name: "Play", exact: true });
+  await expect(replay).toBeVisible();
+
+  // Replay starts at zero. Home at that boundary emits no native change.
+  await page.getByRole("spinbutton", { name: "Playback interval" }).fill("700");
+  await replay.click();
+  await expect(
+    page.getByRole("button", { name: "Pause", exact: true }),
+  ).toBeVisible();
+  await scrubber.press("Home");
+  await expect(play).toBeVisible();
+  await expect(scrubber).toBeFocused();
+  await expect(scrubber).toHaveValue("0");
+  await scrubber.press("ArrowRight");
+  await expect(scrubber).toHaveValue("1");
+  await play.click();
+  await scrubber.press("End");
+  await expect(scrubber).toBeFocused();
+  await expect(scrubber).toHaveValue("3");
+  await expect(replay).toBeVisible();
+
+  await replay.click();
+  await scrubber.tap({ position: { x: 2, y: 12 } });
+  await expect(play).toBeVisible();
+  await expect(scrubber).toHaveValue("0");
 });

@@ -66,6 +66,10 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
     }
   };
 
+  const pauseSeek = () => {
+    if (isPlaying) dispatch(callstackSlice.actions.setIsPlaying(false));
+  };
+
   const canReplay = Boolean(callstackLength && !isPlaying && isLastFrame);
 
   return (
@@ -83,10 +87,27 @@ export const PlayerControls: React.FC<PlayerControlsProps> = ({
             value={step}
             disabled={disabled}
             className={styles.seek}
+            onPointerDown={pauseSeek}
+            onKeyDown={(event) => {
+              // Native ranges emit no change for a seek to the current endpoint.
+              if (
+                [
+                  "Home",
+                  "End",
+                  "ArrowLeft",
+                  "ArrowRight",
+                  "ArrowUp",
+                  "ArrowDown",
+                  "PageUp",
+                  "PageDown",
+                ].includes(event.key)
+              )
+                pauseSeek();
+            }}
             onChange={(event) => {
               recordJourney("inspect");
               const group = groups[Number(event.target.value) - 1];
-              dispatch(callstackSlice.actions.setIsPlaying(false));
+              pauseSeek();
               dispatch(
                 callstackSlice.actions.setFrameIndex(group?.endIndex ?? -1),
               );

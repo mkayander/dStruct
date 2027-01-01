@@ -21,7 +21,6 @@ import { useAppDispatch, useAppSelector } from "#/store/hooks";
 import {
   getNextPlaybackFrameIndex,
   getPlaybackStepGroups,
-  getPlaybackStepIndex,
   type PlaybackStepGroup,
   validateAnimationName,
 } from "../lib";
@@ -36,10 +35,15 @@ export const useNodesRuntimeUpdates = (playbackInterval: number) => {
   const prevResetVersion = usePrevious(resetVersion) ?? resetVersion;
   const { isReady: callstackIsReady, frames: callstack } =
     useAppSelector(selectCallstack);
-  const playbackStepGroups = useMemo(
-    () => getPlaybackStepGroups(callstack),
-    [callstack],
-  );
+  const swapBoundaries = useMemo(() => {
+    const boundaries = new Map<number, PlaybackStepGroup>();
+    for (const group of getPlaybackStepGroups(callstack)) {
+      if (group.kind !== "swap") continue;
+      boundaries.set(group.startIndex, group);
+      boundaries.set(group.endIndex, group);
+    }
+    return boundaries;
+  }, [callstack]);
 
   const applyFrame = useCallback(
     (frame: CallFrame) => {
@@ -476,70 +480,29 @@ export const useNodesRuntimeUpdates = (playbackInterval: number) => {
     [dispatch, revertFrame],
   );
 
-  const applyFrameRange = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      for (let i = fromIndex + 1; i <= toIndex; i += 1) {
-        const frame = callstack[i];
-        if (frame) {
-          applyFrame(frame);
-        }
-      }
-    },
-    [applyFrame, callstack],
-  );
-
-  const revertFrameRange = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      for (let i = fromIndex; i > toIndex; i -= 1) {
-        const frame = callstack[i];
-        if (frame) {
-          revertFrame(frame);
-        }
-      }
-    },
-    [callstack, revertFrame],
-  );
-
-  // Apply or revert frame when frameIndex changes; when playing, advance to next frame after playbackInterval.
+  // Seek through every crossed operation in order. Only complete swaps
+  // are atomic. A raw cursor inside a swap still applies individual frames.
   useEffect(() => {
     if (!callstackIsReady || callstack.length === 0) return;
-    const didReset = resetVersion !== prevResetVersion;
-
-    const diff = frameIndex - prevFrameIndex;
-    const currentGroupIndex = getPlaybackStepIndex(
-      playbackStepGroups,
-      frameIndex,
-    );
-    const previousGroupIndex = getPlaybackStepIndex(
-      playbackStepGroups,
-      prevFrameIndex,
-    );
-    const currentGroup =
-      currentGroupIndex >= 0 ? playbackStepGroups[currentGroupIndex] : null;
-    const previousGroup =
-      previousGroupIndex >= 0 ? playbackStepGroups[previousGroupIndex] : null;
-
-    const isForward = diff > 0;
-    if (!didReset && frameIndex !== prevFrameIndex) {
-      if (isForward) {
-        if (
-          currentGroup?.kind === "swap" &&
-          frameIndex === currentGroup.endIndex &&
-          prevFrameIndex < currentGroup.startIndex
-        ) {
-          applyPlaybackStepGroup(currentGroup);
+    if (resetVersion === prevResetVersion) {
+      for (let i = prevFrameIndex + 1; i <= frameIndex; i++) {
+        const group = swapBoundaries.get(i);
+        if (group?.startIndex === i && group.endIndex <= frameIndex) {
+          applyPlaybackStepGroup(group);
+          i = group.endIndex;
         } else {
-          applyFrameRange(prevFrameIndex, frameIndex);
+          const frame = callstack[i];
+          if (frame) applyFrame(frame);
         }
-      } else {
-        if (
-          previousGroup?.kind === "swap" &&
-          prevFrameIndex === previousGroup.endIndex &&
-          frameIndex < previousGroup.startIndex
-        ) {
-          revertPlaybackStepGroup(previousGroup);
+      }
+      for (let i = prevFrameIndex; i > frameIndex; i--) {
+        const group = swapBoundaries.get(i);
+        if (group?.endIndex === i && group.startIndex > frameIndex) {
+          revertPlaybackStepGroup(group);
+          i = group.startIndex;
         } else {
-          revertFrameRange(prevFrameIndex, frameIndex);
+          const frame = callstack[i];
+          if (frame) revertFrame(frame);
         }
       }
     }
@@ -562,16 +525,17 @@ export const useNodesRuntimeUpdates = (playbackInterval: number) => {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
-    applyFrameRange,
+    applyFrame,
+    applyPlaybackStepGroup,
     callstack,
     callstackIsReady,
     callstackIsPlaying,
     frameIndex,
     playbackInterval,
-    playbackStepGroups,
+    swapBoundaries,
     prevResetVersion,
     resetVersion,
-    revertFrameRange,
+    revertFrame,
     revertPlaybackStepGroup,
   ]);
 };
