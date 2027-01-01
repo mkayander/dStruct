@@ -4,28 +4,28 @@ import type { TranslationFunctions } from "#/i18n/i18n-types";
 import { Glyph } from "#/shared/ui/studio/Controls";
 
 /**
- * Curated playground deep-links on the marketing home page.
- * Keep in sync with deployed example projects (see public-dumps / production DB).
+ * Only link reviewed first-party editions. A matching live slug can have
+ * different inputs and source code. See docs/PROMOTION-MATRIX.md.
  */
 export const LANDING_PLAYGROUND_DEMOS = [
   {
     id: "tree",
-    href: "/playground/invert-binary-tree?view=code",
+    href: "/playground/practice-v1-invert-binary-tree/case-1/solution-1?view=code",
     Icon: () => createElement(Glyph, { name: "tree" }),
   },
   {
     id: "graph",
-    href: "/playground/find-if-path-exists-in-graph?view=code",
+    href: "/playground/practice-v1-find-if-path-exists-in-graph/case-1/solution-1?view=code",
     Icon: () => createElement(Glyph, { name: "edges" }),
   },
   {
     id: "grid",
-    href: "/playground/shortest-path-in-binary-matrix?view=code",
+    href: "/playground/practice-v1-shortest-path-in-binary-matrix/case-1/solution-1?view=code",
     Icon: () => createElement(Glyph, { name: "chart" }),
   },
   {
     id: "trie",
-    href: "/playground/replace-words?view=code",
+    href: "/playground/studio-prefix-v1/case-1/solution-1?view=code",
     Icon: () => createElement(Glyph, { name: "folder" }),
   },
 ] as const;

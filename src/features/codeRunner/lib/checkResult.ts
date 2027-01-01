@@ -28,6 +28,26 @@ export function reviewedExpectation(
   args: ArgumentObject[],
   trees: TreeDataState,
 ) {
+  if (slug === "studio-prefix-v1") {
+    const [roots, sentence] = args;
+    if (
+      args.length !== 2 ||
+      roots?.type !== ArgumentType.ARRAY ||
+      sentence?.type !== ArgumentType.STRING ||
+      sentence.input !== "runner in snowfall raincoat"
+    )
+      return;
+    try {
+      if (
+        JSON.stringify(JSON.parse(roots.input)) ===
+        JSON.stringify(["rain", "run", "snow", "runner"])
+      )
+        return JSON.stringify("run in snow rain");
+    } catch {
+      return;
+    }
+    return;
+  }
   const graph = graphExamples.find((item) => item.slug === slug);
   if (graph) {
     const { roads, parent, expected } = graphInputs(graph);
@@ -116,7 +136,10 @@ export function compareResult(
   slug?: string,
 ): Comparison {
   try {
-    if (graphExamples.some((item) => item.slug === slug)) {
+    if (
+      slug === "studio-prefix-v1" ||
+      graphExamples.some((item) => item.slug === slug)
+    ) {
       const route = JSON.parse(expected);
       return { matches: output === route || output === "'" + route + "'" };
     }
