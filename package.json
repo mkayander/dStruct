@@ -50,6 +50,7 @@
   },
   "dependencies": {
     "@apollo/client": "^3.14.1",
+    "@astral-sh/ruff-wasm-web": "0.17.8",
     "@aws-sdk/client-s3": "^3.1194.0",
     "@aws-sdk/s3-presigned-post": "^3.1194.0",
     "@babel/generator": "^7.29.1",

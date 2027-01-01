@@ -28,6 +28,7 @@ import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
 import { SolverEditor } from "./SolverEditor";
+import { useSolutionFormat } from "./useSolutionFormat";
 import type { Frame, mount } from "./world";
 
 const starter = {
@@ -287,6 +288,7 @@ function Quest({
   );
   const expanded = brief !== "compact";
   const [busy, setBusy] = useState(false);
+  const formatter = useSolutionFormat(language, busy);
   const [step, setStep] = useState(0);
   const [play, setPlay] = useState(false);
   const [speed, setSpeed] = useState(1);
@@ -379,6 +381,7 @@ function Quest({
   async function run() {
     setBrief("compact");
     if (!enabled) return;
+    formatter.cancel();
     clear();
     unlock();
     const token = new AbortController();
@@ -477,6 +480,7 @@ function Quest({
             onChange={(event) => {
               const lang = event.target.value as Language;
               clear();
+              formatter.cancel();
               setLanguage(lang);
               setCode(sourceFor(lang));
               save(preference, lang);
@@ -486,6 +490,47 @@ function Quest({
             <option value="javascript">JavaScript</option>
             <option value="python">Python</option>
           </select>
+          <div
+            className={styles.format}
+            data-quiet={formatter.pending || formatter.success}
+          >
+            <button
+              type="button"
+              aria-label="Format code"
+              aria-keyshortcuts="Shift+Alt+F"
+              aria-busy={formatter.pending}
+              title="Format code (Shift + Alt + F)"
+              className={styles.expand}
+              disabled={
+                !formatter.instance || !code.trim() || busy || formatter.pending
+              }
+              onClick={() => {
+                formatter.instance?.focus();
+                formatter.format();
+              }}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                {formatter.pending ? (
+                  <path className={styles.spinning} d="M12 3a9 9 0 1 1-9 9" />
+                ) : formatter.success ? (
+                  <path stroke="var(--ds-action)" d="m4 12 5 5 11-11" />
+                ) : (
+                  <path d="M3 5h18M10 10h10M10 14h7M3 19h18M3 9l3 3-3 3" />
+                )}
+              </svg>
+            </button>
+            <span role="status">{formatter.message}</span>
+          </div>
           <button
             type="button"
             onClick={toggle}
@@ -550,6 +595,7 @@ function Quest({
         </div>
         <p>{goals[level]}</p>
         <SolverEditor
+          formatter={formatter}
           focus={() =>
             setBrief((value) => (value === "initial" ? "compact" : value))
           }

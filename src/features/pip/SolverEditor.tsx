@@ -1,9 +1,9 @@
-import type { editor } from "monaco-editor";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect } from "react";
 
 import type { Language } from "../sandbox/drafts";
 import styles from "./mission.module.css";
+import type { useSolutionFormat } from "./useSolutionFormat";
 
 const CodeRunner = dynamic(
   () =>
@@ -14,22 +14,21 @@ const CodeRunner = dynamic(
 );
 
 export function SolverEditor({
+  formatter,
   code,
   language,
   line,
   focus,
   change,
 }: {
+  formatter: ReturnType<typeof useSolutionFormat>;
   code: string;
   language: Language;
   line: number;
   focus: () => void;
   change: (value: string) => void;
 }) {
-  const [instance, setInstance] = useState<editor.IStandaloneCodeEditor | null>(
-    null,
-  );
-  const clear = useCallback(() => setInstance(null), []);
+  const { instance, setInstance, clear } = formatter;
   // Follow the recorded statement without moving the caret or overwriting undo history.
   useEffect(() => {
     if (!instance || !line || instance.getModel()?.getValue() !== code) return;
@@ -56,6 +55,19 @@ export function SolverEditor({
       className={styles.solver}
       data-testid="pip-editor"
       onFocusCapture={focus}
+      onKeyDownCapture={(event) => {
+        if (
+          event.shiftKey &&
+          event.altKey &&
+          event.code === "KeyF" &&
+          !event.metaKey &&
+          !event.ctrlKey
+        ) {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) formatter.format();
+        }
+      }}
       data-line={line || undefined}
     >
       <CodeRunner
