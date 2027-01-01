@@ -162,7 +162,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
   );
 }
 
-type Props = { languages: Language[]; viewer: string | null };
+type Props = { tracing: boolean; languages: Language[]; viewer: string | null };
 export function Mission(props: Props) {
   const key = "dstruct:pip:solver:v1:" + JSON.stringify(props.viewer);
   const [state, setState] = useState(() => progress(load(key)));
@@ -211,6 +211,7 @@ const hints = [
   "Start a search from every dry top tile. A day after the last crossing, every path must be cut.",
 ];
 function Quest({
+  tracing,
   languages,
   viewer,
   level,
@@ -416,7 +417,7 @@ function Quest({
         if (record) setPartial(output.limited);
         return advanced ? JSON.parse(output.value) : decode(output.value);
       }
-      const value: unknown = await solve(args, true);
+      const value: unknown = await solve(args, tracing);
       const report = advanced
         ? challenge(level, typeof value === "number" ? value : null)
         : check(grid, value);
