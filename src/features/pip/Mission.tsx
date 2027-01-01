@@ -25,6 +25,7 @@ import {
   terrain,
 } from "./levels";
 import styles from "./mission.module.css";
+import { load, preference, preferredLanguage } from "./preference";
 import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
 import { gridReads, type Read, variation } from "./solver";
@@ -38,14 +39,6 @@ const starter = {
   python:
     "def escape_maze(grid):\n    # Return the cell IDs in order\n    return [0]",
 };
-const preference = "dstruct:studio-language";
-function load(key: string) {
-  try {
-    return localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-}
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -266,9 +259,7 @@ function Quest({
           ") {\n  return 0;\n}";
   const draft = (lang: Language) =>
     "dstruct:pip:v1:" + JSON.stringify([viewer, lang]) + suffix;
-  const [language, setLanguage] = useState<Language>(() =>
-    load(preference) === "python" ? "python" : "javascript",
-  );
+  const [language, setLanguage] = useState<Language>(preferredLanguage);
   const sourceFor = (lang: Language) =>
     load(draft(lang)) ??
     (level === 2 || level === 3
