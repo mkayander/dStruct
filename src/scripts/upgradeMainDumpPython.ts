@@ -8,6 +8,8 @@
 import { promises as fs } from "fs";
 import { join } from "path";
 
+import { assertPublicDump } from "./publicDump";
+
 type DumpArg = { name: string; type: string; order: number };
 type DumpTestCase = {
   projectId: string;
@@ -330,6 +332,7 @@ async function main(): Promise<void> {
     process.argv[2] ?? join(process.cwd(), "public-dumps/main.json");
   const raw = await fs.readFile(dumpPath, "utf8");
   const data = JSON.parse(raw) as DumpFile;
+  assertPublicDump(data);
 
   const testCasesByProject = new Map<string, DumpTestCase[]>();
   for (const testCase of Object.values(data.testCases)) {
