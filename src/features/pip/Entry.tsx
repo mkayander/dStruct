@@ -1,9 +1,15 @@
 "use client";
 import dynamic from "next/dynamic";
+import { createContext, useContext } from "react";
+import type { ComponentProps } from "react";
 
+import { DownloadNotice } from "./DownloadNotice";
 import styles from "./mission.module.css";
 
+const DownloadOnly = createContext(false);
+
 function MazeSkeleton() {
+  const downloadOnly = useContext(DownloadOnly);
   return (
     <div className={styles.shell} role="status" aria-label="Loading maze">
       <section aria-hidden="true">
@@ -28,6 +34,7 @@ function MazeSkeleton() {
           <span className={styles.line} />
         </p>
         <div className={styles.solver} />
+        {downloadOnly && <DownloadNotice />}
         <div className={styles.stub} />
         <div className={styles.extra}>
           <span className={styles.line} />
@@ -55,7 +62,15 @@ function MazeSkeleton() {
   );
 }
 
-export const Mission = dynamic(
+const LoadedMission = dynamic(
   () => import("./Mission").then((module) => module.Mission),
   { ssr: false, loading: MazeSkeleton },
 );
+
+export function Mission(props: ComponentProps<typeof LoadedMission>) {
+  return (
+    <DownloadOnly value={props.languages.length === 0}>
+      <LoadedMission {...props} />
+    </DownloadOnly>
+  );
+}
