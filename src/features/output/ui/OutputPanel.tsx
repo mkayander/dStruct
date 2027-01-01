@@ -8,7 +8,7 @@ import {
   selectConsoleLogs,
 } from "#/features/callstack/model/callstackSlice";
 import { CallstackTable } from "#/features/callstack/ui/CallstackTable";
-import { matchesExpectedSequence } from "#/features/codeRunner/lib/checkResult";
+import { compareResult } from "#/features/codeRunner/lib/checkResult";
 import { recordJourney } from "#/features/cookieConsent/lib/journey";
 import { lessonSlug } from "#/features/studio/lesson";
 import { Lesson } from "#/features/studio/LessonPanel";
@@ -107,15 +107,40 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   const result = useAppSelector(selectCallstackResult);
   const expected = useAppSelector((state) => state.callstack.expected);
   const benchmark = useAppSelector((state) => state.callstack.benchmarkResults);
-  const checked = expected !== undefined && !benchmark;
+  const stale = useAppSelector(
+    (state) =>
+      state.callstack.codeModifiedSinceRun &&
+      state.callstack.lastRunCodeSource != null,
+  );
+  const checked = expected !== undefined && !benchmark && !stale;
   const checkedSlug = useAppSelector((state) => state.callstack.checkedSlug);
-  const matches =
-    checked && matchesExpectedSequence(String(result), expected, checkedSlug);
+  const comparison = checked
+    ? compareResult(String(result), expected, checkedSlug)
+    : undefined;
+  const matches = comparison?.matches === true;
+  const difference = comparison?.difference;
   const error = useAppSelector(selectCallstackError);
+
+  const mismatch = isReady && !error && checked && !matches;
+  const detail = difference ? (
+    <>
+      {LL.RESULT_FIRST_DIFF({ index: difference.index })}
+      <span className={styles.values}>
+        <span>
+          {LL.EXPECTED_RESULT()}{" "}
+          <code dir="ltr">{difference.expected ?? LL.RESULT_MISSING()}</code>
+        </span>
+        <span>
+          {LL.RETURNED()}{" "}
+          <code dir="ltr">{difference.actual ?? LL.RESULT_MISSING()}</code>
+        </span>
+      </span>
+    </>
+  ) : null;
 
   // Count a committed result panel, without forwarding any of its content.
   useEffect(() => {
-    if (headerOnly || benchmark || !isReady || value !== "1") return;
+    if (headerOnly || benchmark || stale || !isReady || value !== "1") return;
     recordJourney(
       "result",
       undefined,
@@ -128,7 +153,7 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
             ? "match"
             : "different",
     );
-  }, [headerOnly, benchmark, isReady, value, error, checked, matches]);
+  }, [headerOnly, benchmark, stale, isReady, value, error, checked, matches]);
 
   const id = useId();
   const tabs = [LL.OUTPUT(), LL.CALLSTACK()];
@@ -176,6 +201,21 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
     <PanelWrapper>
       {!headerOnly && <LoadingSkeletonOverlay />}
       {tabBar}
+      {headerOnly && isReady && (mismatch || stale || error) && (
+        <div
+          role={error ? "alert" : "status"}
+          className={styles.summary}
+          data-output-summary
+        >
+          {error ? (
+            <span className={styles.error}>{error.message}</span>
+          ) : stale ? (
+            LL.SANDBOX_STALE()
+          ) : (
+            (detail ?? LL.RESULT_DIFF())
+          )}
+        </div>
+      )}
       {!headerOnly && (
         <>
           {" "}
@@ -201,33 +241,38 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
                 </div>
               ) : (
                 <>
-                  <div className={styles.row}>
-                    <strong
-                      className={
-                        checked
-                          ? matches
-                            ? styles.success
-                            : styles.warning
-                          : undefined
-                      }
-                    >
-                      {benchmark
-                        ? LL.TIMING_ONLY()
-                        : !checked
-                          ? LL.RAN_UNCHECKED()
-                          : matches
-                            ? LL.RESULT_MATCH()
-                            : LL.RESULT_DIFF()}
-                    </strong>
-                    {typeof runtime === "number" && (
-                      <span>
-                        {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
-                      </span>
-                    )}
+                  <div role="status" aria-atomic="true">
+                    <div className={styles.row}>
+                      <strong
+                        className={
+                          checked
+                            ? matches
+                              ? styles.success
+                              : styles.warning
+                            : undefined
+                        }
+                      >
+                        {stale
+                          ? LL.SANDBOX_STALE()
+                          : benchmark
+                            ? LL.TIMING_ONLY()
+                            : !checked
+                              ? LL.RAN_UNCHECKED()
+                              : matches
+                                ? LL.RESULT_MATCH()
+                                : LL.RESULT_DIFF()}
+                      </strong>
+                      {typeof runtime === "number" && (
+                        <span>
+                          {LL.RUNTIME()}: {runtime.toFixed(2)} {LL.MS()}
+                        </span>
+                      )}
+                    </div>
+                    {detail && <div className={styles.warning}>{detail}</div>}
                   </div>
-                  {checked && !matches && (
-                    <div className={styles.warning}>
-                      {LL.EXPECTED_RESULT()} <code>{expected}</code>
+                  {mismatch && (
+                    <div>
+                      {LL.EXPECTED_RESULT()} <code dir="ltr">{expected}</code>
                     </div>
                   )}
                   {checked && checkedSlug === lessonSlug && (

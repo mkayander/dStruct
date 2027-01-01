@@ -380,6 +380,8 @@ const en: BaseTranslation = {
   TIMING_ONLY: "Benchmark · timing only",
   RESULT_MATCH: "Matches this case",
   RESULT_DIFF: "Differs on this case",
+  RESULT_FIRST_DIFF: "First difference at index {index:number}",
+  RESULT_MISSING: "missing",
   EXPECTED_RESULT: "Expected",
   SUCCESS: "Success",
   SYNCING_WITH_SERVER: "Syncing with server",

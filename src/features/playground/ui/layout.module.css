@@ -125,6 +125,9 @@
 .output[data-collapsed="true"] {
   height: calc(var(--ds-touch) + 2px);
 }
+.output[data-collapsed="true"]:has([data-output-summary]) {
+  height: calc(var(--ds-touch) + 48px);
+}
 .pending {
   position: absolute;
   inset: 0;

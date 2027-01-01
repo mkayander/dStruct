@@ -252,3 +252,20 @@ describe("createPythonRuntimeArgs tree parity payload", () => {
     );
   });
 });
+
+it.each(["node-root", "node-left", "missing"])(
+  "rejects a cycle, shared child or dangling edge to %s",
+  (target) => {
+    const tree = binaryTreeFixture();
+    tree.nodes.entities["node-right"]!.childrenIds = [undefined, target];
+    expect(serializeBinaryTreeLevelOrderWithIds(tree, "tree")).toBeNull();
+  },
+);
+it.each(["n2", "missing"])(
+  "rejects a cyclic or broken list at %s",
+  (target) => {
+    const list = linkedListFixture();
+    list.nodes.entities.n2!.childrenIds = [target];
+    expect(serializeLinkedListWithIds(list, "list")).toBeNull();
+  },
+);

@@ -99,3 +99,54 @@ test.describe("phone playground", () => {
     ).toBeInViewport({ ratio: 0.99 });
   });
 });
+
+test.describe("mobile comparison", () => {
+  test.use({
+    hasTouch: true,
+    viewport: { width: 360, height: 800 },
+    reducedMotion: "reduce",
+  });
+  for (const language of ["javascript", "python"]) {
+    test(
+      "keeps the first difference readable after collapsing the " +
+        language +
+        " output",
+      async ({ page }) => {
+        test.setTimeout(80000);
+        await servePython(page);
+        await page.goto(
+          "/playground/studio-skip-root-v1/case-1/solution-1?view=code&demo=debug&language=" +
+            language,
+        );
+        await dismissCookieBannerIfVisible(page);
+        await waitForPlaygroundMonacoEditor(page);
+        await expect(
+          page.locator("#code-view .monaco-editor .view-lines").first(),
+        ).toContainText(
+          language === "python" ? "def mirror" : "function mirror",
+          { timeout: 25000 },
+        );
+        await page.getByRole("button", { name: "Run", exact: true }).tap();
+        const results = page.locator("#results-view");
+        const summary = results
+          .getByRole("status")
+          .filter({ hasText: "First difference at index 1" });
+        await expect(summary).toBeInViewport({ ratio: 0.99, timeout: 25000 });
+        await expect(summary).toContainText("Expected 3");
+        await expect(summary).toContainText("Returned 2");
+        await results.getByRole("button", { name: "Expand output" }).tap();
+        await expect(
+          results.getByText("Differs on this case", { exact: true }),
+        ).toBeInViewport();
+        await expect(
+          results.getByText("[1,3,2,7,6,5,4]", { exact: true }),
+        ).toBeVisible();
+        await results.getByRole("button", { name: "Collapse output" }).tap();
+        await expect(summary).toBeInViewport({ ratio: 0.99 });
+        await expect(
+          page.getByRole("tab", { name: "Code", exact: true }),
+        ).toBeInViewport({ ratio: 0.99 });
+      },
+    );
+  }
+});

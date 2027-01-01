@@ -1457,6 +1457,15 @@ type RootTranslation = {
 	 */
 	RESULT_DIFF: string
 	/**
+	 * F​i​r​s​t​ ​d​i​f​f​e​r​e​n​c​e​ ​a​t​ ​i​n​d​e​x​ ​{​i​n​d​e​x​}
+	 * @param {number} index
+	 */
+	RESULT_FIRST_DIFF: RequiredParams<'index'>
+	/**
+	 * m​i​s​s​i​n​g
+	 */
+	RESULT_MISSING: string
+	/**
 	 * E​x​p​e​c​t​e​d
 	 */
 	EXPECTED_RESULT: string
@@ -3504,6 +3513,14 @@ export type TranslationFunctions = {
 	 * Differs on this case
 	 */
 	RESULT_DIFF: () => LocalizedString
+	/**
+	 * First difference at index {index}
+	 */
+	RESULT_FIRST_DIFF: (arg: { index: number }) => LocalizedString
+	/**
+	 * missing
+	 */
+	RESULT_MISSING: () => LocalizedString
 	/**
 	 * Expected
 	 */
