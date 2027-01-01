@@ -3,6 +3,7 @@
 import { chromium, firefox, webkit } from "@playwright/test";
 import assert from "node:assert/strict";
 
+import { verifiedRun } from "./verified-run.mjs";
 import { workloads } from "./workloads.mjs";
 
 const [
@@ -300,12 +301,16 @@ try {
     if (leadMs) row.selectionLeadMs = leadMs;
     if (fixture.cancel) {
       await edit(workloads.stack);
-      row.recovered = (await run(workloads.stack, false)).match;
+      const recovery = await run(workloads.stack, false);
+      row.recovered = verifiedRun(recovery, workloads.stack, mode);
+      row.recoveryScene = recovery.scene;
+      row.recoveryDone = recovery.done;
+      row.recoveryWorkers = recovery.liveWorkers;
+      row.recoveryFrames = recovery.frames;
       await edit(fixture);
     }
     console.info(JSON.stringify({ attempt: i + 1, ...row }));
-    if (!row.match || row.frames || row.liveWorkers || row.recovered === false)
-      process.exitCode = 1;
+    if (!verifiedRun(row, fixture, mode)) process.exitCode = 1;
     rows.push(row);
     if (!row.done) break;
   }
@@ -322,6 +327,8 @@ try {
     "stopMs",
     "frameGoneMs",
     "workerCloseMs",
+    "recoveryScene",
+    "recoveryDone",
   ];
   const repeatedP95 = Object.fromEntries(
     fields.map((key) => [key, p95(repeats.map((row) => row[key]))]),
@@ -330,6 +337,7 @@ try {
   console.info(
     JSON.stringify({
       attempts: rows.length,
+      verified: rows.filter((row) => verifiedRun(row, fixture, mode)).length,
       repeats: repeats.length,
       repeatedP95,
       seekP95: p95(seeks),

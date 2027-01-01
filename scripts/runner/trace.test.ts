@@ -597,6 +597,19 @@ test("QuickJS gives a nested receiver its own binding while arrows capture this"
   expect(receiver("add")).not.toBe(receiver("count"));
 });
 
+test("QuickJS isolates helper names from top-level script bindings", async () => {
+  const code = `const console = [2, 5]
+    const readLine = () => console.shift()
+    function sum() { return readLine() + readLine() }`;
+  for (const trace of [false, true]) {
+    expect((await javascript(code, "sum", [], trace)).value).toBe("7");
+    expect(
+      (await javascript('"use strict"; return arguments.length', "", [], trace))
+        .value,
+    ).toBe("0");
+  }
+});
+
 test("QuickJS invokes a class whose name is args", async () => {
   const code = "class args { count(items) { return items.length } }";
   const trace = await javascript(code, "args.count", [[3, 4]]);

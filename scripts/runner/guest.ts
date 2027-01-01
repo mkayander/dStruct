@@ -434,7 +434,14 @@ export async function run(plan: Plan, emit: (event: string) => boolean) {
         });
     };
     // This constructor belongs to the guest VM. It sees no host globals.
-    const compile = new Function(plan.hook, "console", "readLine", plan.source);
+    // Keep helpers in an outer lexical scope so a script can shadow them.
+    // Its own function starts with the original directives and no arguments.
+    const compile = new Function(
+      plan.hook,
+      "console",
+      "readLine",
+      "return (function(){\n" + plan.source + "\n})();",
+    );
     const fn = compile(
       observe,
       { log, warn: log, error: log },
