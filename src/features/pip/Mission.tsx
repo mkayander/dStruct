@@ -381,6 +381,7 @@ function Quest({
   async function run() {
     setBrief("compact");
     if (!enabled) return;
+    formatter.cancel();
     clear();
     unlock();
     const token = new AbortController();
@@ -479,6 +480,7 @@ function Quest({
             onChange={(event) => {
               const lang = event.target.value as Language;
               clear();
+              formatter.cancel();
               setLanguage(lang);
               setCode(sourceFor(lang));
               save(preference, lang);

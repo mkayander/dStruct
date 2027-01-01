@@ -10,13 +10,17 @@ export function useSolutionFormat(language: Language, busy: boolean) {
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const request = useRef<AbortController | null>(null);
-  const clear = useCallback(() => setInstance(null), []);
-  // Each request belongs to a single language, model and draft version.
-  useEffect(() => {
-    setMessage("");
+  const cancel = useCallback(() => {
+    request.current?.abort();
     setPending(false);
-    return () => request.current?.abort();
-  }, [instance, language, busy]);
+    setMessage("");
+  }, []);
+  const clear = useCallback(() => {
+    cancel();
+    setInstance(null);
+  }, [cancel]);
+  // Do not keep a formatting worker alive after leaving the mission.
+  useEffect(() => () => request.current?.abort(), []);
   // Clear transient feedback when editing resumes or the timeout expires.
   useEffect(() => {
     if (!message || pending) return;
@@ -107,5 +111,14 @@ export function useSolutionFormat(language: Language, busy: boolean) {
     worker.postMessage({ type: "FORMAT", requestId: "pip", code });
   }
   const success = message === "Formatted" || message === "Already formatted";
-  return { instance, setInstance, clear, format, pending, message, success };
+  return {
+    instance,
+    setInstance,
+    clear,
+    cancel,
+    format,
+    pending,
+    message,
+    success,
+  };
 }
