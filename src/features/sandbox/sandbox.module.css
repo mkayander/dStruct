@@ -384,3 +384,68 @@
     min-height: clamp(150px, 42dvh, 210px);
   }
 }
+
+.detail,
+.detail > div,
+.visit > div:first-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.detail,
+.visit > div:first-child {
+  justify-content: space-between;
+}
+.detail {
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+.transport .row {
+  justify-content: center;
+}
+.detail > div {
+  padding: 2px;
+  gap: 2px;
+  border-radius: 12px;
+  background: var(--night);
+}
+.detail button {
+  font-size: 0.82rem;
+  padding-inline: 9px;
+  background: transparent;
+  border-color: transparent;
+}
+.detail button[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--active) 14%, transparent);
+  color: var(--active);
+}
+.caption {
+  display: grid;
+  font-size: 0.86rem;
+  line-height: 1.3;
+  min-block-size: 2.45em;
+  margin-block-start: 6px;
+}
+.caption small,
+.visit small {
+  color: var(--quiet);
+}
+.visit {
+  margin-block-end: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--active) 7%, var(--night));
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+.visit > div:first-child > button {
+  flex: none;
+  font-size: 1.2rem;
+  border-color: transparent;
+  background: transparent;
+}
+.visit > button {
+  margin-block-start: 4px;
+  color: var(--active);
+}

@@ -177,7 +177,7 @@ type RootTranslation = {
 	 */
 	SANDBOX_RECORD: string
 	/**
-	 * E​a​c​h​ ​r​u​n​ ​u​s​e​s​ ​a​ ​f​r​e​s​h​ ​i​n​t​e​r​p​r​e​t​e​r​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.​ ​E​x​e​c​u​t​i​o​n​ ​h​a​s​ ​a​ ​f​i​v​e​-​s​e​c​o​n​d​ ​l​i​m​i​t​.​ ​R​e​c​o​r​d​i​n​g​ ​k​e​e​p​s​ ​u​p​ ​t​o​ ​2​5​6​ ​s​t​e​p​s​ ​a​n​d​ ​b​o​u​n​d​e​d​ ​p​r​e​v​i​e​w​s​.​ ​A​v​o​i​d​ ​s​e​c​r​e​t​s​.
+	 * E​a​c​h​ ​r​u​n​ ​u​s​e​s​ ​a​ ​f​r​e​s​h​ ​i​n​t​e​r​p​r​e​t​e​r​ ​o​n​ ​t​h​i​s​ ​d​e​v​i​c​e​.​ ​E​x​e​c​u​t​i​o​n​ ​h​a​s​ ​a​ ​f​i​v​e​-​s​e​c​o​n​d​ ​l​i​m​i​t​.​ ​R​e​c​o​r​d​i​n​g​ ​k​e​e​p​s​ ​u​p​ ​t​o​ ​2​5​6​ ​s​t​e​p​s​ ​a​n​d​ ​b​o​u​n​d​e​d​ ​p​r​e​v​i​e​w​s​.​ ​P​u​b​l​i​c​ ​P​y​t​h​o​n​ ​s​u​p​p​o​r​t​s​ ​f​u​n​c​t​i​o​n​s​,​ ​l​o​o​p​s​,​ ​c​o​n​t​a​i​n​e​r​s​ ​a​n​d​ ​s​e​l​e​c​t​e​d​ ​h​e​l​p​e​r​s​.​ ​C​l​a​s​s​e​s​,​ ​r​e​f​l​e​c​t​i​o​n​,​ ​f​i​l​e​ ​a​c​c​e​s​s​ ​a​n​d​ ​g​e​n​e​r​a​l​ ​i​m​p​o​r​t​s​ ​a​r​e​ ​u​n​a​v​a​i​l​a​b​l​e​.​ ​A​v​o​i​d​ ​s​e​c​r​e​t​s​.
 	 */
 	SANDBOX_LIMITS: string
 	/**
@@ -277,6 +277,75 @@ type RootTranslation = {
 	 * S​t​e​p
 	 */
 	SANDBOX_STEP: string
+	/**
+	 * S​t​e​p​s
+	 */
+	SANDBOX_STEPS: string
+	/**
+	 * D​e​t​a​i​l​s
+	 */
+	SANDBOX_EVENTS: string
+	/**
+	 * E​v​e​n​t
+	 */
+	SANDBOX_EVENT: string
+	/**
+	 * P​l​a​y​b​a​c​k​ ​d​e​t​a​i​l
+	 */
+	SANDBOX_DETAIL: string
+	/**
+	 * E​v​e​n​t​ ​{​p​o​s​i​t​i​o​n​}​ ​o​f​ ​{​c​o​u​n​t​}​ ​i​n​ ​t​h​i​s​ ​s​t​e​p
+	 * @param {number} count
+	 * @param {number} position
+	 */
+	SANDBOX_INSIDE: RequiredParams<'count' | 'position'>
+	/**
+	 * {​n​a​m​e​}​ ​c​h​a​n​g​e​d​ ​f​r​o​m​ ​{​f​r​o​m​}​ ​t​o​ ​{​t​o​}
+	 * @param {string} from
+	 * @param {string} name
+	 * @param {string} to
+	 */
+	SANDBOX_CHANGED: RequiredParams<'from' | 'name' | 'to'>
+	/**
+	 * N​o​ ​v​i​s​i​b​l​e​ ​c​h​a​n​g​e
+	 */
+	SANDBOX_OBSERVED: string
+	/**
+	 * {​l​o​w​}​ ​s​t​a​y​e​d​ ​a​t​ ​{​l​e​f​t​}​ ​a​n​d​ ​{​h​i​g​h​}​ ​a​t​ ​{​r​i​g​h​t​}​ ​f​o​r​ ​t​h​r​e​e​ ​v​i​s​i​t​s​.
+	 * @param {string} high
+	 * @param {number} left
+	 * @param {string} low
+	 * @param {number} right
+	 */
+	SANDBOX_VISITS: RequiredParams<'high' | 'left' | 'low' | 'right'>
+	/**
+	 * V​i​s​i​t
+	 */
+	SANDBOX_VISIT: string
+	/**
+	 * P​r​e​v​i​o​u​s​ ​v​i​s​i​t
+	 */
+	SANDBOX_VISIT_PREV: string
+	/**
+	 * N​e​x​t​ ​v​i​s​i​t
+	 */
+	SANDBOX_VISIT_NEXT: string
+	/**
+	 * R​e​t​u​r​n​ ​t​o​ ​m​y​ ​s​t​e​p
+	 */
+	SANDBOX_VISIT_BACK: string
+	/**
+	 * D​i​s​m​i​s​s​ ​o​b​s​e​r​v​a​t​i​o​n
+	 */
+	SANDBOX_VISIT_DISMISS: string
+	/**
+	 * C​h​e​c​k​ ​v​i​s​i​t​s
+	 */
+	SANDBOX_VISIT_CHECK: string
+	/**
+	 * T​h​i​s​ ​c​a​n​ ​b​e​ ​i​n​t​e​n​t​i​o​n​a​l​.​ ​C​o​m​p​a​r​e​ ​t​h​e​ ​l​o​o​p​ ​b​o​d​y​ ​a​t​ ​e​a​c​h​ ​v​i​s​i​t​.
+	 */
+	SANDBOX_VISIT_NOTE: string
 	/**
 	 * P​r​e​v​i​o​u​s
 	 */
@@ -2229,7 +2298,7 @@ export type TranslationFunctions = {
 	 */
 	SANDBOX_RECORD: () => LocalizedString
 	/**
-	 * Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Avoid secrets.
+	 * Each run uses a fresh interpreter on this device. Execution has a five-second limit. Recording keeps up to 256 steps and bounded previews. Public Python supports functions, loops, containers and selected helpers. Classes, reflection, file access and general imports are unavailable. Avoid secrets.
 	 */
 	SANDBOX_LIMITS: () => LocalizedString
 	/**
@@ -2328,6 +2397,66 @@ export type TranslationFunctions = {
 	 * Step
 	 */
 	SANDBOX_STEP: () => LocalizedString
+	/**
+	 * Steps
+	 */
+	SANDBOX_STEPS: () => LocalizedString
+	/**
+	 * Details
+	 */
+	SANDBOX_EVENTS: () => LocalizedString
+	/**
+	 * Event
+	 */
+	SANDBOX_EVENT: () => LocalizedString
+	/**
+	 * Playback detail
+	 */
+	SANDBOX_DETAIL: () => LocalizedString
+	/**
+	 * Event {position} of {count} in this step
+	 */
+	SANDBOX_INSIDE: (arg: { count: number, position: number }) => LocalizedString
+	/**
+	 * {name} changed from {from} to {to}
+	 */
+	SANDBOX_CHANGED: (arg: { from: string, name: string, to: string }) => LocalizedString
+	/**
+	 * No visible change
+	 */
+	SANDBOX_OBSERVED: () => LocalizedString
+	/**
+	 * {low} stayed at {left} and {high} at {right} for three visits.
+	 */
+	SANDBOX_VISITS: (arg: { high: string, left: number, low: string, right: number }) => LocalizedString
+	/**
+	 * Visit
+	 */
+	SANDBOX_VISIT: () => LocalizedString
+	/**
+	 * Previous visit
+	 */
+	SANDBOX_VISIT_PREV: () => LocalizedString
+	/**
+	 * Next visit
+	 */
+	SANDBOX_VISIT_NEXT: () => LocalizedString
+	/**
+	 * Return to my step
+	 */
+	SANDBOX_VISIT_BACK: () => LocalizedString
+	/**
+	 * Dismiss observation
+	 */
+	SANDBOX_VISIT_DISMISS: () => LocalizedString
+	/**
+	 * Check visits
+	 */
+	SANDBOX_VISIT_CHECK: () => LocalizedString
+	/**
+	 * This can be intentional. Compare the loop body at each visit.
+	 */
+	SANDBOX_VISIT_NOTE: () => LocalizedString
 	/**
 	 * Previous
 	 */

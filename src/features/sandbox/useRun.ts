@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { useI18nContext } from "#/shared/hooks/useI18nContext";
 
+import { position } from "./checkpoints";
 import { execute, prepare } from "./client";
 import type { Language } from "./drafts";
 import { type Job, type Observation, PROTOCOL_VERSION } from "./protocol";
@@ -29,12 +30,16 @@ export function useRun(graphics: boolean, playground: boolean) {
   const [trace, setTrace] = useState(empty);
   const [cursor, setCursor] = useState(start);
   const [playing, setPlaying] = useState(false);
+  const [raw, setRaw] = useState(false);
   const [speed, setSpeed] = useState(1);
+  const [limited, setLimited] = useState(false);
   const [stale, setStale] = useState(false);
   const [caller, setCaller] = useState<number>();
   const positioned = useRef(false);
-  const last = trace.steps.length - 1;
   const index = cursor.index;
+  const playback = position(trace.checkpoints, index, raw);
+  const { next } = playback;
+  const last = trace.steps.length - 1;
 
   function discard() {
     prepared.current?.close();
@@ -71,6 +76,8 @@ export function useRun(graphics: boolean, playground: boolean) {
     setStarted(false);
     setPlaying(false);
     setTrace(empty);
+    setLimited(false);
+    setRaw(false);
     setCursor(start);
     setCaller(undefined);
     setMessage(status);
@@ -97,14 +104,14 @@ export function useRun(graphics: boolean, playground: boolean) {
   useEffect(() => {
     if (!playing) return;
     const timer = setTimeout(() => {
-      if (index >= last) setPlaying(false);
+      if (next === undefined) setPlaying(false);
       else {
-        setCursor({ index: index + 1, from: index, direction: "forward" });
-        if (index + 1 === last) setPlaying(false);
+        setCursor({ index: next, from: index, direction: "forward" });
+        if (next === last) setPlaying(false);
       }
     }, 520 / speed);
     return () => clearTimeout(timer);
-  }, [playing, index, last, speed]);
+  }, [playing, index, next, last, speed]);
   function seek(target: number, direction: Cursor["direction"] = "seek") {
     setPlaying(false);
     setCaller(undefined);
@@ -116,7 +123,7 @@ export function useRun(graphics: boolean, playground: boolean) {
     });
   }
   function toggle() {
-    if (index === last) seek(0);
+    if (index === last) seek(playback.target(0));
     setCaller(undefined);
     setPlaying(!playing);
   }
@@ -177,6 +184,7 @@ export function useRun(graphics: boolean, playground: boolean) {
         },
       );
       if (token.signal.aborted) return;
+      setLimited(result.limited);
       setStdout(result.stdout ?? "");
       setAfter(display(unpack(result.argumentsAfter)));
       // Python exec has no expression result. Keep its sentinel separate
@@ -224,6 +232,7 @@ export function useRun(graphics: boolean, playground: boolean) {
     returned,
     stdout,
     stale,
+    limited,
     preparation,
     warm,
     discard,
@@ -234,6 +243,13 @@ export function useRun(graphics: boolean, playground: boolean) {
     setPlaying,
     setSpeed,
     setCaller,
+    playback,
+    raw,
+    details(enabled: boolean) {
+      setPlaying(false);
+      positioned.current = true;
+      setRaw(enabled);
+    },
   };
 }
 
