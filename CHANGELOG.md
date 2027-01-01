@@ -1,3 +1,16 @@
+# [1.418.0](https://github.com/mkayander/dStruct/compare/v1.417.4...v1.418.0) (2027-01-01)
+
+
+### Bug Fixes
+
+* **pip:** match loading controls to the saved language during partial rollouts ([54b45a6](https://github.com/mkayander/dStruct/commit/54b45a6bf8801c284049a8e1e93cabb0de2ef640))
+* **runner:** let Pyodide interrupt long sum reductions ([7b7b2fd](https://github.com/mkayander/dStruct/commit/7b7b2fdad1bcf407824e1b963a6db551ab0bef53))
+
+
+### Features
+
+* **runner:** admit restricted Pyodide algorithms with a required worker profile ([9806575](https://github.com/mkayander/dStruct/commit/980657529aebe4b7dce7bbb3abb8dd7c73c61b1a))
+
 ## [1.417.4](https://github.com/mkayander/dStruct/compare/v1.417.3...v1.417.4) (2027-01-01)
 
 
