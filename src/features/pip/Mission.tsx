@@ -1,5 +1,6 @@
 "use client";
 import {
+  useCallback,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -16,6 +17,8 @@ import {
   subscribeToSound,
 } from "../studio/scene/soundPreference";
 import { DownloadNotice } from "./DownloadNotice";
+import { firstMove, movedOnce, starter } from "./firstMove";
+import { FirstMove } from "./FirstMovePrompt";
 import {
   argsFor,
   challenge,
@@ -34,12 +37,6 @@ import { TaskDetails, TaskHeading, WaterTimeline } from "./Task";
 import { useSolutionFormat } from "./useSolutionFormat";
 import type { Frame, mount } from "./world";
 
-const starter = {
-  javascript:
-    "function escapeMaze(grid) {\n  // Return the cell IDs in order\n  return [0];\n}",
-  python:
-    "def escape_maze(grid):\n    # Return the cell IDs in order\n    return [0]",
-};
 function save(key: string, value: string) {
   try {
     localStorage.setItem(key, value);
@@ -47,6 +44,13 @@ function save(key: string, value: string) {
   } catch {
     return false;
   }
+}
+
+const compactQuery = "(max-width: 850px)";
+function subscribeWidth(notify: () => void) {
+  const media = matchMedia(compactQuery);
+  media.addEventListener?.("change", notify);
+  return () => media.removeEventListener?.("change", notify);
 }
 
 function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
@@ -111,6 +115,18 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
             <button
               key={id}
               onClick={() => pick(id)}
+              data-suggested={
+                frame.suggested !== undefined &&
+                (id === 0 || id === frame.suggested)
+              }
+              aria-label={
+                frame.suggested !== undefined &&
+                (id === 0 || id === frame.suggested)
+                  ? id === 0
+                    ? "Start at cell 0"
+                    : "Suggested move to cell " + id
+                  : undefined
+              }
               data-current={frame.reading && path[step] === id}
               data-wet={frame.level === 6 ? !wall : frame.level === 7 && !!wall}
               data-wall={!!wall && frame.level < 6}
@@ -270,7 +286,13 @@ function Quest({
   const [brief, setBrief] = useState<"initial" | "compact" | "pinned">(
     "initial",
   );
-  const expanded = brief !== "compact";
+  const mobile = useSyncExternalStore(
+    subscribeWidth,
+    () => matchMedia(compactQuery).matches,
+    () => false,
+  );
+  const expanded = brief === "pinned" || (brief === "initial" && !mobile);
+
   const [busy, setBusy] = useState(false);
   const formatter = useSolutionFormat(language, busy);
   const [step, setStep] = useState(0);
@@ -284,6 +306,10 @@ function Quest({
     () => false,
   );
   const grid = advanced ? terrain(level, time) : boards[board]!;
+  const [preview, setPreview] = useState(false);
+  const hint = useRef<HTMLDetailsElement>(null);
+  const move = firstMove(level, language, code, grid);
+  const suggested = preview ? move?.next : undefined;
   const route = result?.path ?? [];
   const reading = step < reads.length;
   const visited = useMemo(() => reads.map((read) => read.id), [reads]);
@@ -291,6 +317,14 @@ function Quest({
   const position = reading ? step : step - reads.length;
   const last = Math.max(0, reads.length + route.length - 1);
   const current = reads[step];
+  const occurrences = useMemo(() => {
+    const counts = new Map<number, number>();
+    return reads.map(({ id }) => {
+      const count = (counts.get(id) ?? 0) + 1;
+      counts.set(id, count);
+      return count;
+    });
+  }, [reads]);
   const entry = advanced
     ? "solve"
     : language === "python"
@@ -339,6 +373,7 @@ function Quest({
       });
   }, [position, current, result, audio]);
   function clear() {
+    setPreview(false);
     active.current?.abort();
     active.current = null;
     audio.silence();
@@ -353,11 +388,51 @@ function Quest({
     setError("");
   }
   const replay = useRef<HTMLElement>(null);
-  // Keep Stop beside the editor until the result is available on small screens.
+  // Firefox restores the scroll offset of overflow containers on reload.
   useLayoutEffect(() => {
-    if ((result || error) && matchMedia("(max-width:850px)").matches)
+    if (matchMedia(compactQuery).matches && shell.current)
+      shell.current.scrollTop = 0;
+  }, []);
+
+  const alignEditor = useCallback(() => {
+    const editor = formatter.instance;
+    if (!editor?.hasTextFocus() || !matchMedia(compactQuery).matches) return;
+    editor
+      .getDomNode()
+      ?.closest('[data-testid="pip-editor"]')
+      ?.scrollIntoView({ block: "start" });
+    const caret = editor.getPosition();
+    if (caret) editor.revealPositionInCenterIfOutsideViewport(caret);
+  }, [formatter.instance]);
+  // The keyboard may shrink the visual viewport without changing the layout viewport.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport || !mobile) return;
+    const container = shell.current;
+    const resize = () => {
+      container?.style.setProperty("--visible-height", viewport.height + "px");
+      alignEditor();
+    };
+    viewport.addEventListener("resize", resize);
+    return () => {
+      viewport.removeEventListener("resize", resize);
+      container?.style.removeProperty("--visible-height");
+    };
+  }, [mobile, alignEditor]);
+  function showCode() {
+    setBrief("compact");
+    formatter.instance?.focus();
+    alignEditor();
+  }
+  function showBoard() {
+    setBrief("compact");
+    replay.current?.scrollIntoView({ block: "start" });
+  }
+  // Bring the board and its controls back into view for a deliberate run.
+  useLayoutEffect(() => {
+    if ((result || error || busy) && matchMedia(compactQuery).matches)
       replay.current?.scrollIntoView({ block: "start" });
-  }, [result, error]);
+  }, [result, error, busy]);
   function reveal() {
     if (shell.current && matchMedia("(max-width:850px)").matches)
       shell.current.scrollTop = 0;
@@ -412,6 +487,7 @@ function Quest({
         passed = test.accepts(await solve(test.args, false));
         if (!passed) {
           setSecondFailed(true);
+          if (water) report.path = [];
           report.valid = false;
           report.message =
             "Your code solved this board only. Check the second input below.";
@@ -573,9 +649,12 @@ function Quest({
         />
         <SolverEditor
           formatter={formatter}
-          focus={() =>
-            setBrief((value) => (value === "initial" ? "compact" : value))
-          }
+          focus={() => {
+            setBrief((value) =>
+              mobile || value === "initial" ? "compact" : value,
+            );
+            if (mobile) requestAnimationFrame(alignEditor);
+          }}
           key={language}
           code={code}
           language={language}
@@ -589,17 +668,23 @@ function Quest({
         {code.length > 32768 && (
           <p>Shorten the solution to 32,768 characters to run it.</p>
         )}
-        {enabled ? (
-          <button
-            className={styles.primary}
-            disabled={!busy && (!code.trim() || code.length > 32768)}
-            onClick={busy ? clear : run}
-          >
-            {busy ? "Stop" : "Run code"}
+        {!enabled && <DownloadNotice />}
+        <div className={styles.actions}>
+          <button type="button" onClick={showBoard}>
+            {result || error ? "Results" : "Maze"}
           </button>
-        ) : (
-          <>
-            <DownloadNotice />
+          <button type="button" onClick={showCode}>
+            Code
+          </button>
+          {enabled ? (
+            <button
+              className={styles.primary}
+              disabled={!busy && (!code.trim() || code.length > 32768)}
+              onClick={busy ? clear : run}
+            >
+              {busy ? "Stop" : "Run code"}
+            </button>
+          ) : (
             <button
               className={styles.primary}
               onClick={() => {
@@ -625,7 +710,19 @@ function Quest({
             >
               Download example
             </button>
-          </>
+          )}
+        </div>
+        {move && !busy && !error && (
+          <FirstMove
+            move={move}
+            formatter={formatter}
+            preview={preview}
+            toggle={() => {
+              if (!preview && mobile) showBoard();
+              setBrief("compact");
+              setPreview(!preview);
+            }}
+          />
         )}
         {!saved && (
           <p>Local storage unavailable. Copy your work before leaving.</p>
@@ -649,7 +746,7 @@ function Quest({
           </pre>
         </details>
 
-        <details>
+        <details ref={hint}>
           <summary>Hint</summary>
           {hints[level]}
         </details>
@@ -683,6 +780,7 @@ function Quest({
         <Stage
           frame={{
             grid,
+            suggested,
             level,
             path,
             step: position,
@@ -762,6 +860,13 @@ function Quest({
                     fill="currentColor"
                   />
                 </svg>
+                {reads.length > 0 && route.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className={styles.phase}
+                    style={{ left: (100 * reads.length) / last + "%" }}
+                  />
+                )}
                 <input
                   aria-label="Route position"
                   aria-valuetext={`Step ${step + 1} of ${last + 1}, ${reading ? "grid read" : advanced ? "example route" : "returned route"}, cell ${path[position]}`}
@@ -796,11 +901,34 @@ function Quest({
               role="status"
               data-warn={!!error || (!!result && !result.valid)}
             >
-              {busy ? "Testing your solver…" : error || result?.message}
+              {busy
+                ? "Testing your solver…"
+                : error ||
+                  (movedOnce(level, result) ? (
+                    <>
+                      Pip moved! Reach 24, then solve a second grid.{" "}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (hint.current) {
+                            hint.current.open = true;
+                            hint.current.querySelector("summary")?.focus();
+                            hint.current.scrollIntoView({ block: "center" });
+                          }
+                        }}
+                      >
+                        See hint
+                      </button>
+                    </>
+                  ) : (
+                    result?.message
+                  ))}
               {current ? (
                 <small>
                   Read · cell {current.id}{" "}
                   {current.line > 0 && " · line " + current.line}
+                  {occurrences[step]! > 1 &&
+                    " · read " + occurrences[step] + "×"}
                   {current.line > 0 && (
                     <code className={styles.source}>
                       {code.split(/\r?\n/)[current.line - 1]?.trim()}
@@ -818,9 +946,16 @@ function Quest({
               {partial && (
                 <small>Only the first part of the search was recorded.</small>
               )}
-              {result && !reads.length && (
-                <small>No indexed cell reads recorded.</small>
-              )}
+              {result &&
+                !reads.length &&
+                !move &&
+                !movedOnce(level, result) && (
+                  <small>
+                    {tracing
+                      ? "No indexed cell reads recorded."
+                      : "Recording is off. Only the result is available."}
+                  </small>
+                )}
               {finished && result?.valid && mask === 255 && (
                 <div>World complete · 8/8</div>
               )}

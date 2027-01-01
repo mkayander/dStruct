@@ -48,27 +48,28 @@ test("Pip saves separate drafts and exports runnable examples with guest executi
     "background-color",
     "rgba(0, 0, 0, 0)",
   );
-  const geometry = () =>
-    Promise.all([
-      editor.boundingBox(),
-      action("Download example").boundingBox(),
-    ]);
-  const initial = await geometry();
   const details = action("Task details");
-  await expect(details).toHaveAttribute("aria-expanded", "true");
-  await lines
-    .locator(".view-line")
-    .first()
-    .click({ position: { x: 5, y: 5 } });
   await expect(details).toHaveAttribute("aria-expanded", "false");
-  expect(await geometry()).toEqual(initial);
+  const map = page.getByRole("img", { name: /3D maze/ });
+  const initial = await map.boundingBox();
   await details.click();
-  expect(await geometry()).toEqual(initial);
-  await lines
-    .locator(".view-line")
-    .first()
-    .click({ position: { x: 5, y: 5 } });
   await expect(details).toHaveAttribute("aria-expanded", "true");
+  expect(await map.boundingBox()).toEqual(initial);
+  await action("Close task details").click();
+  await action("Show first move").click();
+  await expect(page.getByText("return [0, 1];", { exact: true })).toBeVisible();
+  await action("Apply edit").click();
+  await expect(lines).toContainText("[0, 1]");
+  await expect(action("Run code")).toHaveCount(0);
+  await expect(action("Download example")).toBeInViewport();
+  const mac = await page.evaluate(() =>
+    navigator.userAgent.includes("Macintosh"),
+  );
+  await page.keyboard.press(mac ? "Meta+z" : "Control+z");
+  await expect(lines).toContainText("[0]");
+  await action("Code").click();
+  await expect(editor).toBeInViewport();
+  await expect(details).toHaveAttribute("aria-expanded", "false");
   const samples = [
     [
       "javascript",
@@ -233,13 +234,21 @@ test("Pip formats both drafts locally, supports undo and preserves incomplete co
   ] as const) {
     await language.selectOption(lang);
     await replace(code);
-    const before = await editor.boundingBox();
+    const before = await editor.evaluate((element: HTMLElement) => [
+      element.offsetTop,
+      element.offsetHeight,
+    ]);
     await button.click();
     await expect(page.getByText("Formatted", { exact: true })).toBeAttached({
       timeout: 30000,
     });
     await expect(lines).toContainText("[1, 2]");
-    expect(await editor.boundingBox()).toEqual(before);
+    expect(
+      await editor.evaluate((element: HTMLElement) => [
+        element.offsetTop,
+        element.offsetHeight,
+      ]),
+    ).toEqual(before);
     await page.keyboard.press("Shift+Alt+f");
     await expect(
       page.getByText("Already formatted", { exact: true }),
@@ -295,4 +304,47 @@ test("a slow Python formatter cannot overwrite newer edits", async ({
   await expect(lines).toContainText(next);
   await button.click();
   await expect(lines).toContainText("[0, 5]", { timeout: 30000 });
+});
+
+test("Pip keeps the board and primary action in view across portrait, rotation and return", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  await waitForPlaygroundMonacoEditor(page);
+  const scene = page.getByRole("img", { name: /3D maze/ });
+  const download = page.getByRole("button", { name: "Download example" });
+  for (const [width, height] of [
+    [360, 800],
+    [390, 844],
+    [412, 915],
+    [320, 640],
+    [568, 320],
+    [1366, 768],
+  ] as const) {
+    await page.setViewportSize({ width, height });
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+      .toBeLessThanOrEqual(width);
+    if (height >= 640) {
+      await expect(scene).toBeInViewport({ ratio: 0.99 });
+      await expect(download).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByText(/Reach the gold beacon/)).toBeInViewport();
+      expect((await scene.boundingBox())!.height).toBeGreaterThanOrEqual(220);
+    }
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Code", exact: true }).click();
+  const lines = page.getByTestId("pip-editor").locator(".view-lines:visible");
+  await pasteMonacoSource(page, "function escapeMaze(grid) { return [0, 5]; }");
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(lines).toContainText("[0, 5]");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload();
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(lines).toContainText("[0, 5]");
+  await expect(scene).toBeInViewport({ ratio: 0.99 });
+  await expect(download).toBeInViewport({ ratio: 0.99 });
+  await expect(page.getByTestId("pip-first-move")).toHaveCount(0);
 });

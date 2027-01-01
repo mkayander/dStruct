@@ -329,7 +329,7 @@
 .shell > section + section > .row:first-child {
   margin-bottom: 10px;
 }
-.shell > section > button.primary {
+.shell .actions > button.primary {
   width: 100%;
 }
 
@@ -861,4 +861,178 @@
 
 .shell[role="status"] label.row {
   visibility: hidden;
+}
+
+.actions > :not(:last-child) {
+  display: none;
+}
+@media (max-width: 850px) {
+  .shell {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 6px max(12px, env(safe-area-inset-right))
+      calc(64px + env(safe-area-inset-bottom))
+      max(12px, env(safe-area-inset-left));
+    background:
+      radial-gradient(ellipse at 12% 35%, #0d365a99, transparent 58%),
+      radial-gradient(ellipse at 92% 43%, #39236999, transparent 52%), #050c1b;
+    overscroll-behavior: contain;
+    reading-flow: flex-visual;
+    height: calc(var(--visible-height, 100dvh) - var(--bar));
+    --scene-height: clamp(220px, min(85vw, 38svh), 410px);
+  }
+  .shell > * {
+    flex-shrink: 0;
+  }
+  .shell > section:first-child {
+    display: contents;
+  }
+  .shell > section:first-child > * {
+    flex-shrink: 0;
+    min-width: 0;
+  }
+  .shell > section:first-child > .row:first-child,
+  .track,
+  .heading,
+  .heading + p {
+    order: -5;
+  }
+  .track {
+    margin-top: 6px;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 3px;
+  }
+  .shell .track button,
+  .track .stub {
+    border-radius: 11px;
+  }
+  .heading {
+    margin-top: 4px;
+  }
+  .shell .heading + p {
+    margin: 0 0 4px;
+    line-height: 1.4;
+  }
+  .shell > section + section {
+    position: relative;
+    order: -4;
+    padding: 0;
+    border: 0;
+    scroll-margin-top: 6px;
+  }
+  .shell > section + section > .row:first-child {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    z-index: 2;
+  }
+  .shell > section + section > .row:first-child :is(strong, span.line) {
+    display: none;
+  }
+  .shell .stage {
+    background: transparent;
+    border: 0;
+    margin: 0;
+  }
+  .stage .row {
+    margin: 0 46px 0 0;
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+  .shell .stage .row button {
+    padding: 0 5px;
+  }
+  .stage .row span {
+    font-size: 11px;
+    text-align: center;
+  }
+  .viewport:empty,
+  .stage canvas {
+    height: var(--scene-height);
+  }
+  .shell .board {
+    width: min(100%, var(--scene-height));
+    margin: 0 auto;
+  }
+  .actions {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px;
+    order: -3;
+    padding: 6px 0;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: linear-gradient(180deg, #071326ee, #09182de0);
+    border-radius: 14px;
+    backdrop-filter: blur(16px);
+  }
+  .actions > :not(:last-child) {
+    display: block;
+    min-width: 64px;
+  }
+  .shell .actions button {
+    padding: 6px 10px;
+  }
+  .shell .actions button.primary {
+    padding-inline: 4px;
+  }
+  .solver {
+    margin-top: 8px;
+    scroll-margin-top: 62px;
+  }
+  .shell > section:first-child > .solver + p {
+    order: -2;
+    font-size: 12px;
+    margin: 4px 0;
+  }
+  .shell[role="status"] .brief {
+    display: none;
+  }
+  .shell .brief {
+    top: 172px;
+    max-height: min(42svh, 310px);
+  }
+  .shell .brief:not([hidden]) {
+    box-shadow: 0 12px 64px #010817bb;
+  }
+  .shell .playback:empty {
+    display: none;
+  }
+  .shell .status {
+    max-height: 120px;
+  }
+  .shell .solver {
+    height: min(
+      clamp(220px, 46svh, 440px),
+      max(140px, calc(var(--visible-height, 100dvh) - var(--bar) - 78px))
+    );
+  }
+  .shell .track button {
+    min-width: 0;
+  }
+}
+
+.shell .board button[data-suggested="true"] {
+  outline: 2px solid var(--ds-action);
+  outline-offset: -3px;
+  background: #07505a;
+}
+@media (max-width: 850px) {
+  .shell [data-testid="pip-first-move"] {
+    order: -2;
+  }
+}
+
+.phase {
+  position: absolute;
+  top: calc(50% - 6px);
+  width: 2px;
+  height: 12px;
+  border-radius: 2px;
+  background: #ffcb6e;
+  pointer-events: none;
 }
