@@ -1,15 +1,26 @@
 "use client";
 import dynamic from "next/dynamic";
-import { createContext, useContext } from "react";
+import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ComponentProps } from "react";
 
+import type { Language } from "../sandbox/drafts";
 import { DownloadNotice } from "./DownloadNotice";
 import styles from "./mission.module.css";
+import { preference, preferredLanguage } from "./preference";
 
-const DownloadOnly = createContext(false);
+const AvailableLanguages = createContext<Language[]>([]);
+function subscribe(refresh: () => void) {
+  window.addEventListener(preference, refresh);
+  return () => window.removeEventListener(preference, refresh);
+}
 
 function MazeSkeleton() {
-  const downloadOnly = useContext(DownloadOnly);
+  const languages = useContext(AvailableLanguages);
+  const downloadOnly = useSyncExternalStore(
+    subscribe,
+    () => !languages.includes(preferredLanguage()),
+    () => !languages.includes("javascript"),
+  );
   return (
     <div className={styles.shell} role="status" aria-label="Loading maze">
       <section aria-hidden="true">
@@ -69,8 +80,8 @@ const LoadedMission = dynamic(
 
 export function Mission(props: ComponentProps<typeof LoadedMission>) {
   return (
-    <DownloadOnly value={props.languages.length === 0}>
+    <AvailableLanguages value={props.languages}>
       <LoadedMission {...props} />
-    </DownloadOnly>
+    </AvailableLanguages>
   );
 }
