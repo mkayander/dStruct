@@ -51,10 +51,12 @@ function MazeSkeleton() {
         <div className={styles.solver} />
         {downloadOnly && <DownloadNotice />}
         <div className={styles.stub} />
-        <div className={styles.extra}>
-          <span className={styles.line} />
-          <span className={styles.line} />
-        </div>
+        <details inert>
+          <summary>Example input</summary>
+        </details>
+        <details inert>
+          <summary>Hint</summary>
+        </details>
       </section>
       <section aria-hidden="true">
         <div className={styles.row}>

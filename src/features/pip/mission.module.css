@@ -129,6 +129,8 @@
   font-size: 13px;
 }
 .row select {
+  height: 44px;
+  padding-block: 4px;
   margin-left: auto;
 }
 .stage {
@@ -242,6 +244,12 @@
   margin-top: 12px;
 }
 @media (max-width: 370px) {
+  .shell .row select {
+    padding-inline: 6px;
+  }
+  .row strong {
+    letter-spacing: 0.05em;
+  }
   .stage span {
     font-size: 11px;
   }
@@ -807,11 +815,10 @@
 .shell[role="status"] .row .line {
   width: 110px;
 }
-.extra {
-  display: grid;
-  align-items: center;
-  width: 42%;
-  grid-auto-rows: 38px;
+.shell[role="status"] summary {
+  color: transparent;
+  cursor: default;
+  background: linear-gradient(#98bfef20 0 0) left center / 36% 10px no-repeat;
 }
 .solver:empty::before,
 .solver [data-testid="playground-monaco-editor-loading"]::before {
@@ -844,9 +851,6 @@
   pointer-events: none;
 }
 @media (max-width: 850px) {
-  .extra {
-    grid-auto-rows: 60px;
-  }
   .viewport:empty {
     height: max(215px, min(78vw, 40vh));
   }
