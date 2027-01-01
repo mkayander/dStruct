@@ -45,8 +45,32 @@ pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema
 5. Set the production-only runtime URL and CA in Vercel, redeploy and run all 16 checks with `PLAYWRIGHT_BASE_URL` and `PLAYWRIGHT_EXPECT_MATCHED_PATH=true pnpm preview-smoke`. Check rendered English and localized pages, sitemap, auth session, project APIs, editor execution and server logs. Use two authorized test accounts to verify isolation, existing decryption and one persisted edit. Record commit, deployment, downtime, results and first-write time. Never use real accounts as fixtures without approval.
 6. Before new writes, revert the environment and redeploy to the verified healthy source on failure. After any new write, freeze both sides and reconcile the delta first. Keep Neon through at least a seven-day rollback review. Retirement is a separate decision.
 
+## Private cutover record
+
+The December decision above is historical. Check the current deployment and private operations log before planning another transfer. A reconciliation report, a protected restore or a working public page alone cannot establish which database currently serves authenticated writes. Do not repeat an import to fill a missing record.
+
+Keep a dated record outside the repository. Use **passed**, **failed** or **unknown** for each item and preserve a private reference to its evidence. Missing evidence stays unknown.
+
+| Check | Evidence to retain privately |
+| --- | --- |
+| Decision | Owner, UTC maintenance interval, writer freeze confirmation, verified rollback destination, encrypted snapshot and separate key recovery |
+| Integrity | Schema revision, all table and sequence checks, constraints, permissions, RLS and application decryption checks |
+| Runtime | Deployed commit and target verification from the deployed runtime, pool and TLS checks, smoke result with check count and rendered public and localized routes |
+| Access | Two authorized test accounts, owner read and persisted edit after reopening writes, second account denied access, clean logs |
+| Recovery | First new write time, measured downtime, rollback review date, source retention and any unresolved differences |
+
+Before the first new write, any failed integrity or access check stops the cutover. If write history is unknown, follow the post-write reconciliation procedure above. Record only the decision, revision, aggregate results and remaining gaps publicly. Exclude account identifiers, hosts, secret references, archive paths and content digests.
+
 ## Operations
 
 The repository owner is the proposed responder for backup, quota and application warnings. Keep an encrypted daily snapshot for seven days and four weekly copies off-site, with separate key recovery. Use the same export with `--secured` against Supabase during a writer freeze. Restore into an isolated recovery database using the same schema revision and verify before rotating older copies. Track the latest verified recovery point, elapsed time and restore faults. Local rehearsal does not establish an off-site copy or an active schedule.
 
 The [Free plan](https://supabase.com/pricing) lists a 500 MB database, 5 GB uncached and 5 GB cached egress and potential pause after a week of inactivity. [Automatic managed backups](https://supabase.com/docs/guides/platform/backups) are not assumed. Check provider usage and deployment errors, including rendered failures on successful HTTP responses. Investigate at 400 MB, 4 GB of either egress allowance, 48 database connections, 12 backend pool connections or 160 pool clients. Stop bulk transfers, inspect connection churn, invalidations and traffic, and reduce unnecessary reads. Do not auto-upgrade. Escalate a failed backup or a recovery point older than 24 hours immediately. Resume a paused project through the dashboard, check pool connectivity, then verify public rendering and authenticated reads before enabling saves. Avoid synthetic keep-alive traffic.
+
+### Recovery and monitoring review
+
+Before relying on the thresholds above, verify current allowances in the provider dashboard, record the billing period, check for paid add-ons and confirm an owner can receive warnings. Record the private off-site destination, retention policy, separate recovery-key custodian, latest successful scheduled run and delivery of a test failure notice. A proposed schedule is insufficient evidence of an active backup.
+
+For each rehearsal, restore a recent **target-origin** protected snapshot in isolation. Keep application traffic and outbound jobs disconnected. Record UTC snapshot time, restore start, finish and time to application readiness. Verify schema, counts, sequences, grants, RLS, decryption, owner access and cross-account denial. Record the latest passing recovery point and keep the previous verified copy if any step fails. Never use the production database as the rehearsal target.
+
+For the first representative seven-day period and each comparable period afterward, record peak storage and connections, both egress counters, request volume, p50/p95 load latency, database failures, HTTP 5xx and browser rendering failures with their denominators. Compare the same routes, cache mix and UTC interval against the [activity baseline](NEON-COMPUTE.md). Mark missing pre-cutover measurements unknown. Review provider alerts and application errors daily until automated notification delivery has been verified. Escalate a failed restore or access check immediately and defer retirement of the rollback source.
