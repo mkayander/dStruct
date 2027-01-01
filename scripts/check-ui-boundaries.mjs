@@ -27,6 +27,7 @@ const engine = new ESLint();
 const linter = new Linter();
 const primitive = "src/shared/ui/studio/Controls.tsx";
 const home = "src/features/homePage/ui/studio/Home.tsx";
+const replay = "src/features/sandbox/ReplayPanel.tsx";
 const appBar = "src/features/appBar/ui/MainAppBar.tsx";
 for (const [filePath, dependency, blocked] of [
   [
@@ -41,6 +42,9 @@ for (const [filePath, dependency, blocked] of [
   ],
   ["src/features/playground/ui/MobilePlayground.tsx", "@mui/material", true],
   ["src/shared/ui/templates/PanelWrapper.tsx", "@emotion/styled", true],
+  [replay, "@mui/material", true],
+  [replay, "#/shared/hooks", true],
+  [replay, "#/shared/ui/studio/Controls", false],
   [home, "@mui/material/Button", true],
   [home, "@emotion/react", true],
   [home, "#/shared/hooks", true],
