@@ -1,3 +1,10 @@
+# [1.415.0](https://github.com/mkayander/dStruct/compare/v1.414.3...v1.415.0) (2027-01-01)
+
+
+### Features
+
+* **pip:** blend the transparent Monaco editor into the maze scene ([24bf37d](https://github.com/mkayander/dStruct/commit/24bf37d47fd5e63633907a2acc7141cd752acc22))
+
 ## [1.414.3](https://github.com/mkayander/dStruct/compare/v1.414.2...v1.414.3) (2027-01-01)
 
 
