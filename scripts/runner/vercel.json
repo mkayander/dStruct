@@ -1,5 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": { "deploymentEnabled": false },
   "framework": null,
   "installCommand": "cd ../.. && corepack enable && pnpm install --ignore-scripts --frozen-lockfile",
   "buildCommand": "node build.mjs",
