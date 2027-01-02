@@ -262,8 +262,12 @@ def check(source, entry="solve", trace=True):
 assert "error" in check("def solve(): return 42")
 exec(pathlib.Path("scripts/runner/algorithms.py").read_text(encoding="utf-8"))
 for source in [
-    "import math", "from collections import Counter", "from math import sqrt as root",
-    "class Sample: pass", "def solve(arg: int): pass", "@staticmethod\ndef solve(): pass",
+    "import math", "from collections import namedtuple", "from math import sqrt as _job",
+    "from math import sqrt as ValueError", "class Sample: pass",
+]:
+    assert "unsupported" in check(source, "")["error"], source
+for source in [
+    "def solve(arg: _job): pass", "@staticmethod\ndef solve(): pass",
     "def solve(): return 5\nsolve = len", "def solve(): return 1\nsolve = lambda: 5",
     "def solve(): return 1\nsolve = str", "def solve(): return open('file')",
     "def solve(): return globals()", "def solve(): return _job",
@@ -274,6 +278,9 @@ for source in [
 assert "error" in check("def solve(): return 1", "Solution.solve")
 assert "error" in check("def solve(): return 1", "len")
 for trace in [True, False]:
+    assert check("from bisect import bisect_left as locate\ndef solve(data: list[int] = [1,3]) -> int:\n    index: int = locate(data,2)\n    return index", trace=trace)["value"] == "1"
+    assert check("from collections import Counter, defaultdict\ndef solve():\n    groups = defaultdict(list)\n    groups[0].append(Counter('abaab').most_common(1)[0][1])\n    return groups[0][0]", trace=trace)["value"] == "3"
+    assert check("def solve() -> Missing[int]: return max(3, 5) + min([], default=4) + all([1]) + any([])", trace=trace)["value"] == "10"
     assert check("def solve(): return sum(range(4), start=8)", trace=trace)["value"] == "14"
     assert check("from math import sqrt\ndef solve(): return int(sqrt(49))", trace=trace)["value"] == "7"
     assert check("def solve():\n    def tri(n): return n+tri(n-1) if n else 0\n    return tri(6)", trace=trace)["value"] == "21"

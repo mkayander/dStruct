@@ -256,7 +256,7 @@ for (const language of ["javascript", "python"] as const) {
         ...(python ? ["python"] : []),
       ],
       tracing,
-      graphics: false,
+      graphics: process.env.DSTRUCT_EXPECT_GRAPHICS === "1",
     });
     expect(live.headers()["cache-control"]).toContain("no-store");
     const bundle = await build({

@@ -5,7 +5,7 @@ import json
 import math
 import sys
 import types
-from collections import defaultdict, deque
+from collections import Counter, defaultdict, deque
 from opcode import opname
 
 
@@ -26,7 +26,7 @@ def execute(job, observe, compiler=None):
     # Charge exact built-ins at first observation only. This limits the
     # tracer's retention of replaced buffers, not nested data or later growth.
     retained_bytes = 0
-    sized_types = (list, tuple, dict, defaultdict, set, frozenset, deque, bytes, bytearray)
+    sized_types = (list, tuple, dict, Counter, defaultdict, set, frozenset, deque, bytes, bytearray)
     size_of = sys.getsizeof
     tracing = job.get("trace", True)
     pip = job.get("pip") if tracing else None
@@ -94,7 +94,7 @@ def execute(job, observe, compiler=None):
                 limit = 60
                 if kind is deque:
                     label_kind = "list"
-            elif kind in (dict, defaultdict):
+            elif kind in (dict, Counter, defaultdict):
                 pairs = dict.items(value)
                 label_kind = "dict"
             else:

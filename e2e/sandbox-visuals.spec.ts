@@ -2,8 +2,14 @@ import { expect, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 
+const hosted = process.env.DSTRUCT_HOSTED_VISUALS === "1";
+const app = hosted ? "https://dstruct.pro" : "http://localhost:3113";
+const runner = hosted
+  ? "https://dstruct-runner.vercel.app/"
+  : "http://127.0.0.1:4174/";
+
 test.skip(
-  process.env.DSTRUCT_LOCAL_RUNNER !== "1",
+  !hosted && process.env.DSTRUCT_LOCAL_RUNNER !== "1",
   "Two local origins required",
 );
 
@@ -28,9 +34,9 @@ for (const fallback of [false, true]) {
       }
       let starts = 0;
       page.on("request", (request) => {
-        if (request.url() === "http://127.0.0.1:4174/") starts++;
+        if (request.url() === runner) starts++;
       });
-      await page.goto("http://localhost:3113/playground?view=sandbox");
+      await page.goto(app + "/playground?view=sandbox");
       await dismissCookieBannerIfVisible(page);
       const button = (name: string) =>
         page.getByRole("button", { name, exact: true });
@@ -55,6 +61,8 @@ for (const fallback of [false, true]) {
       await expect(canvas).toHaveAttribute("data-rendered-cursor", index);
       if (fallback)
         await expect(canvas).toHaveAttribute("data-renderer", "canvas");
+      else if (hosted || process.env.DSTRUCT_EXPECT_WEBGL === "1")
+        await expect(canvas).toHaveAttribute("data-renderer", "webgl2");
       const choose = page.getByLabel("View as");
       await choose.selectOption("edges");
       await expect(stage).toHaveAttribute("data-kind", "graph");

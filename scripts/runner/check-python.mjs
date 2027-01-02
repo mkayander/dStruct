@@ -64,6 +64,20 @@ try {
           "from collections import deque\ndef solve():\n    queue=deque([7,5])\n    return queue.popleft()+queue.pop()",
           "12",
         ],
+        ...[
+          "max(range(1000000000))",
+          "min(range(1000000000))",
+          "all(range(1,1000000000))",
+          "any(0 for _ in range(1000000000))",
+        ].map((expression) => [
+          "def solve():\n    return " + expression,
+          /Cancelled/,
+        ]),
+        ...[true, false].map((trace) => [
+          "from collections import Counter, defaultdict\nfrom bisect import bisect_right as locate\nfrom heapq import heapreplace\ndef solve() -> int:\n    data: list[int] = [1,2,3]\n    groups = defaultdict(list)\n    groups[0].append(Counter('ababa').most_common(1)[0][1])\n    return groups[0][0] + locate(data, 2) + heapreplace(data, 4)",
+          "6",
+          trace,
+        ]),
         ["def solve():\n    return sum([3,5,7])", "15", false],
       ];
       for (const [code, expected, trace = true] of cases) {
