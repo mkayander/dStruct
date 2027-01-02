@@ -34,6 +34,9 @@ const ProjectBrowserItemComponent: React.FC<ProjectBrowserItemProps> = ({
       onClick={onClick}
       aria-current={isSelected ? "true" : undefined}
       aria-label={`Select project ${project.title}`}
+      aria-description={
+        project.difficulty ? difficultyLabels[project.difficulty] : undefined
+      }
     >
       <span className={styles.title}>
         <strong title={project.title}>{project.title}</strong>

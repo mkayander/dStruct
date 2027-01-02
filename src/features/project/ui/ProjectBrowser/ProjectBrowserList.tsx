@@ -26,7 +26,7 @@ type ProjectBrowserListProps = {
   onSelectProject: (slug: string) => void;
 };
 
-// Fixed item height for virtualization - matches actual rendered height
+// Skeletons are fixed. Measure results so wrapped titles cannot overlap the next row.
 const ITEM_HEIGHT = 76;
 
 // Space after last item when bottom nav bar overlaps (mobile playground)
@@ -165,7 +165,7 @@ export const ProjectBrowserList: React.FC<ProjectBrowserListProps> = ({
         totalCount={displayedProjects.length}
         itemContent={itemContent}
         endReached={handleEndReached}
-        fixedItemHeight={ITEM_HEIGHT}
+        defaultItemHeight={ITEM_HEIGHT}
         style={{ height: "100%", width: "100%" }}
         components={components}
       />
