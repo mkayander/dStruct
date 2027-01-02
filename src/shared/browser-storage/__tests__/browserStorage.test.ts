@@ -11,6 +11,22 @@ describe("browser-storage", () => {
     localStorage.clear();
   });
 
+  it("falls back on denied reads and retries when storage returns", () => {
+    const area = createLocalStorageArea();
+    area.setRaw("theme", "dark");
+    const denied = vi
+      .spyOn(Storage.prototype, "getItem")
+      .mockImplementationOnce(() => {
+        throw new DOMException("Storage denied", "SecurityError");
+      });
+    try {
+      expect(area.getRaw("theme")).toBeNull();
+      expect(area.getRaw("theme")).toBe("dark");
+    } finally {
+      denied.mockRestore();
+    }
+  });
+
   describe("createStringStorage", () => {
     it("reads and writes string values", () => {
       const storage = createStringStorage({
