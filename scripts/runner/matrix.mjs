@@ -10,6 +10,8 @@ import { readFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 
+import { timing } from "./matrix-summary.mjs";
+
 const digest = (value) => createHash("sha256").update(value).digest("hex");
 const dump = await readFile(
   new URL("../../public-dumps/main.json", import.meta.url),
@@ -81,7 +83,7 @@ try {
   const script = await build({
     stdin: {
       contents:
-        'export {execute} from "./client"; export {PROTOCOL_VERSION} from "./protocol"; export {replay} from "./replay";',
+        'export {compareFailures} from "../../../scripts/runner/matrix-summary.mjs"; export {execute} from "./client"; export {PROTOCOL_VERSION} from "./protocol"; export {replay} from "./replay";',
       resolveDir: fileURLToPath(
         new URL("../../src/features/sandbox/", import.meta.url),
       ),
@@ -119,7 +121,8 @@ try {
         async (job) => {
           async function run(trace) {
             const start = performance.now();
-            let sent,
+            let failure,
+              sent,
               first,
               changed = false;
             const events = [];
@@ -143,7 +146,10 @@ try {
                   },
                 },
               )
-              .catch(() => null);
+              .catch((error) => {
+                failure = error;
+                return null;
+              });
             const ended = performance.now();
             changed = window.client
               .replay(events)
@@ -157,6 +163,7 @@ try {
               );
             return {
               result,
+              failure,
               changed,
               boot: sent - start,
               first: first - sent,
@@ -184,6 +191,7 @@ try {
           return {
             ok: !!result,
             baseline: !!reference,
+            failures: window.client.compareFailures(baseline, recorded),
             match,
             complete: !!complete,
             limited: !!result?.limited,
@@ -200,13 +208,9 @@ try {
       rows.push(row);
       console.info(language, rows.length, JSON.stringify(row));
     }
-    const p95 = (field) => {
-      const samples = rows
-        .map((row) => row[field])
-        .filter(Number.isFinite)
-        .sort((left, right) => left - right);
-      return Math.round(samples[Math.ceil(samples.length * 0.95) - 1] ?? 0);
-    };
+    const boot = timing(rows, "boot");
+    const first = timing(rows, "first");
+    const execution = timing(rows, "elapsed");
     console.info(
       "Summary",
       language,
@@ -220,12 +224,23 @@ try {
         changedBinding: rows.filter((row) => row.changed).length,
         changedAndReturned: rows.filter((row) => row.ok && row.changed).length,
         differentOutcomes: rows.filter(
-          (row) => row.ok !== row.baseline || (row.ok && !row.match),
+          (row) =>
+            row.ok !== row.baseline ||
+            (row.ok && !row.match) ||
+            row.failures === "different",
         ).length,
+        bothRejected: rows.filter((row) => !row.ok && !row.baseline).length,
+        differentFailures: rows.filter((row) => row.failures === "different")
+          .length,
+        unknownFailures: rows.filter((row) => row.failures === "unknown")
+          .length,
         limited: rows.filter((row) => row.limited).length,
-        bootP95: p95("boot"),
-        firstEventAfterSendP95: p95("first"),
-        executionP95: p95("elapsed"),
+        bootP95: boot.p95,
+        bootSamples: boot.count,
+        firstEventAfterSendP95: first.p95,
+        firstEventAfterSendSamples: first.count,
+        executionP95: execution.p95,
+        executionSamples: execution.count,
       }),
     );
   }
