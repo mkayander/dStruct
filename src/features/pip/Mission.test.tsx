@@ -17,7 +17,11 @@ afterEach(() => {
 it.each([true, false])(
   "checks both Pip boards with tracing=%s",
   async (tracing) => {
-    vi.stubGlobal("matchMedia", () => ({ matches: false }));
+    vi.stubGlobal("matchMedia", () => ({
+      matches: false,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
     const run = vi.mocked(execute);
     for (const route of [
       [0, 1, 2, 7, 12, 17, 22, 23, 24],
@@ -50,7 +54,11 @@ it.each([true, false])(
 );
 
 it("reveals a static example without creating reads or another run when tracing is off", async () => {
-  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  }));
   const run = vi.mocked(execute);
   run.mockResolvedValueOnce({
     value: JSON.stringify({

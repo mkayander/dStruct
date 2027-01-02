@@ -62,6 +62,10 @@ for (const language of ["javascript", "python"] as const) {
       await page.keyboard.press("Tab");
       await expect(button("Back to code")).toBeFocused();
       await page.setViewportSize({ width: 800, height: 360 });
+      await expect(
+        page.getByText("How can Pip tell if the next cell is open?"),
+      ).toBeInViewport({ ratio: 0.99 });
+      await expect(button("Back to code")).toBeInViewport({ ratio: 0.99 });
       await button("Back to code").press("Enter");
       await expect(editor.locator(".monaco-editor.focused")).toBeVisible();
       await expect(button("Open")).toHaveCount(0);

@@ -466,8 +466,16 @@ function Quest({
   }, [mobile, alignEditor]);
   // Make the revealed condition and return action visible on compact screens.
   useLayoutEffect(() => {
-    if (prediction !== undefined && hint.current?.open)
-      hint.current.scrollIntoView?.({ block: "start" });
+    const panel = hint.current;
+    if (prediction === undefined || !panel?.open) return;
+    panel.scrollIntoView?.({ block: "start" });
+    const orientation = matchMedia("(orientation: landscape)");
+    function revealDecision() {
+      if (panel?.open && panel.contains(document.activeElement))
+        panel.scrollIntoView?.({ block: "start" });
+    }
+    orientation.addEventListener("change", revealDecision);
+    return () => orientation.removeEventListener("change", revealDecision);
   }, [prediction]);
   function showCode() {
     if (example && hint.current) hint.current.open = false;
