@@ -28,8 +28,15 @@ test("an offline tab round trip keeps a pasted selection, scroll and undo histor
     "// padding\n".repeat(90) + "return invert // selected",
   );
   await expect(lines).toContainText("selected");
-  await page.keyboard.press("ControlOrMeta+End");
-  await page.keyboard.press("ControlOrMeta+Shift+ArrowLeft");
+  // WebKit can expose macOS editor keybindings on a Windows host.
+  const mac = await page.evaluate(() =>
+    navigator.userAgent.includes("Macintosh"),
+  );
+  for (const _ of "selected") await page.keyboard.press("Shift+ArrowLeft");
+  const selection = page
+    .locator("#code-view .monaco-editor .selected-text")
+    .first();
+  await expect(selection).toBeVisible();
   const input = page.locator(":focus");
   const original = await input.elementHandle();
   if (!original) throw new Error("Monaco did not retain focus after paste");
@@ -44,7 +51,7 @@ test("an offline tab round trip keeps a pasted selection, scroll and undo histor
     await page.keyboard.insertText("changed");
     await expect(lines).toContainText("changed");
     await expect(lines).not.toContainText("selected");
-    await page.keyboard.press("ControlOrMeta+z");
+    await page.keyboard.press(mac ? "Meta+z" : "Control+z");
     await expect(lines).toContainText("selected");
     await expect(lines).not.toContainText("changed");
   } finally {
