@@ -24,3 +24,9 @@ Eight scripted attempts reached movement. All stopped at an incomplete prefix. T
 ## Evidence still needed
 
 For a learner session, record the viewport, release, assistance, time to edit and movement, observed obstacle, correction, and outcome on a changed input without showing the answer. Count second-level starts separately. Observe later voluntary returns only after a full follow-up window. Exclude fixture wins, scripted restarts, example playback and downloads from independent solves and retention. Keep source, answers and identifiers out of the report. No human sessions were observed in this run.
+
+## Optional grid hint study (#224, #382)
+
+Compare the previous visited-cells hint with the optional prediction after one valid move. Use separate first-time learners for each version, the same Escape board and the same neutral prompt. Allow skipping. Record whether the learner opened the hint, explained an ID as a row and column, wrote a conditional and adapted it after inspecting the changed wall. Distinguish an independent explanation or solve from a prompted one and from copying a displayed route. Do not retain code or identifiers.
+
+The loopback check in `e2e/sandbox-grid-hint.spec.ts` exercises both languages, keyboard focus, a preserved Monaco caret, 2D board emphasis, a deliberate conditional read and its returned route. It supplies no learner comprehension or physical phone evidence.

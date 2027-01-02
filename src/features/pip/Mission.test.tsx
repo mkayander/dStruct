@@ -48,3 +48,27 @@ it.each([true, false])(
     expect(await screen.findByText(/Both inputs passed/)).toBeVisible();
   },
 );
+
+it("reveals a static example without creating reads or another run when tracing is off", async () => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const run = vi.mocked(execute);
+  run.mockResolvedValueOnce({
+    value: JSON.stringify({
+      kind: "array",
+      $id: 1,
+      fields: { 0: 0, 1: 5 },
+      more: false,
+    }),
+    limited: false,
+    argumentsAfter: "[]",
+  });
+  render(<Mission languages={["javascript"]} viewer={null} tracing={false} />);
+  fireEvent.click(screen.getByRole("button", { name: "Run code" }));
+  expect(await screen.findByText(/Your route · 0 → 5/)).toBeVisible();
+  fireEvent.click(screen.getByText("Hint", { exact: true }));
+  fireEvent.click(screen.getByRole("button", { name: "Blocked" }));
+  expect(screen.getByText(/path.push/)).toHaveTextContent("grid[1][0]");
+  expect(screen.queryByText(/Read · cell/)).toBeNull();
+  expect(run).toHaveBeenCalledTimes(1);
+  expect(run.mock.calls[0]![0].trace).toBe(false);
+});

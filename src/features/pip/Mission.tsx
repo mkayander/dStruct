@@ -17,7 +17,7 @@ import {
   subscribeToSound,
 } from "../studio/scene/soundPreference";
 import { DownloadNotice } from "./DownloadNotice";
-import { firstMove, movedOnce, starter } from "./firstMove";
+import { firstMove, gridDecision, movedOnce, starter } from "./firstMove";
 import { FirstMove } from "./FirstMovePrompt";
 import {
   argsFor,
@@ -323,7 +323,13 @@ function Quest({
   const [preview, setPreview] = useState(false);
   const hint = useRef<HTMLDetailsElement>(null);
   const move = firstMove(level, language, code, grid);
-  const suggested = preview ? move?.next : undefined;
+  const [hintOpen, setHintOpen] = useState(false);
+  const [prediction, setPrediction] = useState<number>();
+  const example =
+    movedOnce(level, result) && result
+      ? gridDecision(grid, result.path[1]!, language)
+      : undefined;
+  const suggested = preview ? move?.next : hintOpen ? example?.cell : undefined;
   const route = result?.path ?? [];
   const reading = step < reads.length;
   const visited = useMemo(() => reads.map((read) => read.id), [reads]);
@@ -390,6 +396,8 @@ function Quest({
   function clear() {
     setEarned(false);
     setPreview(false);
+    if (example && hint.current) hint.current.open = false;
+    setPrediction(undefined);
     active.current?.abort();
     active.current = null;
     audio.silence();
@@ -435,7 +443,13 @@ function Quest({
       container?.style.removeProperty("--visible-height");
     };
   }, [mobile, alignEditor]);
+  // Make the revealed condition and return action visible on compact screens.
+  useLayoutEffect(() => {
+    if (prediction !== undefined && hint.current?.open)
+      hint.current.scrollIntoView?.({ block: "start" });
+  }, [prediction]);
   function showCode() {
+    if (example && hint.current) hint.current.open = false;
     setBrief("compact");
     formatter.instance?.focus();
     alignEditor();
@@ -757,6 +771,12 @@ function Quest({
         {result && secondFailed && (
           <details open>
             <summary>Second input</summary>
+            {level === 0 && (
+              <p>
+                Cell {result.path[1]} is now a wall. Which other neighbor of 0
+                could Pip try?
+              </p>
+            )}
             <pre>{JSON.stringify(variation(level, result.path).args)}</pre>
           </details>
         )}
@@ -773,9 +793,73 @@ function Quest({
           </pre>
         </details>
 
-        <details ref={hint}>
-          <summary>Hint</summary>
-          {hints[level]}
+        <details
+          className={styles.hint}
+          ref={hint}
+          onToggle={(event) => {
+            setHintOpen(event.currentTarget.open);
+            if (!event.currentTarget.open) setPrediction(undefined);
+          }}
+        >
+          <summary
+            onKeyDown={(event) => {
+              // Keep the first choice next after jumping here from the replay controls.
+              if (
+                event.key === "Tab" &&
+                !event.shiftKey &&
+                hint.current?.open &&
+                example
+              ) {
+                event.preventDefault();
+                hint.current.querySelector("button")?.focus();
+              }
+            }}
+          >
+            Hint
+          </summary>
+          {example ? (
+            <div className={styles.decision}>
+              <strong>How can Pip tell if the next cell is open?</strong>
+              <span>
+                Example · Cell {example.cell} → row {example.row}, column{" "}
+                {example.column} → <code dir="ltr">{example.lookup}</code>
+              </span>
+              <div role="group" aria-label="Predict the cell">
+                {["Open", "Blocked"].map((label, index) => (
+                  <button
+                    type="button"
+                    key={label}
+                    aria-pressed={prediction === index}
+                    onClick={() => setPrediction(index)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div role="status">
+                {prediction !== undefined && (
+                  <>
+                    {prediction === example.value ? "Right! " : "Look again. "}
+                    <code>{example.lookup}</code> is {example.value}. 0 means
+                    open. 1 means a wall.
+                    <pre dir="ltr">
+                      {language === "python"
+                        ? "path = [0]"
+                        : "const path = [0];"}
+                      {"\n"}
+                      {example.condition}
+                    </pre>
+                    Which cell would you check next?
+                  </>
+                )}
+              </div>
+              <button type="button" onClick={showCode}>
+                Back to code
+              </button>
+            </div>
+          ) : (
+            hints[level]
+          )}
         </details>
         {mask !== 0 && (
           <details>
@@ -965,7 +1049,7 @@ function Quest({
                           if (hint.current) {
                             hint.current.open = true;
                             hint.current.querySelector("summary")?.focus();
-                            hint.current.scrollIntoView({ block: "center" });
+                            hint.current.scrollIntoView({ block: "start" });
                           }
                         }}
                       >
