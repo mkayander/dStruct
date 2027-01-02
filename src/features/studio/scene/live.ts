@@ -343,6 +343,11 @@ export function liveStage(
       const start = performance.now();
       const duration = snapshot.network ? 340 : next ? 210 : 85;
       const tick = (stamp: number) => {
+        // The motion preference can change while a step is in flight.
+        if (motion.matches) {
+          draw();
+          return;
+        }
         const fraction = Math.min(1, Math.max(0, (stamp - start) / duration));
         draw(fraction * fraction * (3 - 2 * fraction));
         if (fraction < 1) frame = requestAnimationFrame(tick);

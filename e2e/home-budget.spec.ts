@@ -4,11 +4,15 @@ import path from "node:path";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 
-for (const width of [390, 1440]) {
+for (const [width, height] of [
+  [390, 844],
+  [1212, 799],
+  [1440, 920],
+] as const) {
   test(
     "Home structure and transfer measurements at " + width,
     async ({ page }, info) => {
-      await page.setViewportSize({ width, height: width === 390 ? 844 : 920 });
+      await page.setViewportSize({ width, height });
       await page.emulateMedia({ reducedMotion: "reduce" });
       await page.addInitScript(() => {
         const measurements = { lcp: 0, cls: 0, longTasks: 0 };
@@ -50,6 +54,9 @@ for (const width of [390, 1440]) {
         return {
           ...Reflect.get(window, "measurements"),
           width: document.documentElement.scrollWidth,
+          renderer: document
+            .querySelector("canvas[data-renderer]")
+            ?.getAttribute("data-renderer"),
           scripts: all
             .filter((item) => item.name.includes(".js"))
             .reduce((sum, item) => sum + item.transferSize, 0),
