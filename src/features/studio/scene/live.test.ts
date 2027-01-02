@@ -41,9 +41,8 @@ afterEach(() => {
 
 function setup(reduced = false) {
   vi.useFakeTimers();
-  vi.stubGlobal("matchMedia", () =>
-    Object.assign(new EventTarget(), { matches: reduced }),
-  );
+  const motion = Object.assign(new EventTarget(), { matches: reduced });
+  vi.stubGlobal("matchMedia", () => motion);
   vi.stubGlobal(
     "ResizeObserver",
     class {
@@ -87,7 +86,7 @@ function setup(reduced = false) {
   const forward = { ...view, cursor: 1, change: transition(one, two, 1) };
   const backward = { ...view, cursor: 0, change: transition(two, one, 1) };
   stage.update(one, undefined, view);
-  return { host, stage, one, two, forward, backward };
+  return { host, stage, one, two, forward, backward, motion };
 }
 
 it("keeps a directed link's moving head and halo on its line through camera changes and reverse", () => {
@@ -167,6 +166,22 @@ it("restores the user's camera when returning from text to 3D", () => {
   expect(forward.azimuth.current).toBeCloseTo(turned);
   expect(calls.begin.mock.lastCall?.[6]).toBeCloseTo(span);
   next.dispose();
+});
+
+it("finishes an active transition when reduced motion is enabled", () => {
+  const { host, stage, two, forward, motion } = setup();
+  const canvas = host.querySelector("canvas")!;
+  stage.update(two, "1", forward);
+  vi.advanceTimersByTime(48);
+  expect(canvas.dataset.renderedCursor).toBe("0");
+  motion.matches = true;
+  motion.dispatchEvent(new Event("change"));
+  vi.advanceTimersByTime(20);
+  expect(canvas.dataset.renderedCursor).toBe("1");
+  const count = calls.render.mock.calls.length;
+  vi.advanceTimersByTime(400);
+  expect(calls.render).toHaveBeenCalledTimes(count);
+  stage.dispose();
 });
 
 it("paints only the committed target under reduced motion", () => {

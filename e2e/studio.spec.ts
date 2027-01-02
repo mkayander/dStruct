@@ -45,6 +45,34 @@ test("Home keeps the first replay and editor link within reach", async ({
   }
 });
 
+test("laptop code panel leaves the scene and playback controls usable", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1212, height: 799 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const canvas = page.locator("canvas[data-renderer]");
+  await expect(canvas).toBeVisible();
+  await button("View code").press("Enter");
+  const source = page.locator('pre:has(code[aria-current="step"])');
+  await expect(source).toBeInViewport();
+  await expect
+    .poll(async () => {
+      const scene = await canvas.boundingBox();
+      const code = await source.boundingBox();
+      return !!scene && !!code && scene.x + scene.width <= code.x + 1;
+    })
+    .toBe(true);
+  for (const name of ["Step forward", "Step back", "Play"]) {
+    await expect(button(name)).toBeInViewport({ ratio: 0.99 });
+    await button(name).click();
+  }
+  await button("Pause").click();
+  await expect(page.getByTestId("cta-to-playground")).toBeInViewport();
+});
+
 test("keyboard access to Code and Focus keeps the selected exchange", async ({
   page,
 }) => {
