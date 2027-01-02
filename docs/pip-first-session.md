@@ -30,3 +30,11 @@ For a learner session, record the viewport, release, assistance, time to edit an
 Compare the previous visited-cells hint with the optional prediction after one valid move. Use separate first-time learners for each version, the same Escape board and the same neutral prompt. Allow skipping. Record whether the learner opened the hint, explained an ID as a row and column, wrote a conditional and adapted it after inspecting the changed wall. Distinguish an independent explanation or solve from a prompted one and from copying a displayed route. Do not retain code or identifiers.
 
 The loopback check in `e2e/sandbox-grid-hint.spec.ts` exercises both languages, keyboard focus, a preserved Monaco caret, 2D board emphasis, a deliberate conditional read and its returned route. It supplies no learner comprehension or physical phone evidence.
+
+## Consent boundary for #224 and #266
+
+On January 2, 2027, fresh 390 × 844 Chromium, Firefox and WebKit contexts visited Home, Pip and Home again on v1.419.1. Browser interception replaced both measurement scripts with inert responses. There were no script requests before the choice or after rejection. After acceptance each document requested one Analytics script and one Speed Insights script. Neither was requested again on reload after withdrawal. The Chromium request headers included the Playground query even though event URLs passed through the route filter.
+
+The follow-up production build applies strict-origin to document responses. The browser checks in e2e/consent.critical.ts cover same-origin referrers on an editor URL with a synthetic query and on a localized lesson, plus the retained callbacks after withdrawal. No sample submissions or live analytics events are needed.
+
+Count no historical activation rate from this audit. Actual delivery, past duplication, plan eligibility, the share of consenting visitors and coverage of private signed-in sessions remain unknown. Synthetic runs, rejected consent, disabled collection and missing observations cannot establish learner outcomes or abandonment.

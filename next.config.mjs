@@ -11,6 +11,11 @@ void (
 const config = {
   async headers() {
     return [
+      // Same-origin SDK and asset requests must not carry a private editor URL.
+      {
+        source: "/:path*",
+        headers: [{ key: "Referrer-Policy", value: "strict-origin" }],
+      },
       {
         source: "/generated/monaco/:version(\\d+\\.\\d+\\.\\d+)/vs/:path*",
         headers: [

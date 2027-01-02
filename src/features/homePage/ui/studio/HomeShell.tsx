@@ -213,7 +213,10 @@ function Frame({ children }: { children: ReactNode }) {
         <Link href={path("/privacy")} prefetch={false}>
           {LL.PRIVACY_POLICY()}
         </Link>
-        <button onClick={consent?.openCookieSettings}>
+        <button
+          disabled={!consent?.ready}
+          onClick={consent?.openCookieSettings}
+        >
           {LL.COOKIE_SETTINGS_LINK()}
         </button>
       </footer>
