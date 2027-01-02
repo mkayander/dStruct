@@ -91,6 +91,12 @@ test.describe("mobile comparison", () => {
         " output",
       async ({ page }) => {
         test.setTimeout(80000);
+        // Vercel's preview-only feedback widget covers the output toggle at 360px.
+        // Leave the app layout and native touch hit testing intact.
+        await page.route(
+          "https://vercel.live/_next-live/feedback/feedback.js*",
+          (route) => route.abort(),
+        );
         await servePython(page);
         await page.goto(
           "/playground/studio-skip-root-v1/case-1/solution-1?view=code&demo=debug&language=" +
