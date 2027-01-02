@@ -40,6 +40,22 @@ The default run intentionally disconnects PostgreSQL. Main CI then runs `pnpm te
 
 The browser fixtures use synthetic inputs and static assets. They provide regression coverage only. Keep the separate hosted checks, independent held-out cases and physical-device validation in the [runner release plan](../scripts/runner/README.md).
 
+## Home and observed playback checks for #246 and #309
+
+Windows 10.0.26300, Playwright Chromium 156.0.8078.4. The table compares cold local production builds of `2d9580ff` and `7f811787` with reduced motion, WebGL2 and non-essential cookies declined. Each row represents one fresh context per build. These LCP samples vary with local load and cannot establish a field percentile or a trend.
+
+| Viewport | JS bytes before → after | LCP ms before → after | CLS before → after |
+| --- | ---: | ---: | ---: |
+| 390 × 844 | 334817 → 334815 | 496 → 336 | 0 → 0 |
+| 1212 × 799 | 334817 → 334815 | 316 → 524 | 0 → 0 |
+| 1440 × 920 | 334817 → 334815 | 336 → 372 | 0 → 0 |
+
+All six loads recorded two long tasks and zero matching editor, Python or analytics resources. The 450000-byte JS ceiling applies to local builds. The hosted baseline at `09aa191e` passed eight Chromium checks including the same viewports, keyboard activation of the laptop code panel, playback with the panel open, phone gesture emulation, unavailable WebGL and audio, and repeated context loss. The local suite also exercised Back after a changed JS or Python run in all four families, consent denial and withdrawal, and keyboard focus return.
+
+In `scene/live.test.ts`, enabling reduced motion during a transition previously left the old cursor painted on the next frame. The new test switches preferences 48 ms into the transition, verifies the destination within 20 ms, then checks that no additional paints occur for 400 ms. The two-origin browser tests in `sandbox-sound.spec.ts` observed a non-silent Web Audio buffer for a recorded swap and another for reverse. Replacing the object without evidence of a swap, changing granularity and stepping while muted produced no extra cues. Keyboard stepping with unavailable audio retained the source and pinned values.
+
+Still required on physical Android Chrome and iOS Safari are first-touch and rotation checks, sustained frame and memory measurements, assistive technology and listening through speakers or headphones. Browser buffer inspection cannot establish perceived timing, stereo direction or comfort. If motion regresses, restore the previous live transition driver from `2d9580ff` and rerun the scene and sound checks. The independent rendering and sound switches above remain available without changing guest execution.
+
 ## Vercel preview checks
 
 GitHub receives a separate deployment status for each Vercel project. The browser workflow accepts successful public app previews from Vercel, including the project-specific `Preview – dstruct` label. It checks out the deployed SHA. Keep the app hostname suffix in sync if the team is renamed. The static runner has a separate release process.
