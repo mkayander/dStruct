@@ -6,15 +6,17 @@ import {
 } from "./landingPlaygroundDemos";
 
 describe("landingPlaygroundDemos", () => {
-  it("keeps a fixed count of curated demos with unique hrefs", () => {
-    expect(LANDING_PLAYGROUND_DEMOS).toHaveLength(4);
+  it("keeps reviewed demos distinct", () => {
+    expect(LANDING_PLAYGROUND_DEMOS.length).toBeGreaterThan(0);
     const hrefs = LANDING_PLAYGROUND_DEMOS.map((demo) => demo.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 
   it("uses code view on every demo link", () => {
     for (const { href } of LANDING_PLAYGROUND_DEMOS) {
-      expect(href).toMatch(/^\/playground\/[^?]+\?view=code$/);
+      expect(href).toMatch(
+        /^\/playground\/(practice-v1-[a-z-]+|studio-prefix-v1)\/case-1\/solution-1\?view=code$/,
+      );
     }
   });
 

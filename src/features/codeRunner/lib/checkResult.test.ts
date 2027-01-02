@@ -75,3 +75,39 @@ it("reports the first changed slot with nulls, missing nodes, extra nodes and ma
     matches: false,
   });
 });
+
+it("checks both displays of the reviewed prefix answer", () => {
+  const expected = JSON.stringify("run in snow rain");
+  for (const display of ["run in snow rain", "'run in snow rain'"]) {
+    expect(matchesExpectedSequence(display, expected, "studio-prefix-v1")).toBe(
+      true,
+    );
+  }
+  expect(
+    matchesExpectedSequence(
+      "runner in snow rain",
+      expected,
+      "studio-prefix-v1",
+    ),
+  ).toBe(false);
+});
+
+it("rejects a target count, an unreversed suffix and a row sum as solutions", () => {
+  expect(matchesExpectedSequence("0", "[0,1]", "practice-v1-two-sum")).toBe(
+    false,
+  );
+  expect(
+    matchesExpectedSequence(
+      "2 -> 3",
+      "[3,2,1]",
+      "practice-v1-reverse-linked-list",
+    ),
+  ).toBe(false);
+  expect(
+    matchesExpectedSequence(
+      "[1,1]",
+      "2",
+      "practice-v1-shortest-path-in-binary-matrix",
+    ),
+  ).toBe(false);
+});

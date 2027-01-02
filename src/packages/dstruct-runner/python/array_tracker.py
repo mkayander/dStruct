@@ -5,6 +5,7 @@ import uuid
 from datetime import datetime
 from shared_types import ExecutionResult, CallFrame, CallFrameBase, NodeFrameBase, AddArrayItemFrame, AddArrayFrame
 from execution_location import snapshot_for_frame
+from tree_utils import ListNode, TreeNode
 
 T = TypeVar('T')
 
@@ -18,6 +19,15 @@ class ListData(TypedDict):
 
 class ListOptions(TypedDict, total=False):
     displayLabel: str
+
+def _frame_value(value: Any) -> Any:
+    # A queue can hold real nodes. Capture a shallow label without reading
+    # tracked properties, traversing cycles or changing the learner's objects.
+    if isinstance(value, (TreeNode, ListNode)):
+        label = "TreeNode" if isinstance(value, TreeNode) else "ListNode"
+        return f"{label}({object.__getattribute__(value, 'val')})"
+    return value
+
 
 class TrackedList(list, Generic[T]):
     """A proxy-like list class that tracks all operations performed on it."""
@@ -63,7 +73,7 @@ class TrackedList(list, Generic[T]):
                 str(i): {
                     "id": str(i),
                     "index": i,
-                    "value": item
+                    "value": _frame_value(item)
                 }
                 for i, item in enumerate(items)
             }
@@ -100,7 +110,7 @@ class TrackedList(list, Generic[T]):
                 "addArrayItem",
                 args={
                     "index": index,
-                    "value": value,
+                    "value": _frame_value(value),
                 },
                 nodeId=str(index)
             )
@@ -111,7 +121,7 @@ class TrackedList(list, Generic[T]):
                     "slice": True,
                     "start": index.start if index.start is not None else 0,
                     "end": index.stop,
-                    "value": value,
+                    "value": _frame_value(value),
                 },
                 nodeId="slice"
             )
