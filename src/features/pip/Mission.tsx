@@ -17,7 +17,7 @@ import {
   subscribeToSound,
 } from "../studio/scene/soundPreference";
 import { DownloadNotice } from "./DownloadNotice";
-import { firstMove, movedOnce, starter } from "./firstMove";
+import { firstMove, gridDecision, movedOnce, starter } from "./firstMove";
 import { FirstMove } from "./FirstMovePrompt";
 import {
   argsFor,
@@ -177,6 +177,19 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
 type Props = { tracing: boolean; languages: Language[]; viewer: string | null };
 export function Mission(props: Props) {
   const key = progressKey(props.viewer);
+  // This viewer-scoped cache survives Quest remounts but never leaves the page.
+  const [unsaved, setUnsaved] = useState(() => new Map<string, string>());
+  function persist(key: string, value: string) {
+    const stored = save(key, value);
+    if (!stored || unsaved.has(key)) {
+      setUnsaved((previous) => {
+        const next = new Map(previous);
+        if (stored) next.delete(key);
+        else next.set(key, value);
+        return next;
+      });
+    }
+  }
   const [state, setState] = useState(() => progress(load(key)));
   const [wide, setWide] = useState(false);
   const [offline, setOffline] = useState(false);
@@ -201,6 +214,8 @@ export function Mission(props: Props) {
   return (
     <Quest
       key={level}
+      unsaved={unsaved}
+      persist={persist}
       {...props}
       level={level}
       mask={mask}
@@ -223,6 +238,8 @@ const hints = [
   "Start a search from every dry top tile. A day after the last crossing, every path must be cut.",
 ];
 function Quest({
+  unsaved,
+  persist,
   tracing,
   languages,
   viewer,
@@ -234,6 +251,8 @@ function Quest({
   wide,
   toggle,
 }: Props & {
+  unsaved: ReadonlyMap<string, string>;
+  persist: (key: string, value: string) => void;
   level: number;
   mask: number;
   reset: () => void;
@@ -247,7 +266,7 @@ function Quest({
   const board = Math.max(0, level - 1);
   const timeKey = "dstruct:pip:time:" + JSON.stringify([viewer, level]);
   const [time, updateTime] = useState(() => {
-    const value = Number(load(timeKey));
+    const value = Number(unsaved.get(timeKey) ?? load(timeKey));
     return Number.isInteger(value) &&
       value >= 0 &&
       value <= (level === 6 ? 24 : 25)
@@ -256,9 +275,9 @@ function Quest({
   });
   function setTime(value: number) {
     updateTime(value);
-    setSaved(save(timeKey, String(value)));
+    persist(timeKey, String(value));
   }
-  const suffix = level < 2 ? "" : ":" + level;
+  const suffix = level === 0 ? "" : ":" + level;
   const template = (lang: Language) =>
     !advanced
       ? starter[lang]
@@ -280,15 +299,17 @@ function Quest({
   const draft = (lang: Language) =>
     "dstruct:pip:v1:" + JSON.stringify([viewer, lang]) + suffix;
   const [language, setLanguage] = useState<Language>(preferredLanguage);
+  const readDraft = (key: string) => unsaved.get(key) ?? load(key);
   const sourceFor = (lang: Language) =>
-    load(draft(lang)) ??
-    (level === 2 || level === 3
-      ? load("dstruct:pip:v1:" + JSON.stringify([viewer, lang]))
+    readDraft(draft(lang)) ??
+    // Reuse the original solver until a level has its own draft.
+    (level >= 1 && level <= 3
+      ? readDraft("dstruct:pip:v1:" + JSON.stringify([viewer, lang]))
       : null) ??
     template(lang);
   const [code, setCode] = useState(() => sourceFor(language));
   const enabled = languages.includes(language);
-  const [saved, setSaved] = useState(true);
+  const saved = !unsaved.has(draft(language));
   const shell = useRef<HTMLElement>(null);
   const [reads, setReads] = useState<Read[]>([]);
   const [secondFailed, setSecondFailed] = useState(false);
@@ -323,7 +344,13 @@ function Quest({
   const [preview, setPreview] = useState(false);
   const hint = useRef<HTMLDetailsElement>(null);
   const move = firstMove(level, language, code, grid);
-  const suggested = preview ? move?.next : undefined;
+  const [hintOpen, setHintOpen] = useState(false);
+  const [prediction, setPrediction] = useState<number>();
+  const example =
+    movedOnce(level, result) && result
+      ? gridDecision(grid, result.path[1]!, language)
+      : undefined;
+  const suggested = preview ? move?.next : hintOpen ? example?.cell : undefined;
   const route = result?.path ?? [];
   const reading = step < reads.length;
   const visited = useMemo(() => reads.map((read) => read.id), [reads]);
@@ -390,6 +417,8 @@ function Quest({
   function clear() {
     setEarned(false);
     setPreview(false);
+    if (example && hint.current) hint.current.open = false;
+    setPrediction(undefined);
     active.current?.abort();
     active.current = null;
     audio.silence();
@@ -435,7 +464,13 @@ function Quest({
       container?.style.removeProperty("--visible-height");
     };
   }, [mobile, alignEditor]);
+  // Make the revealed condition and return action visible on compact screens.
+  useLayoutEffect(() => {
+    if (prediction !== undefined && hint.current?.open)
+      hint.current.scrollIntoView?.({ block: "start" });
+  }, [prediction]);
   function showCode() {
+    if (example && hint.current) hint.current.open = false;
     setBrief("compact");
     formatter.instance?.focus();
     alignEditor();
@@ -680,7 +715,7 @@ function Quest({
             clear();
             setCode(value);
             if (!offline && !load(progressKey(viewer))) change(level);
-            setSaved(save(draft(language), value));
+            persist(draft(language), value);
           }}
         />
         {code.length > 32768 && (
@@ -751,12 +786,21 @@ function Quest({
             <span>{mask & 1 ? "Level checked" : "Practice"}</span>
           </div>
         ) : null}
-        {!saved && (
-          <p>Local storage unavailable. Copy your work before leaving.</p>
+        {(!saved || unsaved.has(timeKey)) && (
+          <p>
+            Local storage unavailable. Copy your work before leaving or
+            reloading.
+          </p>
         )}
         {result && secondFailed && (
           <details open>
             <summary>Second input</summary>
+            {level === 0 && (
+              <p>
+                Cell {result.path[1]} is now a wall. Which other neighbor of 0
+                could Pip try?
+              </p>
+            )}
             <pre>{JSON.stringify(variation(level, result.path).args)}</pre>
           </details>
         )}
@@ -773,9 +817,73 @@ function Quest({
           </pre>
         </details>
 
-        <details ref={hint}>
-          <summary>Hint</summary>
-          {hints[level]}
+        <details
+          className={styles.hint}
+          ref={hint}
+          onToggle={(event) => {
+            setHintOpen(event.currentTarget.open);
+            if (!event.currentTarget.open) setPrediction(undefined);
+          }}
+        >
+          <summary
+            onKeyDown={(event) => {
+              // Keep the first choice next after jumping here from the replay controls.
+              if (
+                event.key === "Tab" &&
+                !event.shiftKey &&
+                hint.current?.open &&
+                example
+              ) {
+                event.preventDefault();
+                hint.current.querySelector("button")?.focus();
+              }
+            }}
+          >
+            Hint
+          </summary>
+          {example ? (
+            <div className={styles.decision}>
+              <strong>How can Pip tell if the next cell is open?</strong>
+              <span>
+                Example · Cell {example.cell} → row {example.row}, column{" "}
+                {example.column} → <code dir="ltr">{example.lookup}</code>
+              </span>
+              <div role="group" aria-label="Predict the cell">
+                {["Open", "Blocked"].map((label, index) => (
+                  <button
+                    type="button"
+                    key={label}
+                    aria-pressed={prediction === index}
+                    onClick={() => setPrediction(index)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div role="status">
+                {prediction !== undefined && (
+                  <>
+                    {prediction === example.value ? "Right! " : "Look again. "}
+                    <code>{example.lookup}</code> is {example.value}. 0 means
+                    open. 1 means a wall.
+                    <pre dir="ltr">
+                      {language === "python"
+                        ? "path = [0]"
+                        : "const path = [0];"}
+                      {"\n"}
+                      {example.condition}
+                    </pre>
+                    Which cell would you check next?
+                  </>
+                )}
+              </div>
+              <button type="button" onClick={showCode}>
+                Back to code
+              </button>
+            </div>
+          ) : (
+            hints[level]
+          )}
         </details>
         {mask !== 0 && (
           <details>
@@ -965,7 +1073,7 @@ function Quest({
                           if (hint.current) {
                             hint.current.open = true;
                             hint.current.querySelector("summary")?.focus();
-                            hint.current.scrollIntoView({ block: "center" });
+                            hint.current.scrollIntoView({ block: "start" });
                           }
                         }}
                       >

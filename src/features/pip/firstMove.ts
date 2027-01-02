@@ -41,3 +41,22 @@ export function movedOnce(level: number, result?: ReturnType<typeof check>) {
     result.message === "Finish at 24."
   );
 }
+
+export function gridDecision(
+  grid: number[][],
+  cell: number,
+  language: Language,
+) {
+  const width = grid[0]?.length;
+  if (!width || !Number.isInteger(cell) || cell < 0) return;
+  const row = Math.floor(cell / width);
+  const column = cell % width;
+  const value = grid[row]?.[column];
+  if (value !== 0 && value !== 1) return;
+  const lookup = `grid[${row}][${column}]`;
+  const condition =
+    language === "python"
+      ? `if ${lookup} == 0:\n    path.append(${cell})`
+      : `if (${lookup} === 0) {\n  path.push(${cell});\n}`;
+  return { cell, row, column, value, lookup, condition };
+}

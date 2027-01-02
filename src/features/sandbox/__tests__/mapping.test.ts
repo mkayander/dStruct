@@ -107,3 +107,50 @@ it.each([8, 50, 500])(
     expect(graph?.marks.length ?? 0).toBe(size === 8 ? 8 : 0);
   },
 );
+
+it("maps identical directed cycles with renamed tables, changed roots and aliases", () => {
+  const paths = list(list(list(1, 0)), list(list(2, 2)), list(list(0, 5)));
+  const graph = graphView(paths, "adjacency")!;
+  const edges = graphView(
+    list(list(0, 1, 0), list(1, 2, 2), list(2, 0, 5)),
+    "edges",
+  )!;
+  expect(edges.marks).toEqual(graph.marks);
+  expect(edges.edges).toEqual(graph.edges);
+  const previous = list(null, 0, 1);
+  const [_, alias] = inspect(
+    JSON.stringify(node({ previous, other: { $ref: previous.$id } })),
+  );
+  expect(predecessorView(graph, alias?.value)?.summary).toEqual([
+    "0 → 1",
+    "1 → 2",
+  ]);
+  expect(predecessorView(graph, list(2, 0, null))?.summary).toEqual([
+    "2 → 0",
+    "0 → 1",
+  ]);
+  expect(
+    predecessorView(
+      graphView(list(list(1), list(), list(0)), "adjacency")!,
+      alias?.value,
+    ),
+  ).toBeUndefined();
+});
+it.each([8, 50, 500])(
+  "limits sparse and dense directed layouts at %i vertices",
+  (size) => {
+    const vertices = Array.from({ length: size }, (_, index) => index);
+    for (const degree of [1, 5]) {
+      const rows = vertices.map((index) =>
+        list(
+          ...vertices
+            .slice(0, degree)
+            .map((offset) => (index + offset + 1) % size),
+        ),
+      );
+      const graph = graphView(list(...rows), "adjacency");
+      if (size === 8 && degree === 1) expect(graph?.edges).toHaveLength(8);
+      else expect(graph).toBeNull();
+    }
+  },
+);

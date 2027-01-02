@@ -1185,3 +1185,41 @@
     grid-column: 1/-1;
   }
 }
+
+.decision {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.shell .decision strong {
+  color: var(--ds-text);
+  font: inherit;
+  font-weight: 600;
+  letter-spacing: normal;
+}
+.hint {
+  scroll-margin-top: 62px;
+}
+.decision code,
+.decision pre {
+  color: var(--ds-action);
+}
+.decision [role="group"] {
+  display: flex;
+  gap: 8px;
+}
+.decision button {
+  min-height: 44px;
+}
+.decision [role="group"] button {
+  flex: 1;
+}
+.decision [role="status"]:empty {
+  display: none;
+}
+.decision pre {
+  margin: 6px 0;
+  white-space: pre-wrap;
+}

@@ -59,6 +59,17 @@ test("guest sound follows actual writes, reversal and mute", async ({
   await button("Next").click();
   await expect(line).toHaveAttribute("data-source-line", "3");
   await expect.poll(cues).toEqual([true]);
+  // Granularity changes reuse this exact cursor and must not issue another cue.
+  const scene = page.locator("[data-observed-cursor]");
+  const cursor = await scene.getAttribute("data-observed-cursor");
+  const caption = await scene.locator("[data-observed-value]").innerText();
+  await button("Details").press("Enter");
+  await expect(scene).toHaveAttribute("data-observed-cursor", cursor!);
+  await button("Steps").press("Enter");
+  await expect(scene).toHaveAttribute("data-observed-cursor", cursor!);
+  await expect(scene.locator("[data-observed-value]")).toHaveText(caption);
+  await expect(line).toHaveAttribute("data-source-line", "3");
+  expect(await cues()).toEqual([true]);
   // Same shape and spelling, different object. No cue can be inferred.
   await button("Next").click();
   await expect(line).toHaveAttribute("data-source-line", "4");

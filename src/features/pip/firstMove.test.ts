@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { firstMove, firstMoveEdit, movedOnce, starter } from "./firstMove";
+import {
+  firstMove,
+  firstMoveEdit,
+  gridDecision,
+  movedOnce,
+  starter,
+} from "./firstMove";
 import { boards, check } from "./route";
 
 describe("Escape first move", () => {
@@ -72,4 +78,25 @@ describe("Escape first move", () => {
       expect(movedOnce(0, check(grid, answer))).toBe(false);
     }
   });
+});
+
+it("maps a row boundary and a changed wall to the same lookup in either language", () => {
+  const grid = [
+    [0, 1, 0],
+    [1, 0, 0],
+  ];
+  for (const language of ["javascript", "python"] as const) {
+    expect(gridDecision(grid, 2, language)?.lookup).toBe("grid[0][2]");
+    expect(gridDecision(grid, 3, language)).toMatchObject({
+      lookup: "grid[1][0]",
+      cell: 3,
+      row: 1,
+      column: 0,
+      value: 1,
+    });
+    expect(gridDecision(boards[0]!, 1, language)?.value).toBe(0);
+    expect(gridDecision(boards[1]!, 1, language)?.value).toBe(1);
+    for (const id of [-1, 0.5, 6])
+      expect(gridDecision(grid, id, language)).toBeUndefined();
+  }
 });

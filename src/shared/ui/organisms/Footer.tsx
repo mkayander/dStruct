@@ -28,6 +28,7 @@ export const Footer: React.FC = () => {
       {cookieConsent && (
         <button
           type="button"
+          disabled={!cookieConsent.ready}
           onClick={cookieConsent.openCookieSettings}
           style={{
             padding: 0,

@@ -118,6 +118,75 @@ test("A typed first move survives Home and a checked rerun offers the next maze"
   await expect(status).toHaveCount(0);
 });
 
+test("Pip resumes an out-of-order win and offers replay after all eight checks", async ({
+  page,
+}) => {
+  const { action, submit, status, language } = await openMission(page);
+  await page.setViewportSize({ width: 360, height: 800 });
+  const level = (number: number) =>
+    page.getByRole("button", { name: new RegExp("^Level " + number + " ") });
+  await language.selectOption("javascript");
+  await level(3).click();
+  await submit(javascript);
+  await expect(status).toContainText("Level 3 checked");
+  await expect(level(1)).toHaveAttribute("data-done", "false");
+  await action("Next · Level 4").click();
+  await page.goto("http://localhost:3113/");
+  await page.reload();
+  await page.getByRole("link", { name: /Continue with Pip.*Level 4/ }).click();
+  await expect(level(4)).toHaveAttribute("aria-current", "step");
+  await expect(status).toHaveCount(0);
+  await expect(level(3)).toHaveAttribute("data-done", "true");
+  // Exercise the final unchecked bit without replaying seven unrelated levels.
+  await page.evaluate(() =>
+    localStorage.setItem(
+      "dstruct:pip:solver:v1:null",
+      JSON.stringify({ level: 0, mask: 254 }),
+    ),
+  );
+  await page.reload();
+  await submit(javascript);
+  await expect(status).toContainText("World complete · 8/8");
+  await action("Replay level 1").click();
+  await expect(page.getByText("MAZE · 8/8")).toBeVisible();
+  await expect(level(1)).toHaveAttribute("aria-current", "step");
+});
+
+for (const lang of ["javascript", "python"]) {
+  test(
+    "Pip keeps a renamed " +
+      lang +
+      " read distinct from the wrong answer after truncation",
+    async ({ page }) => {
+      const { action, submit, status, language, replace, editor } =
+        await openMission(page);
+      await language.selectOption(lang);
+      if (await action("2D").isVisible()) await action("2D").click();
+      const source =
+        lang === "javascript"
+          ? "function escapeMaze(terrain) {\n  for(let turn=0;turn<300;turn++){\n    const obstacle=terrain[1][1];\n  }\n  return [0,1,2];\n}"
+          : "def escape_maze(terrain):\n    for turn in range(300):\n        obstacle=terrain[1][1]\n    return [0,1,2]";
+      await submit(source, /Finish at 24/);
+      await expect(status).toContainText("Only the first part");
+      const cursor = page.getByLabel("Route position");
+      await cursor.press("Home");
+      await expect(status).toContainText("Read · cell 6 · line 3");
+      await expect(editor).toHaveAttribute("data-line", "3");
+      await expect(status.locator("code")).toContainText("terrain[1][1]");
+      await expect(page.locator('button[data-current="true"]')).toHaveText(
+        /6$/,
+      );
+      await cursor.press("End");
+      await expect(status).toContainText("Your route · 0 → 1 → 2");
+      await expect(status).toContainText("Finish at 24");
+      await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+      await replace(source.replaceAll("terrain", "tiles"));
+      await expect(cursor).toHaveCount(0);
+      await expect(status).toHaveCount(0);
+    },
+  );
+}
+
 test("A fixed answer cannot earn progress and a collision identifies the wall", async ({
   page,
 }) => {

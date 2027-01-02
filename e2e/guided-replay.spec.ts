@@ -77,3 +77,38 @@ test("the skipped swap links to its source and a real edit fixes the result", as
   await expect(play).toBeVisible();
   await expect(scrubber).toHaveValue("0");
 });
+
+test("the collapsed phone output distinguishes a source line from the operation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(
+    "/playground/studio-skip-root-v1/case-1/solution-1?view=code&demo=debug",
+  );
+  await dismissCookieBannerIfVisible(page);
+  await waitForPlaygroundMonacoEditor(page);
+  const action = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await action("Run").click();
+  const jump = action("Go to skipped swap · Line 5");
+  await expect(jump).toBeInViewport({ ratio: 1, timeout: 15000 });
+  await expect(page.getByText(/Try Case 2/)).toHaveCount(0);
+  await jump.press("Enter");
+  await expect(action("Show hint")).toBeInViewport({ ratio: 1 });
+  await expect(
+    page.getByText(/Which children did the root keep/),
+  ).toBeVisible();
+  await page.getByRole("tab", { name: "Code", exact: true }).click();
+  await page
+    .locator(".monaco-editor .view-lines:visible .view-line")
+    .first()
+    .click();
+  await pasteMonacoSource(
+    page,
+    "return function mirror(root) { return root; }",
+  );
+  await action("Run").click();
+  await expect(page.getByText("Differs on this case")).toBeVisible();
+  await expect(jump).toHaveCount(0);
+  await expect(action("Show hint")).toHaveCount(0);
+});

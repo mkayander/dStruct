@@ -30,3 +30,36 @@ The editor pass uses a fresh context for each direct navigation. Home visits sel
 | ---------- | ---------------- | --------------- |
 | 390 × 844  | 1123 (1105–1633) | 993 (916–1032)  |
 | 1440 × 920 | 1223 (1101–1454) | 1015 (874–1092) |
+
+## Follow-up at 9ca55642
+
+Windows, Node 24, production build with synthetic loopback configuration, headless Chromium 156.0.8078.4. Concurrent builds can affect timings. The touch checks use emulation. No measurements below establish physical device behavior.
+
+### Idle scenes
+
+Run `node scripts/playback-profile.mjs 3143 --idle` against the isolated production build. Each fresh context visits Tree, Maze, Tree, Sorting and Tree, steps forward and back in each, then waits one second before measuring the next two seconds. A test-only React hook counts commits. Weak references to the canvases let Chromium collect unused nodes. The check counts distinct detached canvases still reachable after forced garbage collection. It cannot measure GPU allocations or prove all scene objects were released.
+
+| Viewport   | Sessions | Idle React commits | Retained detached canvases | Mounted canvases |
+| ---------- | -------: | ------------------ | -------------------------- | ---------------- |
+| 390 × 844  |        5 | 0 (0–0)            | 0 (0–0)                    | 1 (1–1)          |
+| 1440 × 920 |        5 | 0 (0–0)            | 0 (0–0)                    | 1 (1–1)          |
+
+The scene runtime schedules idle paints through `ambientClock` only outside active transitions. Its test checks the 24 fps paint ceiling, preference changes, hidden and offscreen suspension, resumption and disposal. The playback row above measures React updates independently of that idle clock.
+
+### Local execution
+
+Use the [first-step harness](observed-visuals.md) on the paired loopback origins with `chromium javascript stack 6 warm --phone` or `chromium python stack 6 warm --phone`. Each language starts in a fresh context. One initial run is shown separately from the median and range of five repeats, all in milliseconds from Run. The 390 × 844 viewport used WebGL2. The inspector requires the expected visible write on the correct source line. The scene must also report the matching rendered cursor.
+
+| Language   | Initial inspector / scene | Repeat inspector | Repeat scene     | Matched |
+| ---------- | ------------------------- | ---------------- | ---------------- | ------: |
+| JavaScript | 189 / 272                 | 278 (218–290)    | 278 (218–290)    |     6/6 |
+| Python     | 1647 / 1755               | 1796 (1533–1952) | 1796 (1533–1952) |     6/6 |
+
+All twelve completed rows reported zero live workers and runner frames. The subsequent seek benchmark compared grouped slider endpoints with raw event positions and reported a stale seek in both languages. These timings use only the completed run rows. No seek timing is claimed for this revision.
+
+### Browser checks
+
+- Eight production Chromium cases passed. Home passed the 450,000-byte script gate and the eager editor and guest asset checks at 390 and 1440. Controls and the editor link were in view at 1212 × 799 and 390 × 844 with reduced motion. WebGL survived Privacy and Back. Without WebGL and audio, stepping and opening the selected example still worked.
+- Keyboard focus and both fullscreen rotation paths passed in Chromium and Playwright WebKit on Windows. The separate [device and rollback checks](playback-verification.md) still apply to releases.
+- Six Chromium cases checked recorded JavaScript and Python playback on desktop and a reduced-motion phone viewport, including the silent fallback. Switching granularity during a recorded swap preserved its source, cursor and caption and emitted no new cue. Serialized trace reconstruction checks pinned values, invocation, scene and cue at a write, a return and a gap. Recordings remain ephemeral.
+- A local extension of the repeated-read fixture checked both guest languages at 568 × 320 with reduced motion. Read cell 6 twice, advance to the first returned cell, record the status and accessible slider text, seek to End and directly back to index 2, then step back. Both paths showed the same route status and accessible position. The previous step restored the second read and its source line. The deliberately incomplete answer stayed incorrect.

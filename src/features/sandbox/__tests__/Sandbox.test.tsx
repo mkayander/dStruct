@@ -186,6 +186,21 @@ it("drops a graph mapping after a source edit even when the new run reuses frame
   );
   await user.click(await screen.findByRole("button", { name: "Run" }));
   await user.click(await screen.findByText("Map records to a graph"));
+  const slider = screen.getByRole("slider", { name: "Step" });
+  const cursor =
+    slider.getAttribute("aria-valuenow") ?? slider.getAttribute("value");
+  expect(cursor).not.toBeNull();
+  expect(screen.queryByText("root → leaf")).toBeNull();
+  await user.click(button("Preview graph"));
+  expect(screen.getByText("root → leaf")).toBeVisible();
+  expect(
+    slider.getAttribute("aria-valuenow") ?? slider.getAttribute("value"),
+  ).toBe(cursor);
+  await user.click(button("Undo mapping"));
+  expect(screen.queryByText("root → leaf")).toBeNull();
+  expect(
+    slider.getAttribute("aria-valuenow") ?? slider.getAttribute("value"),
+  ).toBe(cursor);
   await user.click(button("Preview graph"));
   expect(screen.getByText("root → leaf")).toBeVisible();
   expect(button("Unpin records")).toBeVisible();
