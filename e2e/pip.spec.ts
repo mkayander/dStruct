@@ -401,3 +401,33 @@ test("Home resumes only the current viewer and progress reset preserves drafts",
   await expect(page.getByTestId("pip-editor")).toContainText("[0,5]");
   expect(tracking).toEqual([]);
 });
+
+test("A shorter-route attempt preserves the first solver and survives reload", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const level = (number: number) =>
+    page.getByRole("button", { name: new RegExp("^Level " + number + " ") });
+  const editor = page.getByTestId("pip-editor");
+  const code = page.getByRole("button", { name: "Code", exact: true });
+  async function edit(source: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await code.click();
+    await pasteMonacoSource(page, source);
+    await expect(editor).toContainText(source);
+  }
+  const first = "function escapeMaze(grid) { return [0,5]; }";
+  const retry = "function escapeMaze(grid) { return [0,1]; }";
+  await edit(first);
+  await level(2).click();
+  await expect(editor).toContainText(first);
+  await edit(retry);
+  await level(1).click();
+  await expect(editor).toContainText(first);
+  await page.reload();
+  await expect(editor).toContainText(first);
+  await level(2).click();
+  await expect(editor).toContainText(retry);
+});

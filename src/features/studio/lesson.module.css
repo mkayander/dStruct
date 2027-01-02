@@ -13,7 +13,7 @@
   color: inherit;
   border-radius: 10px;
   font: inherit;
-  min-height: 42px;
+  min-height: 44px;
   padding: 4px 12px;
   margin: 6px 6px 0 0;
   cursor: pointer;
@@ -24,4 +24,24 @@
 }
 .lesson p {
   margin: 8px 0;
+}
+
+.jump {
+  flex: none;
+  min-height: 44px;
+  padding-inline: 12px;
+  color: var(--ds-action);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  font: inherit;
+  font-weight: 600;
+  border: 0;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.jump:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+.jump:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
 }

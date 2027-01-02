@@ -258,7 +258,7 @@ function Quest({
     updateTime(value);
     setSaved(save(timeKey, String(value)));
   }
-  const suffix = level < 2 ? "" : ":" + level;
+  const suffix = level === 0 ? "" : ":" + level;
   const template = (lang: Language) =>
     !advanced
       ? starter[lang]
@@ -282,7 +282,8 @@ function Quest({
   const [language, setLanguage] = useState<Language>(preferredLanguage);
   const sourceFor = (lang: Language) =>
     load(draft(lang)) ??
-    (level === 2 || level === 3
+    // Reuse the original solver until a level has its own draft.
+    (level >= 1 && level <= 3
       ? load("dstruct:pip:v1:" + JSON.stringify([viewer, lang]))
       : null) ??
     template(lang);

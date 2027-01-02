@@ -11,7 +11,13 @@ import { useAppDispatch, useAppSelector } from "#/store/hooks";
 import { lessonLine } from "./lesson";
 import styles from "./lesson.module.css";
 
-export function Lesson({ matches }: { matches: boolean }) {
+export function Lesson({
+  matches,
+  expand,
+}: {
+  matches: boolean;
+  expand?: () => void;
+}) {
   const { LL } = useI18nContext();
   const dispatch = useAppDispatch();
   const [hint, setHint] = useState(0);
@@ -30,12 +36,27 @@ export function Lesson({ matches }: { matches: boolean }) {
     dispatch(callstackSlice.actions.setIsPlaying(false));
     dispatch(callstackSlice.actions.setFrameIndex(index));
   }
+  if (expand) {
+    return index >= 0 ? (
+      <button
+        type="button"
+        className={styles.jump}
+        aria-label={LL.LESSON_STEP() + " · " + LL.SANDBOX_LINE() + " " + line}
+        onClick={() => {
+          jump();
+          expand();
+        }}
+      >
+        {LL.SANDBOX_LINE()} {line} <span aria-hidden="true">↗</span>
+      </button>
+    ) : null;
+  }
   return (
     <div className={styles.lesson}>
       <strong>{LL.LESSON_ASK()}</strong>
       {index >= 0 && (
         <button type="button" onClick={jump}>
-          {LL.LESSON_STEP()} · {line}
+          {LL.LESSON_STEP()} · {LL.SANDBOX_LINE()} {line}
         </button>
       )}
       {hint > 0 && <p>{LL.LESSON_CLUE()}</p>}
@@ -46,7 +67,8 @@ export function Lesson({ matches }: { matches: boolean }) {
       ) : (
         <p>
           <code>
-            {line} · {lastRunCodeSource?.split("\n")[line - 1]}
+            {LL.SANDBOX_LINE()} {line} ·{" "}
+            {lastRunCodeSource?.split("\n")[line - 1]}
           </code>
           <br />
           {LL.LESSON_REPAIR()}

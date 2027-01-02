@@ -110,3 +110,15 @@
   overflow-wrap: anywhere;
   overflow: auto;
 }
+
+.summary:has(button) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-bottom: 0;
+}
+.summary > p {
+  margin: 0;
+  color: var(--ds-positive);
+}
