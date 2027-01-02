@@ -1,10 +1,12 @@
 """Hosted algorithm profile. Compile only a checked tree with a closed namespace."""
 
+import __future__
 import ast
+import bisect
 import builtins
 import heapq
 import math
-from collections import deque
+from collections import Counter, defaultdict, deque
 
 
 def as_text(value=""):
@@ -15,6 +17,15 @@ def interruptible_sum(iterable, /, start=0):
     # Native range reduction can stay inside C until Chromium's delayed kill.
     # Return to Python between values so Pyodide can observe the interrupt.
     return sum((item for item in iterable), start)
+
+
+def interruptible_reduction(operation):
+    # Single-iterable builtins can otherwise scan a range in one native call.
+    def reduce(*args, **kwargs):
+        if len(args) == 1:
+            return operation((item for item in args[0]), **kwargs)
+        return operation(*args, **kwargs)
+    return reduce
 
 
 def make_buffer(source=0):
@@ -43,12 +54,24 @@ def algorithm_program(source, entry):
         bytearray=make_buffer,
         sum=interruptible_sum,
     )
+    for operation in (min, max, any, all):
+        allowed[operation.__name__] = interruptible_reduction(operation)
     helpers = {
-        "collections": {"deque": deque},
+        "bisect": {
+            "bisect": bisect.bisect,
+            "bisect_left": bisect.bisect_left,
+            "bisect_right": bisect.bisect_right,
+            "insort": bisect.insort,
+            "insort_left": bisect.insort_left,
+            "insort_right": bisect.insort_right,
+        },
+        "collections": {"deque": deque, "Counter": Counter, "defaultdict": defaultdict},
         "heapq": {
             "heappop": heapq.heappop,
             "heappush": heapq.heappush,
             "heapify": heapq.heapify,
+            "heappushpop": heapq.heappushpop,
+            "heapreplace": heapq.heapreplace,
         },
         "math": {
             "sqrt": math.sqrt,
@@ -61,6 +84,7 @@ def algorithm_program(source, entry):
     }
     methods = set("""
         add append appendleft bit_count bit_length capitalize casefold clear
+        most_common elements subtract total insert
         copy count difference difference_update discard endswith extend
         extendleft find get index intersection intersection_update isalnum
         isalpha isascii isdecimal isdigit isdisjoint islower isspace issubset
@@ -73,6 +97,7 @@ def algorithm_program(source, entry):
         ast.Module,
         ast.Expr,
         ast.Assign,
+        ast.AnnAssign,
         ast.AugAssign,
         ast.NamedExpr,
         ast.If,
@@ -158,14 +183,11 @@ def algorithm_program(source, entry):
                 node.id not in ("ValueError", "RuntimeError") or node in errors
             )
         elif kind is ast.arg:
-            supported = node.annotation is None and (
-                not node.arg.startswith("_") or node.arg == "_"
-            )
+            supported = not node.arg.startswith("_") or node.arg == "_"
         elif kind is ast.FunctionDef:
             supported = (
                 not node.name.startswith("_")
                 and not node.decorator_list
-                and node.returns is None
                 and not getattr(node, "type_params", ())
             )
             if parent is tree:
@@ -184,7 +206,12 @@ def algorithm_program(source, entry):
         elif kind is ast.ImportFrom and parent is tree and node.level == 0:
             library = helpers.get(node.module, {})
             supported = all(
-                alias.name in library and alias.asname is None for alias in node.names
+                alias.name in library and (
+                    alias.asname is None or (
+                        not alias.asname.startswith("_")
+                        and alias.asname not in ("ValueError", "RuntimeError")
+                    )
+                ) for alias in node.names
             )
             if supported:
                 count += len(node.names)
@@ -219,10 +246,15 @@ def algorithm_program(source, entry):
             key = "_helper_" + alias.name
             allowed[key] = library[alias.name]
             assignment = ast.Assign(
-                [ast.Name(alias.name, ast.Store())], ast.Name(key, ast.Load())
+                [ast.Name(alias.asname or alias.name, ast.Store())], ast.Name(key, ast.Load())
             )
             bindings.append(ast.copy_location(assignment, node))
         tree.body[index : index + 1] = bindings
     ast.fix_missing_locations(tree)
     allowed.update(ValueError=ValueError, RuntimeError=RuntimeError)
-    return compile(tree, "<playground>", "exec", dont_inherit=True), namespace
+    # Keep annotations as text. Never resolve a typing module or evaluate
+    # annotations, and still apply the normal syntax and complexity checks.
+    return compile(
+        tree, "<playground>", "exec",
+        flags=__future__.annotations.compiler_flag, dont_inherit=True,
+    ), namespace

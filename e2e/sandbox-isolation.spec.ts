@@ -109,12 +109,43 @@ for (const language of ["javascript", "python"]) {
       );
       // Compare worker lifetime, not just the immediately cleared UI. The
       // old termination path ran for ~2 seconds after this same click.
-      const closed = worker.waitForEvent("close", { timeout: 1500 });
-      await Promise.all([closed, button("Stop").click()]);
+      // Start the bound at click dispatch. Playwright actionability checks
+      // and scrolling can take longer than shutdown on a loaded machine.
+      const stop = button("Stop");
+      await stop.evaluate((element) => {
+        element.addEventListener(
+          "click",
+          () => performance.mark("busy-stop-click"),
+          {
+            once: true,
+            capture: true,
+          },
+        );
+      });
+      const closed = worker.waitForEvent("close").then(() => Date.now());
+      const [closedAt] = await Promise.all([closed, stop.click()]);
+      const clickedAt = await page.evaluate(
+        () =>
+          performance.timeOrigin +
+          performance.getEntriesByName("busy-stop-click")[0]!.startTime,
+      );
+      expect(closedAt - clickedAt).toBeGreaterThanOrEqual(-1);
+      expect(closedAt - clickedAt).toBeLessThan(1500);
       await expect(page.locator("main output")).toHaveText("Stopped");
       await expect(
         page.locator('iframe[title="Isolated execution"]'),
       ).toHaveCount(0);
+      await page
+        .getByLabel("Source code", { exact: true })
+        .fill(
+          language === "python"
+            ? "def loop(): return 42"
+            : "function loop(){return 42}",
+        );
+      await button("Run").click();
+      await expect(page.locator("main output")).toHaveText("Result · 42", {
+        timeout: 30000,
+      });
     },
   );
 }
