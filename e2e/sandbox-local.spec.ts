@@ -105,7 +105,8 @@ test("failed Python bootstrap preserves the draft and a retry starts cleanly", a
   await page.route(
     "http://127.0.0.1:4174/**/pyodide-lock.json",
     (route) => route.fulfill({ status: 503 }),
-    { times: 1 },
+    // Exhaust both the initial request and the transient startup retry.
+    { times: 2 },
   );
   await run.click();
   await expect(result).toContainText("Runtime unavailable", { timeout: 15000 });
