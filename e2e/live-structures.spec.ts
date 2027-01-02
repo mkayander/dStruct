@@ -1,7 +1,10 @@
 import { expect, type Page, test } from "@playwright/test";
 
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
-import { waitForPlaygroundMonacoEditor } from "./helpers/playgroundMonacoEditor";
+import {
+  pasteMonacoSource,
+  waitForPlaygroundMonacoEditor,
+} from "./helpers/playgroundMonacoEditor";
 
 test.use({ reducedMotion: "reduce" });
 
@@ -60,8 +63,7 @@ async function openTreeEditor(page: Page) {
   await expect(editor).toContainText("invert", { timeout: 30000 });
   const replace = async (text: string) => {
     await editor.locator(".view-line").first().click();
-    await page.keyboard.press("ControlOrMeta+a");
-    await page.keyboard.insertText(text);
+    await pasteMonacoSource(page, text);
   };
   const run = page.getByRole("button", { name: "Run", exact: true });
   return { run, replace };
@@ -401,4 +403,97 @@ test("tablet playback separates seeking from stepping and timing", async ({
   await button("Step forward").click();
   await expect(seek).toHaveValue("1");
   await expect(interval).toHaveValue("200");
+});
+
+test("an edited tree keeps repeated values, source and the selected write through renderer changes", async ({
+  page,
+  browserName,
+}) => {
+  const { run, replace } = await openTreeEditor(page);
+  await replace(`return function partial(root) {
+  const kept = root.left;
+  const skipped = root.right;
+  kept.val = 7;
+  skipped.val = 7;
+  root.left = skipped;
+  root.right = kept;
+  return root;
+}`);
+  await run.click();
+  const mismatch = page.getByText("Differs on this case", { exact: true });
+  await expect(mismatch).toBeVisible({ timeout: 20000 });
+  const slider = page.getByRole("slider", { name: "Operation", exact: true });
+  const canvas = page.locator("canvas[data-renderer]");
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await slider.press("Home");
+  await expect(slider).toHaveValue("0");
+  await slider.press("End");
+
+  const editor = page.locator(".monaco-editor .view-lines:visible").first();
+  const activeLine = page.locator(".dstruct-editor-playback-line:visible");
+  const selected = async (position: string, statement: string) => {
+    await expect(slider).toHaveValue(position);
+    await expect(activeLine).toHaveCount(1);
+    const source = editor.locator(".view-line").filter({ hasText: statement });
+    await expect
+      .poll(async () => {
+        const line = await source.boundingBox();
+        const highlight = await activeLine.boundingBox();
+        return line && highlight ? Math.abs(line.y - highlight.y) : Infinity;
+      })
+      .toBeLessThan(2);
+  };
+  const output = page.getByText(/1,\s*7,\s*7,\s*6,\s*7,\s*4,\s*5/).first();
+  await expect(output).toBeVisible();
+  await selected("3", "root.right = kept");
+  await button("Step back").click();
+  await selected("2", "skipped.val = 7");
+  const repeated = page.getByText(/Live · root\s*· 7/);
+  await expect(repeated).toBeVisible();
+  if (browserName === "chromium") {
+    await expect(canvas).toHaveAttribute("data-renderer", "webgl2");
+    const restored = await canvas.evaluate((item: HTMLCanvasElement) => {
+      const extension = item
+        .getContext("webgl2")
+        ?.getExtension("WEBGL_lose_context");
+      if (!extension) return false;
+      // The discarded canvas can receive a late restore. It must stay detached.
+      return new Promise<boolean>((resolve) => {
+        item.addEventListener(
+          "webglcontextrestored",
+          () => resolve(!item.isConnected),
+          { once: true },
+        );
+        item.addEventListener(
+          "webglcontextlost",
+          () => requestAnimationFrame(() => extension.restoreContext()),
+          { once: true },
+        );
+        extension.loseContext();
+      });
+    });
+    expect(restored).toBe(true);
+    await expect(canvas).toHaveCount(1);
+    await expect(canvas).toHaveAttribute("data-renderer", "canvas");
+    await selected("2", "skipped.val = 7");
+    await expect(repeated).toBeVisible();
+  }
+  await button("2D").click();
+  await expect(canvas).toHaveCount(0);
+  await selected("2", "skipped.val = 7");
+  await expect(output).toBeVisible();
+  await button("3D").click();
+  await expect(canvas).toHaveCount(1);
+  await expect(repeated).toBeVisible();
+  await button("Step back").click();
+  await selected("1", "kept.val = 7");
+  await expect(repeated).toBeVisible();
+  await button("Step forward").click();
+  await selected("2", "skipped.val = 7");
+  await button("Step forward").click();
+  await selected("3", "root.right = kept");
+  await expect(mismatch).toBeVisible();
+  await expect(output).toBeVisible();
+  await expect(editor).toContainText("function partial");
 });

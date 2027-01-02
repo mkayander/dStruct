@@ -383,7 +383,7 @@ export function makeTrace(mode, seed) {
           .filter((cell) => i === max || dist[cell] === i + 1),
         stats: [last, i],
         event: "Exploring distance <b>" + i + "</b>",
-        line: 14,
+        line: i === max ? 7 : 14,
         reason:
           "The queue processes cells in layers. This layer visits " +
           group.length +

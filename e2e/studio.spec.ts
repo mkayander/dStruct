@@ -270,13 +270,38 @@ test("maze queue and stack expose actual next cells through rewind", async ({
   const button = (name: string) =>
     page.getByRole("button", { name, exact: true });
   await button("Maze").click();
+  const active = page.locator('code[aria-current="step"]');
+  await button("Sound").click();
+  const unavailable = page.getByText(
+    "Audio is unavailable. Playback can continue silently.",
+  );
+  await expect(
+    page
+      .locator('button[aria-label="Sound"][aria-pressed="true"]')
+      .or(unavailable),
+  ).toBeVisible();
+  const audible = !(await unavailable.isVisible());
+  if (!audible) await expect(button("Sound")).toBeDisabled();
+  await button("View code").click();
+  await expect(active).toContainText("q.push(n)");
   await button("Queue").click();
   const queue = page.getByRole("list", { name: "Queue" }).getByRole("listitem");
   await expect(queue).toHaveText(["1", "15"]);
   await button("Step forward").click();
   await expect(queue).toHaveText(["2", "16", "30"]);
+  await button("Step back").click();
+  await expect(queue).toHaveText(["1", "15"]);
+  await expect(active).toContainText("q.push(n)");
   await button("Compare 2").click();
   await button("Maze DFS").click();
+  await expect(button("Sound")).toHaveAttribute(
+    "aria-pressed",
+    String(audible),
+  );
+  if (audible) await button("Sound").click();
+  await button("View code").click();
+  await expect(active).toContainText("stack.pop()");
+  await button("Python").click();
   await button("Stack").click();
   const stack = page.getByRole("list", { name: "Stack" }).getByRole("listitem");
   await expect(stack).toHaveText(["15", "1"]);
@@ -285,8 +310,11 @@ test("maze queue and stack expose actual next cells through rewind", async ({
     "Visiting cell 15",
   );
   await expect(stack.first()).toHaveText("30");
+  await expect(active).toContainText("stack.pop()");
   await button("Step back").click();
   await expect(stack).toHaveText(["15", "1"]);
+  await expect(active).toContainText("stack.pop()");
+  await expect(button("Sound")).toHaveAttribute("aria-pressed", "false");
   await page.getByRole("slider").first().press("End");
   await expect(
     page.getByRole("list", { name: "Path" }).getByRole("listitem"),
@@ -294,4 +322,53 @@ test("maze queue and stack expose actual next cells through rewind", async ({
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(360);
+});
+
+test("each sort keeps its editor destination and active assignment on reverse", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const link = page.getByTestId("cta-to-playground");
+  const active = page.locator('code[aria-current="step"]');
+  for (const [name, slug, key, assignment] of [
+    ["Quick", "quick", "sort", "values[i], values[j]"],
+    ["Bubble", "bubble", "bubble", "values[i], values[i+1]"],
+    ["Insertion", "insertion", "insertion", "values[j-1], values[j]"],
+    ["Selection", "selection", "selection", "values[i], values[smallest]"],
+  ] as const) {
+    if (name !== "Quick") {
+      if (!(await button(name + " sort").isVisible()))
+        await button("Compare 4").click();
+      await button(name + " sort").click();
+    }
+    const target =
+      "/playground/studio-" + slug + "-sort-v1/case-1/solution-1?view=code";
+    await button("View code").click();
+    await expect(active).toContainText("swap(a,");
+    await button("Step forward").click();
+    await expect(link).toHaveAttribute(
+      "href",
+      target + "&demo=" + key + "-v1&step=1",
+    );
+    await button("Python").click();
+    await expect(active).toContainText(assignment);
+    await button("Step back").click();
+    await expect(active).toContainText(assignment);
+    await expect(link).toHaveAttribute(
+      "href",
+      target + "&language=python&demo=" + key + "-v1&step=0",
+    );
+    await button("JavaScript").click();
+    await expect(active).toContainText("swap(a,");
+    await page.getByRole("slider").first().press("End");
+    await expect(active).toContainText("return values");
+    await expect(page.locator("strong:visible")).toContainText(
+      "All 60 values in order",
+    );
+    await button("View code").click();
+  }
 });
