@@ -352,6 +352,47 @@ test("Pip keeps the board and primary action in view across portrait, rotation a
   await expect(page.getByTestId("pip-first-move")).toHaveCount(0);
 });
 
+test("Pip keeps unsaved work per level and language while storage is blocked", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Denied", "SecurityError");
+      },
+    }),
+  );
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/playground?view=pip");
+  await dismissCookieBannerIfVisible(page);
+  const language = page.getByRole("combobox", {
+    name: "Language",
+    exact: true,
+  });
+  const editor = page.getByTestId("pip-editor");
+  const level = (number: number) =>
+    page.getByRole("button", { name: new RegExp("^Level " + number + " ") });
+  async function edit(source: string) {
+    await waitForPlaygroundMonacoEditor(page);
+    await page.getByRole("button", { name: "Code", exact: true }).click();
+    await pasteMonacoSource(page, source);
+    await expect(editor).toContainText(source);
+  }
+  await edit("function escapeMaze(grid) { return [0,5]; }");
+  await expect(page.getByText(/Local storage unavailable/)).toBeVisible();
+  await language.selectOption("python");
+  await edit("def escape_maze(grid): return [0,1]");
+  await language.selectOption("javascript");
+  await expect(editor).toContainText("[0,5]");
+  await level(3).click();
+  await edit("function escapeMaze(grid) { return [0,1,2]; }");
+  await level(1).click();
+  await expect(editor).toContainText("[0,5]");
+  await language.selectOption("python");
+  await expect(editor).toContainText("[0,1]");
+  await expect(page.getByText(/Local storage unavailable/)).toBeVisible();
+});
+
 test("Home resumes only the current viewer and progress reset preserves drafts", async ({
   page,
 }) => {
