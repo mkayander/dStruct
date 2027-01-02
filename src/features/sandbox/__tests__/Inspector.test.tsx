@@ -96,7 +96,60 @@ it("announces a lost pin across a gap without substituting a namesake, and stays
   previous.focus();
   await user.keyboard("{Enter}");
   expect(seek).toHaveBeenCalledWith(1);
-  expect(screen.getByRole("button", { name: "Next change" })).toBeDisabled();
+  const next = screen.getByRole("button", { name: "Next change" });
+  expect(next).toHaveAttribute("aria-disabled", "true");
+  await user.click(next);
+  expect(seek).toHaveBeenCalledTimes(1);
   rerender(panel(1, true));
   expect(summary).toBeEmptyDOMElement();
+});
+
+it("announces the selected update beyond the three chips without dropping keyboard focus", async () => {
+  const user = userEvent.setup();
+  const trace = timeline([
+    { line: 0, scope: "", kind: "gap", value: "null" },
+    {
+      frame: 2,
+      line: 1,
+      scope: "search",
+      kind: "call",
+      phase: "enter",
+      value: JSON.stringify({
+        $id: 11,
+        kind: "object",
+        fields: { start: 0, end: 9, low: 2, high: 6 },
+        more: false,
+      }),
+    },
+  ]);
+  const pin = { frame: 1, id: "1:low", name: "low" };
+  const seek = vi.fn();
+  render(
+    <I18nProvider locale="en" i18n={{ translations: { en } }}>
+      <Inspector
+        trace={trace}
+        index={1}
+        playing={false}
+        pin={pin}
+        view={inspected(trace, { index: 1, direction: "seek" }, pin)}
+        select={vi.fn()}
+        seek={seek}
+        inspectFrame={vi.fn()}
+      />
+    </I18nProvider>,
+  );
+  const summary = screen.getByText(/^Line 1 · Incomplete recording/);
+  const next = screen.getByRole("button", { name: "Next update" });
+  next.focus();
+  await user.keyboard("{Enter}{Enter}{Enter}");
+  expect(summary).toHaveTextContent("4 / 4 · high · + 6");
+  expect(summary).toHaveTextContent("Pinned low #1 · Unavailable at this step");
+  expect(next).toHaveFocus();
+  expect(next).toHaveAttribute("aria-disabled", "true");
+  await user.keyboard("{Enter}");
+  expect(summary).toHaveTextContent("4 / 4 · high · + 6");
+  await user.tab({ shift: true });
+  await user.keyboard(" ");
+  expect(summary).toHaveTextContent("3 / 4 · low · + 2");
+  expect(seek).not.toHaveBeenCalled();
 });
