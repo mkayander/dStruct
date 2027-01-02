@@ -50,10 +50,14 @@ test("Python initialization releases pinned inputs on success and failure", () =
             continue;
           }
           const {value} = await response.body.getReader().read();
-          assert.equal(value.buffer, inputs[name]);
+          assert.equal(value.buffer, original);
+          const fallback = await fetch(indexURL + name);
+          assert.equal((await fallback.body.getReader().read()).value.buffer, original);
         }
         checked = true;
         if (mode!=="bypassed") await globalThis._createPyodideModule({});
+        assert.equal(inputs["pyodide-lock.json"], undefined);
+        if (mode!=="bypassed") assert.equal(inputs["pyodide.asm.wasm"], undefined);
         if (mode==="failed") throw Error("bootstrap failed");
         return { setInterruptBuffer(buffer) { signal = buffer } };
       };
@@ -277,6 +281,18 @@ for source in [
     assert "error" in check(source), source
 assert "error" in check("def solve(): return 1", "Solution.solve")
 assert "error" in check("def solve(): return 1", "len")
+for source in [
+    "class Solution(object):\n    def solve(self): return 1",
+    "class Solution:\n    def solve(self): return self",
+    "class Solution:\n    def solve(self): return 1\n    flag = 2",
+    "class Solution:\n    @staticmethod\n    def solve(self): return 1",
+    "class Solution:\n    def solve(self): return Solution",
+    "class Solution:\n    def solve(self): return 1\n    def other(self): return 2",
+    "from typing import get_type_hints\nclass Solution:\n    def solve(self): return 1",
+]:
+    assert "error" in check(source, "Solution.solve"), source
+for tracing in [True, False]:
+    assert check("from typing import List\nclass Solution:\n    def solve(self, nums: List[int] = [3,1]) -> int:\n        return max(nums)", "Solution.solve", tracing)["value"] == "3"
 for trace in [True, False]:
     assert check("from bisect import bisect_left as locate\ndef solve(data: list[int] = [1,3]) -> int:\n    index: int = locate(data,2)\n    return index", trace=trace)["value"] == "1"
     assert check("from collections import Counter, defaultdict\ndef solve():\n    groups = defaultdict(list)\n    groups[0].append(Counter('abaab').most_common(1)[0][1])\n    return groups[0][0]", trace=trace)["value"] == "3"

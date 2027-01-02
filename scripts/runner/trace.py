@@ -18,6 +18,10 @@ def execute(job, observe, compiler=None):
     entry = job["entry"]
     if compiler is not None:
         program, namespace = compiler(job["code"], entry)
+        if entry.startswith("Solution."):
+            if type(args) is dict and "self" in args:
+                raise TypeError("Solution receiver cannot be supplied")
+            entry = "_solution_entry"
     else:
         program = compile(job["code"], "<playground>", "exec", dont_inherit=True)
         namespace = {"__name__": "__main__"}
@@ -243,7 +247,10 @@ def execute(job, observe, compiler=None):
             if frame.f_code.co_flags & (0x20 | 0x80 | 0x200):
                 return None
             sequence += 1
-            header = {"frame": sequence, "scope": frame.f_code.co_name[:100]}
+            scope = frame.f_code.co_name[:100]
+            if compiler is not None and scope == "_solution_entry":
+                scope = job["entry"]
+            header = {"frame": sequence, "scope": scope}
             caller = frame.f_back
             while caller and caller not in frames:
                 caller = caller.f_back
@@ -321,6 +328,7 @@ def execute(job, observe, compiler=None):
                 if type(target) is types.FunctionType and target.__code__.co_flags & (0x20 | 0x80 | 0x200):
                     raise TypeError("Async and generator entries are unsupported. Choose a synchronous function.")
                 result = function(**args) if type(args) is dict else function(*args)
+            keep.clear()
             # Final snapshots are standalone. IDs must not depend on tracing.
             ids.clear()
             value = snapshot(result, final=True)

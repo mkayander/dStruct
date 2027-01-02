@@ -18,7 +18,13 @@ app.listen(0, "127.0.0.1");
 await once(app, "listening");
 const parent = "http://127.0.0.1:" + app.address().port;
 const { files, framePolicy } = await runnerAssets(parent);
+let retryAsset = false;
 const server = createServer((request, response) => {
+  if (retryAsset && request.url === "/0.29.4/pyodide-lock.json") {
+    retryAsset = false;
+    response.writeHead(503).end();
+    return;
+  }
   const item = files.get(request.url);
   if (
     !item ||
@@ -46,11 +52,19 @@ try {
   for (const engine of [chromium, firefox, webkit]) {
     const browser = await engine.launch();
     try {
-      const page = await browser.newPage();
+      const context = await browser.newContext();
+      const page = await context.newPage();
       page.on("pageerror", (error) => console.log(error.message));
       await page.goto(parent);
       assert(await page.evaluate(() => crossOriginIsolated));
+      retryAsset = true;
       const cases = [
+        [
+          "from typing import List\nclass Solution:\n    def solve(self, values: List[int] = [2,3]) -> int:\n        return sum(values)",
+          "5",
+          true,
+          "Solution.solve",
+        ],
         ["def solve():\n    import os\n    return 0", /unsupported Import/],
         [
           "def solve():\n    return len(bytearray(144*1024*1024))",
@@ -80,10 +94,13 @@ try {
         ]),
         ["def solve():\n    return sum([3,5,7])", "15", false],
       ];
-      for (const [code, expected, trace = true] of cases) {
+      async function run(
+        page,
+        [code, expected, trace = true, entry = "solve"],
+      ) {
         const cancel = String(expected) === "/Cancelled/";
         const reply = await page.evaluate(
-          ({ origin, code, cancel, trace }) =>
+          ({ origin, code, cancel, trace, entry }) =>
             new Promise((resolve, reject) => {
               const frame = document.createElement("iframe");
               frame.sandbox.add("allow-scripts", "allow-same-origin");
@@ -128,7 +145,7 @@ try {
                     id: crypto.randomUUID(),
                     language: "python",
                     code,
-                    entry: "solve",
+                    entry,
                     input: "[]",
                     stdin: "",
                     version: 3,
@@ -140,8 +157,9 @@ try {
               };
               document.body.append(frame);
             }),
-          { origin, code, cancel, trace },
+          { origin, code, cancel, trace, entry },
         );
+
         console.log(
           engine.name(),
           browser.version(),
@@ -154,6 +172,21 @@ try {
           assert(reply.message.length < 500);
         } else assert.equal(reply.value, expected);
       }
+      // Start three disposable interpreters together, including a transient
+      // asset failure. Subsequent cases also exercise blocked storage access.
+      const peers = await Promise.all([context.newPage(), context.newPage()]);
+      await Promise.all(peers.map((peer) => peer.goto(parent)));
+      await Promise.all([page, ...peers].map((tab) => run(tab, cases[0])));
+      assert.equal(retryAsset, false);
+      await Promise.all(peers.map((peer) => peer.close()));
+      await page.addInitScript(() => {
+        Object.defineProperty(navigator, "locks", {
+          get() {
+            throw new DOMException("Denied", "SecurityError");
+          },
+        });
+      });
+      for (const item of cases.slice(1)) await run(page, item);
     } finally {
       await browser.close();
     }
