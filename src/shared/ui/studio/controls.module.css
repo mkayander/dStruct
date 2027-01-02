@@ -37,12 +37,15 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.control:is(:hover, [aria-pressed="true"], [aria-expanded="true"]):enabled {
+.control:is(:hover, [aria-pressed="true"], [aria-expanded="true"]):not(
+    :disabled,
+    [aria-disabled="true"]
+  ) {
   background: #193445;
   border-color: #339a91;
   color: var(--active);
 }
-.control:disabled {
+.control:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.45;
   cursor: default;
 }
@@ -109,7 +112,7 @@
     outline: 2px solid Highlight;
     outline-offset: -4px;
   }
-  .control:disabled {
+  .control:is(:disabled, [aria-disabled="true"]) {
     opacity: 1;
     color: GrayText;
   }

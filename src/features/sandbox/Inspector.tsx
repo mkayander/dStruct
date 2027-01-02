@@ -40,6 +40,19 @@ function label(local: TraceBinding) {
   return local.text === "" ? '""' : local.text;
 }
 
+// A native disabled button drops focus as soon as the last update is reached.
+// Keep the active control in place but skip unavailable actions on the next Tab.
+function navigation(
+  target: number | undefined,
+  move: (target: number) => void,
+) {
+  return {
+    "aria-disabled": target === undefined,
+    tabIndex: target === undefined ? -1 : undefined,
+    onClick: target === undefined ? undefined : () => move(target),
+  };
+}
+
 export const Inspector: React.FC<Props> = ({
   trace,
   index,
@@ -83,13 +96,11 @@ export const Inspector: React.FC<Props> = ({
   );
   // A grouped observation is atomic. Cycle through its changes without
   // inventing intermediate locals or advancing the call/scene timeline.
-  const position =
+  const selectedUpdate =
     focused?.index === index && focused.frame === viewed?.id
-      ? Math.max(
-          0,
-          updates.findIndex((item) => item.id === focused.id),
-        )
-      : 0;
+      ? updates.findIndex((item) => item.id === focused.id)
+      : -1;
+  const position = Math.max(0, selectedUpdate);
   const focusUpdate = (next: number) => {
     const item = updates[next];
     if (item) setFocused({ index, frame: viewed?.id, id: item.id });
@@ -148,6 +159,18 @@ export const Inspector: React.FC<Props> = ({
       </Control>
     );
   }
+  const update = updates[position];
+  const updateLabel =
+    update && updates.length > 1
+      ? [
+          position + 1 + " / " + updates.length,
+          update.name,
+          changeText(
+            update,
+            changes.find((change) => affects(change, update.id)),
+          ),
+        ].join(" · ")
+      : undefined;
   // Announce the same frame and direction as the chips. A missing pin
   // must remain distinct from a namesake in another invocation.
   const summary: string[] = [];
@@ -171,19 +194,23 @@ export const Inspector: React.FC<Props> = ({
           short(value),
       );
     }
-    for (const local of updates
-      .filter((item) => item.id !== pin?.id)
-      .slice(0, pin ? 2 : 3)) {
-      summary.push(
-        local.name +
-          " " +
-          short(
-            changeText(
-              local,
-              changes.find((change) => affects(change, local.id)),
+    if (updateLabel && selectedUpdate >= 0) {
+      summary.push(short(updateLabel, 96));
+    } else {
+      for (const local of updates
+        .filter((item) => item.id !== pin?.id)
+        .slice(0, pin ? 2 : 3)) {
+        summary.push(
+          local.name +
+            " " +
+            short(
+              changeText(
+                local,
+                changes.find((change) => affects(change, local.id)),
+              ),
             ),
-          ),
-      );
+        );
+      }
     }
   }
   return (
@@ -221,29 +248,27 @@ export const Inspector: React.FC<Props> = ({
           )}
         </div>
       )}
-      {updates.length > 1 && (
+      {updateLabel && (
         <div className={styles.row}>
           <Control
-            disabled={position === 0}
+            {...navigation(
+              position > 0 ? position - 1 : undefined,
+              focusUpdate,
+            )}
             aria-label={LL.SANDBOX_PREV_MICRO()}
-            onClick={() => focusUpdate(position - 1)}
           >
             <Glyph name="back" />
           </Control>
           <Control
-            disabled={position === updates.length - 1}
+            {...navigation(
+              position + 1 < updates.length ? position + 1 : undefined,
+              focusUpdate,
+            )}
             aria-label={LL.SANDBOX_NEXT_MICRO()}
-            onClick={() => focusUpdate(position + 1)}
           >
             <Glyph name="next" />
           </Control>
-          <samp>
-            {position + 1} / {updates.length} · {updates[position]!.name} ·{" "}
-            {changeText(
-              updates[position]!,
-              changes.find((change) => affects(change, updates[position]!.id)),
-            )}
-          </samp>
+          <samp>{updateLabel}</samp>
         </div>
       )}
       {pinned && pinned.text.length > 48 && (
@@ -262,17 +287,11 @@ export const Inspector: React.FC<Props> = ({
               {pinned ? short(pinned.text) : LL.SANDBOX_UNAVAILABLE()}
             </Control>
           )}
-          <Control
-            disabled={writes.previous === undefined}
-            onClick={() => seek(writes.previous!)}
-          >
+          <Control {...navigation(writes.previous, seek)}>
             <Glyph name="back" />
             {LL.SANDBOX_PREV_WRITE()}
           </Control>
-          <Control
-            disabled={writes.next === undefined}
-            onClick={() => seek(writes.next!)}
-          >
+          <Control {...navigation(writes.next, seek)}>
             {LL.SANDBOX_NEXT_WRITE()}
             <Glyph name="next" />
           </Control>
