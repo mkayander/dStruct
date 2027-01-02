@@ -1,3 +1,10 @@
+# [1.421.0](https://github.com/mkayander/dStruct/compare/v1.420.0...v1.421.0) (2027-01-02)
+
+
+### Features
+
+* **runner:** support annotated Python algorithms, interrupt reductions and verify 3D playback ([5d92b7f](https://github.com/mkayander/dStruct/commit/5d92b7fdcf704d032e1107e9500a02745282c64b))
+
 # [1.420.0](https://github.com/mkayander/dStruct/compare/v1.419.1...v1.420.0) (2027-01-02)
 
 
