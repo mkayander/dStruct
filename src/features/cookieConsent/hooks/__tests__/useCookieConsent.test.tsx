@@ -37,6 +37,32 @@ describe("useCookieConsent", () => {
     expect(result.current.analyticsEnabled).toBe(false);
   });
 
+  it("allows page-only rejection without accepting analytics when storage fails", () => {
+    const { result } = renderHook(() => useCookieConsent(), { wrapper });
+    const blocked = vi
+      .spyOn(Storage.prototype, "setItem")
+      .mockImplementation(() => {
+        throw new DOMException("Storage denied", "SecurityError");
+      });
+    try {
+      act(() => {
+        result.current.acceptAll();
+      });
+      expect(result.current.analyticsEnabled).toBe(false);
+      expect(result.current.showBanner).toBe(true);
+      act(() => {
+        result.current.rejectNonEssential();
+      });
+      expect(result.current.showBanner).toBe(false);
+      act(() => result.current.openCookieSettings());
+      expect(result.current.analyticsEnabled).toBe(false);
+      expect(result.current.storageError).toBe(true);
+      expect(result.current.isSettingsView).toBe(true);
+    } finally {
+      blocked.mockRestore();
+    }
+  });
+
   it("hides the banner after accepting analytics", () => {
     const { result } = renderHook(() => useCookieConsent(), { wrapper });
 

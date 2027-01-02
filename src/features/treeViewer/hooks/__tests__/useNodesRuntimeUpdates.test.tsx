@@ -259,6 +259,77 @@ describe("useNodesRuntimeUpdates", () => {
     expect(restored?.edges.ids).toHaveLength(2);
   });
 
+  it("applies and reverts every crossed operation when seeking across a grouped swap", () => {
+    const frames: CallFrame[] = [
+      {
+        id: "value",
+        timestamp: 1,
+        name: "setVal",
+        treeName: "child",
+        nodeId: "leafL",
+        structureType: "treeNode",
+        argType: ArgumentType.BINARY_TREE,
+        args: { value: 42 },
+        prevArgs: { value: 15 },
+      },
+      {
+        id: "left",
+        timestamp: 2,
+        name: "setLeftChild",
+        treeName: "child",
+        nodeId: "subroot",
+        structureType: "treeNode",
+        argType: ArgumentType.BINARY_TREE,
+        args: { childId: "leafR" },
+        prevArgs: { childId: "leafL" },
+      },
+      {
+        id: "right",
+        timestamp: 3,
+        name: "setRightChild",
+        treeName: "child",
+        nodeId: "subroot",
+        structureType: "treeNode",
+        argType: ArgumentType.BINARY_TREE,
+        args: { childId: "leafL" },
+        prevArgs: { childId: "leafR" },
+      },
+    ];
+    const store = createStoreWithCallstack(
+      {
+        frames: {
+          ids: frames.map((frame) => frame.id),
+          entities: Object.fromEntries(
+            frames.map((frame) => [frame.id, frame]),
+          ),
+        },
+      },
+      { treeNode: seedCrossTreeForPlayback("parent", "child") },
+    );
+    renderHook(() => useNodesRuntimeUpdates(100), {
+      wrapper: createWrapper(store),
+    });
+    const seek = (index: number) =>
+      act(() => {
+        store.dispatch(callstackSlice.actions.setFrameIndex(index));
+      });
+    const snapshot = () => {
+      const nodes = store.getState().treeNode.child?.nodes.entities;
+      return [nodes?.leafL?.value, nodes?.subroot?.childrenIds];
+    };
+    seek(0);
+    seek(2);
+    const sequential = snapshot();
+    expect(sequential).toEqual([42, ["leafR", "leafL"]]);
+    seek(0);
+    seek(-1);
+    expect(snapshot()).toEqual([15, ["leafL", "leafR"]]);
+    seek(2);
+    expect(snapshot()).toEqual(sequential);
+    seek(-1);
+    expect(snapshot()).toEqual([15, ["leafL", "leafR"]]);
+  });
+
   it("continues autoplay after replay resets the frame index", () => {
     vi.useFakeTimers();
 

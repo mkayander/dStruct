@@ -16,6 +16,7 @@ type UseCookieConsentResult = {
 
 export const useCookieConsent = (): UseCookieConsentResult => {
   const [storageError, setStorageError] = useState(false);
+  const [rejectedHere, setRejectedHere] = useState(false);
   const preferences = useCookieConsentStorage();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -39,14 +40,20 @@ export const useCookieConsent = (): UseCookieConsentResult => {
   }, [persistConsent]);
 
   const rejectNonEssential = useCallback((): boolean => {
-    return persistConsent(false);
-  }, [persistConsent]);
+    if (persistConsent(false)) return true;
+    // Without a saved decision, keep optional analytics off for this page.
+    // Never hide a failed withdrawal of an existing opt-in.
+    if (preferences !== null) return false;
+    setRejectedHere(true);
+    setSettingsOpen(false);
+    return true;
+  }, [persistConsent, preferences]);
 
   const openCookieSettings = useCallback(() => {
     setSettingsOpen(true);
   }, []);
 
-  const hasUndecidedConsent = preferences === null;
+  const hasUndecidedConsent = preferences === null && !rejectedHere;
   const showBanner = hasUndecidedConsent || settingsOpen;
   const isSettingsView = settingsOpen && !hasUndecidedConsent;
   const analyticsEnabled = preferences?.analytics === true;

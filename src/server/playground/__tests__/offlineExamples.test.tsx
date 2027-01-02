@@ -18,7 +18,7 @@ import { requestWorkerAction } from "#/features/codeRunner/lib/workers/codeExecW
 import { graphExamples, graphInputs } from "#/features/studio/graphExamples";
 import { scenes } from "#/features/studio/manifest";
 import { practice } from "#/features/studio/practice";
-import { fixture } from "#/features/studio/recording";
+import { fixture, recording } from "#/features/studio/recording";
 import { useArgumentsParsing } from "#/features/treeViewer/hooks/useArgumentsParsing";
 import { ProjectCategory } from "#/server/db/generated/enums";
 import { safeStringify } from "#/shared/lib/stringifySolutionResult";
@@ -331,6 +331,28 @@ for exercise in json.load(sys.stdin):
             expect(benchmark.results).toHaveLength(count);
             expect(structures).toEqual(original);
           }
+        }
+        const ring = scenes.find(
+          (scene) => scene.slug === example.slug && scene.mode === 0,
+        );
+        if (ring) {
+          // Compare writes by node identity. Reads make the two timelines different lengths.
+          const writes =
+            "callstack" in response
+              ? response.callstack?.flatMap((frame) =>
+                  frame.name === "setVal"
+                    ? [{ node: frame.nodeId, value: Number(frame.args.value) }]
+                    : [],
+                )
+              : [];
+          const ids = state.arrayStructure.values!.nodes.ids;
+          const expectedWrites = recording(ring)
+            .steps.slice(0, -1)
+            .flatMap((step) => [
+              { node: ids[step.i!], value: step.a![step.j!] },
+              { node: ids[step.j!], value: step.a![step.i!] },
+            ]);
+          expect(writes, example.slug).toEqual(expectedWrites);
         }
         if ("callstack" in response) {
           expect(

@@ -71,6 +71,53 @@ async function openMission(page: Page) {
   return { action, editor, language, status, submit, replace, lines };
 }
 
+test("A typed first move survives Home and a checked rerun offers the next maze", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("http://localhost:3113/");
+  await dismissCookieBannerIfVisible(page);
+  await page.getByRole("link", { name: /Help Pip escape/ }).click();
+  const action = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const status = page
+    .getByRole("region", { name: "Pip replay" })
+    .getByRole("status");
+  await waitForPlaygroundMonacoEditor(page);
+  await action("Code").click();
+  const lines = page.getByTestId("pip-editor").locator(".view-line");
+  await lines
+    .filter({ hasText: /return\s+\[0\]/ })
+    .first()
+    .click();
+  await page.keyboard.press("Home");
+  await page.keyboard.press("Shift+End");
+  await page.keyboard.insertText("return [0, 1];");
+  await expect(lines.filter({ hasText: /return\s+\[0,\s*1\]/ })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  await action("Run code").click();
+  await expect(status).toContainText("Pip moved!", { timeout: 15000 });
+  await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+  await page.goBack();
+  await page.getByRole("link", { name: /Continue with Pip.*Level 1/ }).click();
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(lines.filter({ hasText: /return\s+\[0,\s*1\]/ })).toBeVisible();
+  await expect(status).toHaveCount(0);
+  await action("Code").click();
+  await pasteMonacoSource(page, javascript);
+  await action("Run code").click();
+  await expect(status).toContainText("Both inputs passed", { timeout: 15000 });
+  await action("Next · Level 2").click();
+  await page.reload();
+  await expect(page.getByRole("button", { name: /^Level 2 / })).toHaveAttribute(
+    "aria-current",
+    "step",
+  );
+  await expect(page.getByText("MAZE · 1/8")).toBeVisible();
+  await expect(status).toHaveCount(0);
+});
+
 test("A fixed answer cannot earn progress and a collision identifies the wall", async ({
   page,
 }) => {
@@ -331,10 +378,16 @@ for (const languageName of ["javascript", "python"]) {
         languageName === "javascript"
           ? "function escapeMaze(grid) {\n  const wall = grid[1][1];\n  const again = grid[1][1];\n  return [0,1,2];\n}"
           : "def escape_maze(grid):\n    wall = grid[1][1]\n    again = grid[1][1]\n    return [0,1,2]";
+      await page.setViewportSize({ width: 568, height: 320 });
       await submit(code, /Finish at 24/);
       const cursor = page.getByLabel("Route position");
       await cursor.press("Home");
       await expect(status).toContainText("Read · cell 6 · line 2");
+      await expect(status.locator("code")).toBeInViewport({ ratio: 0.99 });
+      await expect(action("Step forward")).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByRole("img", { name: /3D maze/ })).toBeInViewport({
+        ratio: 0.99,
+      });
       await action("Step forward").click();
       await expect(status).toContainText("Read · cell 6 · line 3 · read 2×");
       await action("Step forward").click();

@@ -77,11 +77,15 @@ test("maps custom graph fields, shows costs and undoes the view without rerunnin
   );
   await page.getByRole("button", { name: "Run", exact: true }).click();
   await expect(page.locator("output")).toHaveText("Result · 2");
+  const slider = page.getByRole("slider", { name: "Step", exact: true });
+  const step = await slider.inputValue();
   await page.getByText("Map records to a graph").click();
   await page.getByLabel("Weight").selectOption("cost");
   await expect(page.getByText("A → B · 0")).toBeVisible();
   await expect(page.locator("section canvas")).toBeVisible();
+  await expect(slider).toHaveValue(step);
   await page.getByRole("button", { name: "Undo mapping" }).click();
+  await expect(slider).toHaveValue(step);
   await expect(page.locator("section canvas")).toHaveCount(0);
   await expect(page.locator("output")).toHaveText("Result · 2");
 });
@@ -326,3 +330,30 @@ for (const language of ["JavaScript", "Python"]) {
     },
   );
 }
+
+test("a guest can still edit and run after reloading with storage denied", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, "localStorage", {
+      get() {
+        throw new DOMException("Storage denied", "SecurityError");
+      },
+    });
+  });
+  await page.reload();
+  await dismissCookieBannerIfVisible(page);
+  await expect(
+    page.getByRole("button", { name: /reject non-essential/i }),
+  ).toBeHidden();
+  await expect(page.locator("output")).toBeEmpty();
+  await page.getByLabel("Entry point").fill("double");
+  await page
+    .getByLabel("Source code")
+    .fill("function double(value){return value * 2;}");
+  await page.getByLabel("Arguments").fill("[13]");
+  await page.getByRole("button", { name: "Run", exact: true }).click();
+  await expect(page.locator("output")).toHaveText("Result · 26", {
+    timeout: 15000,
+  });
+});

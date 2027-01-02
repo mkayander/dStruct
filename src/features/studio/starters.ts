@@ -145,7 +145,9 @@ export function pythonStep(scene: Scene, operation: Operation) {
         ? "cell = prev"
         : scene.id === "maze-dfs-v1"
           ? "cell = stack.pop"
-          : "queue.append";
+          : operation.line === 7
+            ? "if cell == goal"
+            : "queue.append";
   return {
     source,
     line:
