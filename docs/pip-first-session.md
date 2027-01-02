@@ -24,3 +24,11 @@ Eight scripted attempts reached movement. All stopped at an incomplete prefix. T
 ## Evidence still needed
 
 For a learner session, record the viewport, release, assistance, time to edit and movement, observed obstacle, correction, and outcome on a changed input without showing the answer. Count second-level starts separately. Observe later voluntary returns only after a full follow-up window. Exclude fixture wins, scripted restarts, example playback and downloads from independent solves and retention. Keep source, answers and identifiers out of the report. No human sessions were observed in this run.
+
+## Consent boundary for #224 and #266
+
+On January 2, 2027, fresh 390 × 844 Chromium, Firefox and WebKit contexts visited Home, Pip and Home again on v1.419.1. Browser interception replaced both measurement scripts with inert responses. There were no script requests before the choice or after rejection. After acceptance each document requested one Analytics script and one Speed Insights script. Neither was requested again on reload after withdrawal. The Chromium request headers included the Playground query even though event URLs passed through the route filter.
+
+The follow-up production build applies strict-origin to document responses. The browser checks in e2e/consent.critical.ts cover same-origin referrers on an editor URL with a synthetic query and on a localized lesson, plus the retained callbacks after withdrawal. No sample submissions or live analytics events are needed.
+
+Count no historical activation rate from this audit. Actual delivery, past duplication, plan eligibility, the share of consenting visitors and coverage of private signed-in sessions remain unknown. Synthetic runs, rejected consent, disabled collection and missing observations cannot establish learner outcomes or abandonment.

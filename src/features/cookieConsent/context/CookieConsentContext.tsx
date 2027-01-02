@@ -5,6 +5,7 @@ import React, { createContext, useContext } from "react";
 import { useCookieConsent } from "#/features/cookieConsent/hooks/useCookieConsent";
 
 type CookieConsentContextValue = {
+  ready: boolean;
   openCookieSettings: () => void;
 };
 

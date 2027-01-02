@@ -60,6 +60,9 @@ test.describe("server-rendered Home", () => {
     await expect(
       page.getByRole("link", { name: /Edit this example/ }).first(),
     ).toHaveAttribute("href", /playground/);
+    await expect(
+      page.getByRole("button", { name: "Cookie settings" }),
+    ).toBeDisabled();
     await expect(page.locator("footer a")).toHaveAttribute("href", "/privacy");
   });
 });

@@ -36,7 +36,10 @@ export const CookieConsentRoot: React.FC<CookieConsentRootProps> = ({
 
   return (
     <CookieConsentProvider
-      value={{ openCookieSettings: consent.openCookieSettings }}
+      value={{
+        ready: hasMounted,
+        openCookieSettings: consent.openCookieSettings,
+      }}
     >
       {children}
       {showConsentChrome && showBanner ? (

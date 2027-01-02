@@ -64,3 +64,34 @@ test("both telemetry clients respect denial, redact private routes and stop on w
   expect(await filtered()).toEqual([]);
   expect(requests).toHaveLength(2);
 });
+
+test("an opted-in navigation never sends editor paths or query strings as referrers", async ({
+  page,
+}) => {
+  const referrers: (string | undefined)[] = [];
+  await page.route(/\/_vercel\/(insights|speed-insights)\//, async (route) => {
+    referrers.push((await route.request().allHeaders()).referer);
+    await route.fulfill({
+      contentType: "text/javascript",
+      body: "/* inert */",
+    });
+  });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Accept all", exact: true }).click();
+  await expect.poll(() => referrers.length).toBe(2);
+  for (const path of [
+    "/playground?view=pip&input=fixture#draft",
+    "/es/playground/studio-skip-root-v1/case-1/solution-1?view=code",
+  ]) {
+    const count = referrers.length;
+    const response = await page.goto(path);
+    expect(response?.headers()["referrer-policy"]).toBe("strict-origin");
+    await expect.poll(() => referrers.length).toBe(count + 2);
+    expect(await page.evaluate(() => document.referrer)).not.toContain(
+      "fixture",
+    );
+  }
+  for (const referrer of referrers) {
+    if (referrer) expect(referrer).toBe(new URL("/", page.url()).href);
+  }
+});
