@@ -76,3 +76,58 @@ test("mobile search distinguishes the two list exercises and opens the partial r
   await partial.click();
   await expect(page).toHaveURL(/practice-v1-reverse-linked-list-ii/);
 });
+
+test("a narrow catalog keeps long names and difficulty readable after an empty search", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(
+    "/playground/invert-binary-tree/case-1/solution-1?view=browse",
+  );
+  await dismissCookieBannerIfVisible(page);
+  const search = page.getByRole("textbox", {
+    name: /Search projects by title/i,
+  });
+  await search.fill("missing-starter-230");
+  await expect(
+    page.getByText('No projects found for "missing-starter-230"'),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Clear search" }).click();
+  await expect(search).toBeFocused();
+  await search.fill("construct binary tree");
+  const name = "Construct Binary Tree from Preorder and Inorder Traversal";
+  const result = page.getByRole("button", {
+    name: "Select project " + name,
+    exact: true,
+  });
+  await expect(result).toHaveAccessibleDescription("Medium");
+  await expect(result.getByText("Medium")).toBeInViewport();
+  const title = result.getByText(name, { exact: true });
+  await expect(title).toBeVisible();
+  expect(
+    await title.evaluate(
+      (element) =>
+        element.scrollWidth <= element.clientWidth &&
+        element.scrollHeight <= element.clientHeight,
+    ),
+  ).toBe(true);
+  const next = page.getByRole("button", {
+    name: "Select project Construct Binary Tree from String",
+    exact: true,
+  });
+  await expect(next).toBeVisible();
+  await expect
+    .poll(async () => {
+      const row = await result.boundingBox();
+      const sibling = await next.boundingBox();
+      return (
+        !!row &&
+        !!sibling &&
+        (row.y + row.height <= sibling.y + 1 ||
+          sibling.y + sibling.height <= row.y + 1)
+      );
+    })
+    .toBe(true);
+  await result.press("Enter");
+  await expect(search).toBeHidden();
+});
