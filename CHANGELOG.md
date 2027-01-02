@@ -1,3 +1,11 @@
+## [1.419.1](https://github.com/mkayander/dStruct/compare/v1.419.0...v1.419.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* **gallery:** pin featured links to reviewed first-party exercises ([9a388e4](https://github.com/mkayander/dStruct/commit/9a388e4defdf6548e8596439a7f278408f18285b))
+* **python:** serialize queue node previews and replay child assignments ([e4cbd30](https://github.com/mkayander/dStruct/commit/e4cbd30bf4e08226e2ae9c5023f82fb4d07d6dc9))
+
 # [1.419.0](https://github.com/mkayander/dStruct/compare/v1.418.2...v1.419.0) (2027-01-02)
 
 
