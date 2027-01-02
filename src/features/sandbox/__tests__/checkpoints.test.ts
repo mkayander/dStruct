@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
 
+import { liveCue } from "#/features/studio/scene/liveCue";
+import { visual } from "#/features/visualization/project";
+import { transition } from "#/features/visualization/transition";
+
 import { assignment, checkpoints, position } from "../checkpoints";
 import { interval } from "../interval";
 import type { Observation } from "../protocol";
@@ -234,4 +238,58 @@ it("restores every source, caller and pinned value when rebuilding a serialized 
       position(original.checkpoints, index, false).current,
     );
   }
+});
+
+it("reconstructs the same visible operation and cue after a write, caller return and missing history", () => {
+  const original = { values: array(8, 3) };
+  const changed = { values: array(3, 8) };
+  const events: Observation[] = [
+    enter(original),
+    snapshot(original),
+    snapshot(changed, 3),
+    enter({ node: 2 }, 2),
+    { ...snapshot({}, 4, 2), kind: "return", phase: "return", value: "2" },
+    snapshot(changed, 5),
+    { kind: "gap", scope: "", line: 0, value: "null" },
+  ];
+  const sequential = timeline(events);
+  const restored = timeline(JSON.parse(JSON.stringify(events)));
+  const pin = { frame: 1, id: "1:values", name: "values" };
+  function at(
+    trace: ReturnType<typeof timeline>,
+    index: number,
+    from: number,
+    direction: "seek" | "forward",
+  ) {
+    const state = inspected(trace, { index, from, direction }, pin);
+    const snapshot = visual(state.selected?.value);
+    const delta = transition(visual(state.previous), snapshot, index);
+    return {
+      line: state.lines,
+      invocation: state.viewed?.id,
+      value: state.pinned?.text,
+      partial: state.step?.partial,
+      snapshot,
+      cue: snapshot && delta ? liveCue(snapshot, delta.active) : null,
+    };
+  }
+  let previous = 0;
+  for (const index of restored.checkpoints.ends.slice(1)) {
+    const grouped = at(restored, index, previous, "seek");
+    expect(grouped).toEqual(at(sequential, index, index - 1, "forward"));
+    const raw = position(restored.checkpoints, index, true);
+    const before = position(restored.checkpoints, raw.previous!, true);
+    expect(before.next).toBe(index);
+    expect(position(restored.checkpoints, before.next!, false).end).toBe(index);
+    previous = index;
+  }
+  expect(at(restored, 2, 0, "seek").cue).not.toBeNull();
+  expect(at(restored, 4, 3, "seek").invocation).toBe(2);
+  expect(at(restored, 5, 4, "seek").invocation).toBe(1);
+  expect(at(restored, 6, 5, "seek")).toMatchObject({
+    partial: true,
+    snapshot: null,
+    cue: null,
+    value: undefined,
+  });
 });

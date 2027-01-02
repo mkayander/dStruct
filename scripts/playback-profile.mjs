@@ -90,6 +90,43 @@ try {
         }
       });
       const stage = page.locator("canvas[data-renderer]");
+      if (process.argv[3] === "--idle") {
+        await page.goto(origin);
+        await page
+          .getByRole("button", { name: /reject non-essential/i })
+          .click();
+        const session = await page.context().newCDPSession(page);
+        for (const name of ["Tree", "Maze", "Tree", "Sorting", "Tree"]) {
+          await page.getByRole("button", { name, exact: true }).click();
+          await stage.waitFor();
+          await page.getByRole("button", { name: "Step forward" }).click();
+          await page.getByRole("button", { name: "Step back" }).click();
+          await stage.evaluate((canvas) => {
+            window.canvases ??= [];
+            window.canvases.push(new WeakRef(canvas));
+          });
+        }
+        await page.waitForTimeout(1000);
+        const initial = await page.evaluate(() => window.profileStats.commits);
+        assert(initial > 0);
+        await page.waitForTimeout(2000);
+        const commits = await page.evaluate(() => window.profileStats.commits);
+        await session.send("HeapProfiler.collectGarbage");
+        const retained = await page.evaluate(
+          () =>
+            new Set(
+              window.canvases
+                .map((ref) => ref.deref())
+                .filter((node) => node && !node.isConnected),
+            ).size,
+        );
+        assert.equal(await stage.count(), 1);
+        add(width + "/idle", { commits: commits - initial, retained });
+        await session.detach();
+        await page.context().close();
+        console.log(width, i + 1);
+        continue;
+      }
       for (const path of ["/", "/es"]) {
         for (const visit of ["cold", "repeat"]) {
           await page.goto(origin + path);
