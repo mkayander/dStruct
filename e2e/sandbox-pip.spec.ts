@@ -230,11 +230,124 @@ test("A fixed answer cannot earn progress and a collision identifies the wall", 
   );
   await submit(
     "function escapeMaze(grid){return [0,1,2,7,12,17,22,23,24]}",
-    /second input/i,
+    /Maze 1 · Passed/,
   );
-  await expect(page.getByText("Second input", { exact: true })).toBeVisible();
+  await page.getByText("Second input", { exact: true }).click();
+  await expect(page.getByText(/\[\[\[0,1,0,0,0\]/)).toBeVisible();
+  const canvas = page.getByRole("img", { name: /3D maze/ });
+  const primary = (await canvas.isVisible())
+    ? await canvas.elementHandle()
+    : null;
+  if (primary) await canvas.press("+");
+  await page.getByRole("button", { name: "Inspect maze 2" }).click();
+  await expect(page.getByText("0 → 1 hits a wall.")).toBeVisible();
+  if (primary) {
+    await expect(canvas).toHaveAccessibleName(/^Maze 2, 3D maze, 100%/);
+    await canvas.press("-");
+    await expect(canvas).toHaveAccessibleName(/^Maze 2, 3D maze, 85%/);
+    await page.getByRole("button", { name: "Back to maze 1" }).click();
+    await expect(canvas).toHaveAccessibleName(/^3D maze, 115%/);
+    expect(
+      await canvas.evaluate(
+        (current, original) => current === original,
+        primary,
+      ),
+    ).toBe(true);
+  }
   await expect(page.getByText("MAZE · 0/8")).toBeVisible();
 });
+
+for (const language of ["javascript", "python"] as const) {
+  test("Inspect maze 2 and retry in " + language, async ({ page }) => {
+    await disableWebGL(page);
+    const {
+      action,
+      editor,
+      status,
+      submit,
+      language: selector,
+    } = await openMission(page);
+    await page.setViewportSize({ width: 360, height: 800 });
+    await selector.selectOption(language);
+    await expect(action("3D")).toBeVisible();
+    let runs = 0;
+    page.on("request", (request) => {
+      if (request.url() === "http://127.0.0.1:4174/") runs++;
+    });
+    const first = "[0,1,2,7,12,17,22,23,24]";
+    const later = "[0,5,6,1,2]";
+    await submit(
+      language === "javascript"
+        ? "function escapeMaze(grid){return grid[0][1] ? " +
+            later +
+            " : " +
+            first +
+            "}"
+        : "def escape_maze(grid): return " +
+            later +
+            " if grid[0][1] else " +
+            first,
+      /Maze 1 · Passed/,
+    );
+    expect(runs).toBe(2);
+    const cursor = page.getByLabel("Route position");
+    await cursor.press("Home");
+    await expect(status).toContainText("Read · cell 1");
+    await expect(editor).toHaveAttribute("data-line", "1");
+    const start = await cursor.inputValue();
+    const inspect = action("Inspect maze 2");
+    await inspect.press("Enter");
+    await expect(status).toContainText("Maze 2 · Failed");
+    await expect(status).toContainText("6 → 1 hits a wall.");
+    await expect(status).not.toContainText("Read ·");
+    await expect(cursor).toHaveCount(0);
+    await expect(action("Sound")).toHaveCount(0);
+    await expect(editor).not.toHaveAttribute("data-line");
+    await expect(action("Maze 2, cell 6, last safe cell")).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    const rejected = action("Maze 2, cell 1, rejected, wall");
+    const back = action("Back to maze 1");
+    await expect(back).toBeFocused();
+    for (const [width, height] of [
+      [360, 800],
+      [800, 360],
+      [1212, 799],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(rejected).toBeInViewport({ ratio: 0.99 });
+      await expect(page.getByText("6 → 1 hits a wall.")).toBeInViewport({
+        ratio: 0.99,
+      });
+      await expect(back).toBeInViewport({ ratio: 0.99 });
+      await expect(action("Edit code")).toBeInViewport({ ratio: 0.99 });
+    }
+    await back.press("Enter");
+    await expect(cursor).toHaveValue(start);
+    await expect(editor).toHaveAttribute("data-line", "1");
+    await expect(status).toContainText("Read · cell 1");
+    await expect(inspect).toBeFocused();
+    await inspect.press("Enter");
+    await action("Edit code").press("Enter");
+    await expect(editor.locator(".monaco-editor.focused")).toBeVisible();
+    await expect(editor.locator(".view-lines:visible")).toContainText(later);
+    expect(runs).toBe(2);
+    await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+    await pasteMonacoSource(
+      page,
+      language === "javascript" ? javascript : python,
+    );
+    await expect(status).toHaveCount(0);
+    await expect(rejected).toHaveCount(0);
+    await action("Run code").click();
+    await expect(status).toContainText("Both inputs passed", {
+      timeout: 55000,
+    });
+    await expect(page.getByText("MAZE · 1/8")).toBeVisible();
+    expect(runs).toBe(4);
+  });
+}
 
 for (const [lang, code] of [
   ["javascript", javascript],

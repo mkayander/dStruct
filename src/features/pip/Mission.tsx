@@ -32,7 +32,12 @@ import { load, preference, preferredLanguage, progressKey } from "./preference";
 import { nextGoal } from "./progress";
 import { ReplayIcon } from "./ReplayIcon";
 import { boards, check, decode } from "./route";
-import { gridReads, type Read, variation } from "./solver";
+import {
+  gridReads,
+  type Read,
+  secondFailure,
+  type SecondFailure,
+} from "./solver";
 import { SolverEditor } from "./SolverEditor";
 import { TaskDetails, TaskHeading, WaterTimeline } from "./Task";
 import { useSolutionFormat } from "./useSolutionFormat";
@@ -59,7 +64,16 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
   const current = useRef({ frame, pick });
   const world = useRef<ReturnType<typeof mount> | undefined>(undefined);
   const [flat, setFlat] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const angles = useRef<{ angle: number; tilt: number }[]>([]);
+  const [zooms, setZooms] = useState({ primary: 1, secondary: 1 });
+  const zoom = frame.comparison ? zooms.secondary : zooms.primary;
+  const adjustZoom = useCallback((adjust: (value: number) => number) => {
+    const key = current.current.frame.comparison ? "secondary" : "primary";
+    setZooms((values) => ({
+      ...values,
+      [key]: Math.min(1.6, Math.max(0.7, adjust(values[key]))),
+    }));
+  }, []);
   useLayoutEffect(() => {
     current.current = { frame: { ...frame, zoom }, pick };
   });
@@ -79,8 +93,8 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
             canvas,
             () => current.current.frame,
             (id) => current.current.pick(id),
-            (factor) =>
-              setZoom((value) => Math.min(1.6, Math.max(0.7, value * factor))),
+            (factor) => adjustZoom((value) => value * factor),
+            angles.current,
           );
       })
       .catch(fallback);
@@ -90,8 +104,27 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
       world.current?.dispose();
       world.current = undefined;
     };
-  }, [flat]);
-  const { grid, path, step, bad } = frame;
+  }, [flat, adjustZoom]);
+  const { grid, path, step, bad, comparison } = frame;
+  const safe = comparison ? path.at(-1) : undefined;
+  function label(id: number, wall: number) {
+    if (comparison) {
+      const state =
+        id === bad
+          ? wall
+            ? "rejected, wall"
+            : "rejected"
+          : id === safe
+            ? "last safe cell"
+            : wall
+              ? "wall"
+              : "open";
+      return "Maze 2, cell " + id + ", " + state;
+    }
+    if (frame.suggested === undefined) return;
+    if (id === 0) return "Start at cell 0";
+    if (id === frame.suggested) return "Suggested move to cell " + id;
+  }
   return (
     <div className={styles.stage}>
       <div className={styles.row}>
@@ -102,7 +135,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
             <button
               onClick={() => {
                 world.current?.reset();
-                setZoom(1);
+                adjustZoom(() => 1);
               }}
             >
               Reset
@@ -120,14 +153,9 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
                 frame.suggested !== undefined &&
                 (id === 0 || id === frame.suggested)
               }
-              aria-label={
-                frame.suggested !== undefined &&
-                (id === 0 || id === frame.suggested)
-                  ? id === 0
-                    ? "Start at cell 0"
-                    : "Suggested move to cell " + id
-                  : undefined
-              }
+              aria-label={label(id, wall)}
+              data-rejected={comparison && id === bad}
+              data-safe={id === safe}
               data-current={frame.reading && path[step] === id}
               data-wet={frame.level === 6 ? !wall : frame.level === 7 && !!wall}
               data-wall={!!wall && frame.level < 6}
@@ -139,7 +167,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
                   ? ""
                   : wall
                     ? "▧"
-                    : id === (path[step] ?? 0)
+                    : id === (path[step] ?? (comparison ? undefined : 0))
                       ? "●"
                       : id === 24
                         ? "◆"
@@ -153,7 +181,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
           <canvas
             role="img"
             tabIndex={0}
-            aria-label={`3D maze, ${Math.round(zoom * 100)}%. Use + or - to zoom. Switch to 2D for keyboard tiles.`}
+            aria-label={`${comparison ? "Maze 2, " : ""}3D maze, ${Math.round(zoom * 100)}%. Use + or - to zoom. Switch to 2D for keyboard tiles.`}
             onKeyDown={(event) => {
               if (event.ctrlKey || event.metaKey || event.altKey) return;
               const delta =
@@ -164,7 +192,7 @@ function Stage({ frame, pick }: { frame: Frame; pick: (id: number) => void }) {
                     : 0;
               if (!delta) return;
               event.preventDefault();
-              setZoom((value) => Math.min(1.6, Math.max(0.7, value + delta)));
+              adjustZoom((value) => value + delta);
             }}
             ref={ref}
           />
@@ -312,7 +340,9 @@ function Quest({
   const saved = !unsaved.has(draft(language));
   const shell = useRef<HTMLElement>(null);
   const [reads, setReads] = useState<Read[]>([]);
-  const [secondFailed, setSecondFailed] = useState(false);
+  const [failure, setFailure] = useState<SecondFailure>();
+  const [inspecting, setInspecting] = useState(false);
+  const comparison = inspecting ? failure?.maze : undefined;
   const [partial, setPartial] = useState(false);
   const [earned, setEarned] = useState(false);
   const [tile, setTile] = useState<number>();
@@ -427,7 +457,8 @@ function Quest({
     setStep(0);
     setReads([]);
     setPartial(false);
-    setSecondFailed(false);
+    setFailure(undefined);
+    setInspecting(false);
     setTile(undefined);
     setResult(undefined);
     setError("");
@@ -538,18 +569,18 @@ function Quest({
       const report = advanced
         ? challenge(level, typeof value === "number" ? value : null)
         : check(grid, value);
-      let passed =
+      const passed =
         report.valid && (level === 0 || level === 3 || report.optimal);
       if (report.valid && !passed) report.valid = false;
       if (passed) {
-        const test = variation(level, report.path);
-        passed = test.accepts(await solve(test.args, false));
-        if (!passed) {
-          setSecondFailed(true);
+        const failed = await secondFailure(level, report.path, solve);
+        if (token.signal.aborted) return;
+        if (failed) {
+          setFailure(failed);
           if (water) report.path = [];
           report.valid = false;
           report.message =
-            "Your code solved this board only. Check the second input below.";
+            "Your code solved this board only. Check the second input.";
         } else {
           report.message = "Both inputs passed.";
           setEarned(!(mask & (1 << level)));
@@ -718,7 +749,7 @@ function Quest({
           key={language}
           code={code}
           language={language}
-          line={current?.line ?? 0}
+          line={comparison ? 0 : (current?.line ?? 0)}
           change={(value) => {
             clear();
             setCode(value);
@@ -739,7 +770,7 @@ function Quest({
             disabled={!formatter.instance}
             onClick={showCode}
           >
-            Code
+            {comparison ? "Edit code" : "Code"}
           </button>
           {enabled ? (
             <button
@@ -800,16 +831,10 @@ function Quest({
             reloading.
           </p>
         )}
-        {result && secondFailed && (
-          <details open>
+        {failure && (
+          <details open={!failure.maze}>
             <summary>Second input</summary>
-            {level === 0 && (
-              <p>
-                Cell {result.path[1]} is now a wall. Which other neighbor of 0
-                could Pip try?
-              </p>
-            )}
-            <pre>{JSON.stringify(variation(level, result.path).args)}</pre>
+            <pre>{JSON.stringify(failure.args)}</pre>
           </details>
         )}
         <details>
@@ -919,42 +944,60 @@ function Quest({
       <section aria-label="Pip replay" ref={replay}>
         <div className={styles.row}>
           <strong>
-            {reading
-              ? "Grid reads"
-              : result
-                ? advanced
-                  ? "Example route"
-                  : "Returned route"
-                : "Pip’s maze"}
+            {comparison
+              ? "Maze 2 · Your answer"
+              : reading
+                ? "Grid reads"
+                : result
+                  ? advanced
+                    ? "Example route"
+                    : "Returned route"
+                  : "Pip’s maze"}
           </strong>
-          <button
-            className={styles.audio}
-            title={sound ? "Mute sound" : "Enable sound"}
-            aria-label="Sound"
-            aria-pressed={sound}
-            onClick={() => {
-              setSoundEnabled(!sound);
-              if (!sound)
-                void audio.unlock().catch(() => setSoundEnabled(false));
-              else audio.silence();
-            }}
-          >
-            <ReplayIcon name={sound ? "Sound" : "Muted"} />
-          </button>
+          {!comparison && (
+            <button
+              className={styles.audio}
+              title={sound ? "Mute sound" : "Enable sound"}
+              aria-label="Sound"
+              aria-pressed={sound}
+              onClick={() => {
+                setSoundEnabled(!sound);
+                if (!sound)
+                  void audio.unlock().catch(() => setSoundEnabled(false));
+                else audio.silence();
+              }}
+            >
+              <ReplayIcon name={sound ? "Sound" : "Muted"} />
+            </button>
+          )}
         </div>
         <Stage
-          frame={{
-            grid,
-            suggested,
-            level,
-            path,
-            step: position,
-            reading,
-            playing: play,
-            bad: reading ? undefined : result?.bad,
-            zoom: 1,
-            success: earned && !reading,
-          }}
+          frame={
+            comparison
+              ? {
+                  grid: comparison.grid,
+                  comparison: true,
+                  level,
+                  path: comparison.report?.path ?? [],
+                  step: (comparison.report?.path.length ?? 0) - 1,
+                  playing: false,
+                  bad: comparison.report?.bad,
+                  zoom: 1,
+                  success: false,
+                }
+              : {
+                  grid,
+                  suggested,
+                  level,
+                  path,
+                  step: position,
+                  reading,
+                  playing: play,
+                  bad: reading ? undefined : result?.bad,
+                  zoom: 1,
+                  success: earned && !reading,
+                }
+          }
           pick={setTile}
         />
         {tile !== undefined && (
@@ -962,7 +1005,7 @@ function Quest({
             Cell {tile} · row {Math.floor(tile / 5)}, column {tile % 5} ·{" "}
             {level === 6
               ? "height " + heights[tile]
-              : grid.flat()[tile]
+              : (comparison?.grid ?? grid).flat()[tile]
                 ? "blocked"
                 : "open"}
           </small>
@@ -978,7 +1021,7 @@ function Quest({
           />
         )}
         <div className={styles.playback}>
-          {last > 0 && (
+          {!comparison && last > 0 && (
             <div
               className={styles.transport}
               role="group"
@@ -1069,52 +1112,88 @@ function Quest({
               role="status"
               data-warn={!!error || (!!result && !result.valid)}
             >
-              {busy
-                ? "Testing your solver…"
-                : error ||
-                  (movedOnce(level, result) ? (
-                    <>
-                      Pip moved! Reach 24, then solve a second grid.{" "}
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (hint.current) {
-                            hint.current.open = true;
-                            hint.current.querySelector("summary")?.focus();
-                            hint.current.scrollIntoView({ block: "start" });
-                          }
-                        }}
-                      >
-                        See hint
-                      </button>
-                    </>
-                  ) : (
-                    result?.message
-                  ))}
-              {current ? (
-                <small>
-                  Read · cell {current.id}{" "}
-                  {current.line > 0 && " · line " + current.line}
-                  {occurrences[step]! > 1 &&
-                    " · read " + occurrences[step] + "×"}
-                  {current.line > 0 && (
-                    <code className={styles.source}>
-                      {code.split(/\r?\n/)[current.line - 1]?.trim()}
-                    </code>
+              {failure?.maze ? (
+                <div className={styles.compare} data-inspecting={!!comparison}>
+                  <div>
+                    <strong>
+                      {comparison ? "Maze 2 · Failed" : "Maze 1 · Passed"}
+                    </strong>
+                    <span>
+                      {comparison ? comparison.caption : "Maze 2 failed."}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPlay(false);
+                      audio.silence();
+                      setTile(undefined);
+                      setInspecting(!comparison);
+                      if (mobile) showBoard();
+                    }}
+                  >
+                    {comparison ? "Back to maze 1" : "Inspect maze 2"}
+                  </button>
+                  {comparison && !mobile && (
+                    <button
+                      type="button"
+                      disabled={!formatter.instance}
+                      onClick={showCode}
+                    >
+                      Edit code
+                    </button>
                   )}
-                </small>
+                </div>
+              ) : busy ? (
+                "Testing your solver…"
               ) : (
-                route.length > 0 && (
-                  <small>
-                    {advanced ? "Example route" : "Your route"} ·{" "}
-                    {route.join(" → ")}
-                  </small>
-                )
+                error ||
+                (movedOnce(level, result) ? (
+                  <>
+                    Pip moved! Reach 24, then solve a second grid.{" "}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (hint.current) {
+                          hint.current.open = true;
+                          hint.current.querySelector("summary")?.focus();
+                          hint.current.scrollIntoView({ block: "start" });
+                        }
+                      }}
+                    >
+                      See hint
+                    </button>
+                  </>
+                ) : (
+                  result?.message
+                ))
               )}
-              {partial && (
+              {!comparison &&
+                (current ? (
+                  <small>
+                    Read · cell {current.id}{" "}
+                    {current.line > 0 && " · line " + current.line}
+                    {occurrences[step]! > 1 &&
+                      " · read " + occurrences[step] + "×"}
+                    {current.line > 0 && (
+                      <code className={styles.source}>
+                        {code.split(/\r?\n/)[current.line - 1]?.trim()}
+                      </code>
+                    )}
+                  </small>
+                ) : (
+                  route.length > 0 && (
+                    <small>
+                      {advanced ? "Example route" : "Your route"} ·{" "}
+                      {route.join(" → ")}
+                    </small>
+                  )
+                ))}
+              {!comparison && partial && (
                 <small>Only the first part of the search was recorded.</small>
               )}
-              {result &&
+              {!comparison &&
+                result &&
                 !reads.length &&
                 !move &&
                 !movedOnce(level, result) && (
