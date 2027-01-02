@@ -23,6 +23,7 @@ export default defineConfig({
         "home-budget.spec.ts",
         "home-webgl-nav.spec.ts",
         "live-structures.spec.ts",
+        "editor-resume.spec.ts",
         "studio.spec.ts",
         "studio-recovery.spec.ts",
         "graph-player.spec.ts",

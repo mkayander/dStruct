@@ -63,6 +63,7 @@ function fixtureClient(baseURL?: string) {
 // Explicit opt-in only. Never mutate a preview deployment or a remote database.
 test("published catalog tracks edits and revocation without sharing private data", async ({
   request,
+  browser,
   baseURL,
 }) => {
   test.skip(
@@ -413,6 +414,53 @@ test("published catalog tracks edits and revocation without sharing private data
       expect(await sitemap()).not.toContain(renamed);
       await verifyAccess(target, renamed, false, caseSlug, solutionSlug);
       await verifyHydration(renamedPath, false);
+      // A bookmark from before revocation must be rechecked against today's session.
+      for (const viewer of viewers) {
+        const page = await browser.newPage({
+          baseURL,
+          viewport: { width: 390, height: 844 },
+        });
+        try {
+          const url = new URL("/", baseURL).href;
+          await page.context().addCookies([
+            {
+              name: "dstruct-last-playground-path",
+              value: encodeURIComponent("/playground/" + renamedPath),
+              url,
+            },
+            ...(viewer
+              ? [
+                  {
+                    name: "next-auth.session-token",
+                    value: viewer.token,
+                    url,
+                  },
+                ]
+              : []),
+          ]);
+          await page.goto("/playground?view=code");
+          const expected =
+            viewer === owner
+              ? renamedPath
+              : "studio-invert-tree-v1/case-1/solution-1";
+          await expect(page).toHaveURL(
+            (destination) =>
+              destination.pathname === "/playground/" + expected &&
+              destination.searchParams.get("view") === "code",
+          );
+          const editor = page
+            .locator(".monaco-editor .view-lines:visible")
+            .first();
+          await expect(editor).toContainText(
+            viewer === owner ? /return\s*\(\)\s*=>\s*2/ : "invert",
+            { timeout: 20000 },
+          );
+          if (viewer !== owner)
+            await expect(page.locator("body")).not.toContainText(target.title);
+        } finally {
+          await page.close();
+        }
+      }
       await verifyLists([control]);
       await verifyControl(changedTitle);
     });
