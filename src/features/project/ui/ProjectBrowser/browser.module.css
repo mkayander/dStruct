@@ -72,7 +72,7 @@
   text-overflow: ellipsis;
 }
 /* The shared field draws one continuous ring around the input and its icons. */
-.sheet .tools input:focus-visible {
+.tools input[name="search-project-browser"]:focus-visible {
   outline: none;
 }
 .tools input::placeholder {
