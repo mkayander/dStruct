@@ -12,6 +12,31 @@ test.use({
   reducedMotion: "reduce",
 });
 
+test("the Home menu releases the mobile starter for Run and browser Back", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const menu = page.getByRole("button", { name: "Open options" });
+  await menu.press("Enter");
+  await page
+    .getByRole("dialog", { name: "Main Menu" })
+    .getByTestId("app-bar-nav-playground")
+    .press("Enter");
+  await waitForPlaygroundMonacoEditor(page);
+  await expect(page).toHaveURL(/studio-invert-tree-v1\/case-1\/solution-1/);
+  await expect(page.locator("dialog:modal")).toHaveCount(0);
+  await page.getByRole("button", { name: "Run", exact: true }).tap();
+  await page.getByRole("button", { name: "Expand output" }).tap();
+  await expect(
+    page.getByText("Matches this case", { exact: true }),
+  ).toBeVisible({ timeout: 20000 });
+  await page.goBack();
+  await expect(menu).toHaveAttribute("aria-expanded", "false");
+  await menu.tap();
+  await expect(page.getByRole("dialog", { name: "Main Menu" })).toBeVisible();
+});
+
 test("an offline tab round trip keeps a pasted selection, scroll and undo history", async ({
   page,
   context,

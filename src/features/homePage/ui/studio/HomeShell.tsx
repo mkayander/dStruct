@@ -107,6 +107,9 @@ function Frame({ children }: { children: ReactNode }) {
   // Privacy otherwise leaves the entire hero outside its intersection root.
   useLayoutEffect(() => {
     viewport.current?.scrollTo(0, 0);
+    // A hidden modal still makes the destination inert until it is closed.
+    const menu = dialog.current;
+    return () => menu?.close();
   }, []);
   const [open, setOpen] = useState(false);
   const router = useRouter();
