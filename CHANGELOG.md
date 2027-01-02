@@ -1,3 +1,22 @@
+# [1.420.0](https://github.com/mkayander/dStruct/compare/v1.419.1...v1.420.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* **home:** release mobile menu on navigation and verify editor continuity ([#380](https://github.com/mkayander/dStruct/issues/380)) ([a8aae00](https://github.com/mkayander/dStruct/commit/a8aae009f681ba13bd4c31869aa7a5e66f68352f))
+* **home:** release the mobile menu when navigation hides Home ([b13ec80](https://github.com/mkayander/dStruct/commit/b13ec803b16fe266ed1058c418981518e62b55b1))
+* **pip:** keep grid guidance and source visible across rotation ([0cf72e6](https://github.com/mkayander/dStruct/commit/0cf72e6a0b575e5e5fe48c3e4465d232be4d4eef))
+* **pip:** retain unsaved drafts and verify partial reads and later wins ([1ce51a8](https://github.com/mkayander/dStruct/commit/1ce51a85ba85a83746d5e10ec5bd3c32815152eb))
+* **playground:** preserve Pip retries and expose lesson source on phones ([dbf0785](https://github.com/mkayander/dStruct/commit/dbf07850eac2e6dfa7d86bee1a2204fbb2c7006f))
+* **privacy:** omit editor paths from referrers and guard consent hydration ([80886fb](https://github.com/mkayander/dStruct/commit/80886fb3d2d6b0e7309eb58cce004aba68f9360a))
+* **runner:** measure raw event seeks in Details and restore grouped playback ([3385f74](https://github.com/mkayander/dStruct/commit/3385f74496851ca4a3b4c2ea919edecd5f5212c6))
+* **studio:** retain custom graph data and verify Home editor handoff ([34aff29](https://github.com/mkayander/dStruct/commit/34aff2968df9ba4686558e862de2f1b710c02147))
+
+
+### Features
+
+* **pip:** predict a grid cell after the first move ([61e4a31](https://github.com/mkayander/dStruct/commit/61e4a31496de4894f44fb06c6fad751aace501a0))
+
 ## [1.419.1](https://github.com/mkayander/dStruct/compare/v1.419.0...v1.419.1) (2027-01-02)
 
 
