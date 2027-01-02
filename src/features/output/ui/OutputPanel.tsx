@@ -122,6 +122,11 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
   const error = useAppSelector(selectCallstackError);
 
   const mismatch = isReady && !error && checked && !matches;
+  const lesson =
+    checked &&
+    !error &&
+    checkedSlug === lessonSlug &&
+    expected === "[1,3,2,7,6,5,4]";
   const detail = difference ? (
     <>
       {LL.RESULT_FIRST_DIFF({ index: difference.index })}
@@ -201,18 +206,23 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
     <PanelWrapper>
       {!headerOnly && <LoadingSkeletonOverlay />}
       {tabBar}
-      {headerOnly && isReady && (mismatch || stale || error) && (
+      {headerOnly && isReady && (mismatch || stale || error || lesson) && (
         <div
           role={error ? "alert" : "status"}
           className={styles.summary}
           data-output-summary
         >
-          {error ? (
-            <span className={styles.error}>{error.message}</span>
-          ) : stale ? (
-            LL.SANDBOX_STALE()
-          ) : (
-            (detail ?? LL.RESULT_DIFF())
+          <div>
+            {lesson && matches ? null : error ? (
+              <span className={styles.error}>{error.message}</span>
+            ) : stale ? (
+              LL.SANDBOX_STALE()
+            ) : (
+              (detail ?? LL.RESULT_DIFF())
+            )}
+          </div>
+          {lesson && (
+            <Lesson matches={matches} expand={() => handleChange("1")} />
           )}
         </div>
       )}
@@ -275,9 +285,7 @@ export const OutputPanel: React.FC<OutputPanelProps> = ({
                       {LL.EXPECTED_RESULT()} <code dir="ltr">{expected}</code>
                     </div>
                   )}
-                  {checked && checkedSlug === lessonSlug && (
-                    <Lesson key={String(result)} matches={matches} />
-                  )}
+                  {lesson && <Lesson key={String(result)} matches={matches} />}
                   <ConsoleOutput />
                   <div>
                     {LL.RETURNED()}:<pre>{result}</pre>

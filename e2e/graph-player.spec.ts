@@ -223,3 +223,46 @@ for (const example of graphExamples) {
     },
   );
 }
+
+test("changing search keeps custom directed roads local until reset", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  const edit = page.getByTestId("cta-to-playground");
+  await button("Graph").click();
+  await button("Edit graph").click();
+  const map = page.getByRole("textbox", { name: /Roads/ });
+  const custom = "X A 2\nX B 5\nA T 3\nB T 2\nT X 1\nZ";
+  await map.fill(custom);
+  await page.getByRole("textbox", { name: "Start" }).fill("X");
+  await page.getByRole("checkbox", { name: "Directed roads" }).check();
+  await button("Run search").click();
+  await button("Close graph").click();
+  const lab = page.getByRole("region", { name: "Graph lab" });
+  for (const [method, result] of [
+    ["DFS", "2 edges"],
+    ["Dijkstra", "Cost 5"],
+  ] as const) {
+    await button(method).click();
+    const progress = lab.getByRole("slider");
+    await expect(progress).toHaveValue("0");
+    await progress.press("End");
+    await expect(
+      lab.locator("output").filter({ hasText: "X → A → T" }),
+    ).toContainText(result);
+    await expect(edit).toHaveCount(0);
+    await expect(page.locator("canvas[data-renderer]")).toHaveCount(1);
+    await expect(page).toHaveURL(/\/$/);
+  }
+  await button("Edit graph").click();
+  await expect(map).toHaveValue(custom);
+  await expect(page.getByRole("textbox", { name: "Start" })).toHaveValue("X");
+  await button("Reset").click();
+  await button("Close graph").click();
+  await expect(edit).toHaveAttribute("href", /demo=graph-cost-v1&step=0$/);
+});

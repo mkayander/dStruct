@@ -319,7 +319,7 @@ for exercise in json.load(sys.stdin):
             treeStore: state.treeNode,
           };
           const original = structuredClone(structures);
-          for (const count of [3, 4]) {
+          for (const count of [1, 2, 3, 4]) {
             const benchmark = await requestWorkerAction(worker, "benchmark", {
               type: "benchmark",
               code: example.code,
