@@ -11,6 +11,7 @@ export type Frame = {
   playing: boolean;
   bad?: number;
   suggested?: number;
+  comparison?: boolean;
   reading?: boolean;
   zoom: number;
   success: boolean;
@@ -21,6 +22,7 @@ export function mount(
   read: () => Frame,
   pick: (id: number) => void,
   scale: (factor: number) => void,
+  angles: { angle: number; tilt: number }[] = [],
 ) {
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -282,10 +284,13 @@ export function mount(
     return line;
   });
   const initialTilt = read().level === 6 ? 1.05 : 0.84;
-  let angle = 0.57,
-    tilt = initialTilt,
-    drag:
-      { left: number; top: number; angle: number; tilt: number } | undefined;
+  // A single canvas serves both mazes, each with its own camera.
+  function orientation() {
+    const index = read().comparison ? 1 : 0;
+    return (angles[index] ??= { angle: 0.57, tilt: initialTilt });
+  }
+  let drag:
+    { left: number; top: number; angle: number; tilt: number } | undefined;
   const ray = new THREE.Raycaster();
   const surfaces = tiles.map((item) => item.tile);
   const pointer = new THREE.Vector2();
@@ -331,7 +336,7 @@ export function mount(
       return;
     }
     hovered = tileAt(event);
-    drag = { left: event.clientX, top: event.clientY, angle, tilt };
+    drag = { left: event.clientX, top: event.clientY, ...orientation() };
   };
   canvas.onpointermove = (event) => {
     if (contacts.has(event.pointerId)) {
@@ -350,8 +355,9 @@ export function mount(
     if (Math.hypot(event.clientX - drag.left, event.clientY - drag.top) < 7)
       return;
     hovered = -1;
-    angle = drag.angle - (event.clientX - drag.left) * 0.009;
-    tilt = THREE.MathUtils.clamp(
+    const view = orientation();
+    view.angle = drag.angle - (event.clientX - drag.left) * 0.009;
+    view.tilt = THREE.MathUtils.clamp(
       drag.tilt + (event.clientY - drag.top) * 0.005,
       0.59,
       1.35,
@@ -406,6 +412,7 @@ export function mount(
     from = 0,
     start = 0,
     previous: number[] | undefined,
+    comparing = false,
     request = 0,
     paint = 0;
   const direction = new THREE.Vector3(),
@@ -437,7 +444,9 @@ export function mount(
       level,
       playing,
       suggested,
+      comparison = false,
     } = read();
+    const { angle, tilt } = orientation();
     const time = reduced.matches ? 0 : now / 1000;
     orbit.rotation.y = -0.035 * time;
     dust.rotation.y = time * 0.035;
@@ -466,6 +475,12 @@ export function mount(
       Math.cos(angle) * 12,
     );
     camera.lookAt(0, 0.22, 0);
+    if (comparison !== comparing) {
+      comparing = comparison;
+      previous = undefined;
+      hovered = -1;
+      drag = undefined;
+    }
     if (last !== step || previous !== path) {
       const adjacentEdit =
         previous &&
@@ -518,7 +533,9 @@ export function mount(
       beacon.position.copy(toPoint(target));
       celebration.position.copy(toPoint(target));
     }
-    pip.visible = !!reading || level !== 7 || !!path.length;
+    pip.visible = comparison
+      ? !!path.length
+      : !!reading || level !== 7 || !!path.length;
     pool.visible = pip.visible && !reading;
     celebration.visible =
       success && step === path.length - 1 && !reading && !beacon.visible;
@@ -634,8 +651,9 @@ export function mount(
   request = requestAnimationFrame(render);
   return {
     reset() {
-      angle = 0.57;
-      tilt = initialTilt;
+      const view = orientation();
+      view.angle = 0.57;
+      view.tilt = initialTilt;
     },
     dispose() {
       cancelAnimationFrame(request);

@@ -189,8 +189,9 @@
   width: min(94%, 400px);
   gap: 4px;
 }
-.board button {
+.shell .board button {
   aspect-ratio: 1;
+  white-space: nowrap;
   padding: 0;
 }
 .board button[data-wall="true"] {
@@ -327,6 +328,7 @@
   scroll-margin-top: 68px;
 }
 .shell > section + section > .row:first-child {
+  min-height: 44px;
   margin-bottom: 10px;
 }
 .shell .actions > button.primary {
@@ -1246,5 +1248,63 @@
   .decision [role="status"] {
     grid-column: 2;
     grid-row: 1 / 5;
+  }
+}
+
+.compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.compare > div {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  font-size: 14px;
+}
+.shell .compare strong {
+  font: 600 13px/1.5 var(--ds-font-body);
+  letter-spacing: normal;
+}
+.shell .compare[data-inspecting="true"] strong {
+  color: #ffcb98;
+}
+.shell .compare[data-inspecting="true"] span {
+  color: var(--ds-text);
+}
+.shell .compare button {
+  margin: 0;
+  padding-inline: 10px;
+}
+.shell .status:has(.compare) {
+  padding: 8px 10px;
+  overflow: auto;
+}
+.shell .status:has(.compare[data-inspecting="true"]) {
+  max-height: 132px;
+}
+.shell .board button[data-safe="true"] {
+  background: #64f3d9;
+  color: #031c27;
+}
+.shell .board button[data-rejected="true"] {
+  background: #8e2348;
+  border-color: #ffb6c8;
+  color: white;
+  box-shadow: inset 0 0 0 1px #ffb6c8;
+}
+@media (max-width: 660px) {
+  .shell .compare button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .compare > div,
+  .shell .compare strong {
+    font-size: 12px;
+  }
+}
+@media (forced-colors: active) {
+  .shell .board button[data-rejected="true"] {
+    border: 3px dashed;
   }
 }
