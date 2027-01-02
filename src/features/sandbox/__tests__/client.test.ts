@@ -1,8 +1,12 @@
 // @vitest-environment-options {"url":"http://localhost:3113/"}
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
+import { channel } from "../../../../scripts/runner/channel";
+import { position } from "../checkpoints";
 import { execute, prepare } from "../client";
 import type { Job, Observation } from "../protocol";
+import { replay } from "../replay";
+import { timeline } from "../timeline";
 
 const runner = "http://127.0.0.1:4174";
 const job: Job = {
@@ -322,4 +326,120 @@ it("forces disposal after 100ms if a busy runtime never acknowledges Stop", asyn
   run.deliver(done);
   expect(run.frame.isConnected).toBe(false);
   expect(run.local.close).toHaveBeenCalledOnce();
+});
+
+// NUL expands to six bytes in JSON. Include a multi-byte character so a
+// UTF-16 length check cannot accidentally satisfy these boundary tests.
+function payload(bytes: number) {
+  const count = Math.floor((bytes - 3) / 6);
+  return "語" + "\u0000".repeat(count) + "a".repeat(bytes - 3 - count * 6);
+}
+function size(value: unknown) {
+  return new TextEncoder().encode(JSON.stringify(value)).length;
+}
+
+it.each([0, 1])(
+  "checks a four-event envelope at 32 KiB + %i bytes",
+  async (extra) => {
+    const run = start();
+    run.handshake();
+    const events = Array.from({ length: 4 }, () => ({
+      ...observation,
+      value: "",
+    }));
+    const envelope = { ...batch, events };
+    const remaining = 32 * 1024 + extra - size(envelope);
+    for (const [index, event] of events.entries())
+      event.value = payload(
+        Math.floor(remaining / 4) + Number(index < remaining % 4),
+      );
+    expect(size(envelope)).toBe(32 * 1024 + extra);
+    run.deliver(envelope);
+    run.deliver(done);
+    if (extra) {
+      await expect(run.result).rejects.toThrow("Invalid trace sequence");
+      expect(run.output).not.toHaveBeenCalled();
+    } else {
+      await expect(run.result).resolves.toMatchObject({ value: "12" });
+      expect(run.output).toHaveBeenCalledWith(events);
+    }
+  },
+);
+
+it.each([0, 1])("checks console totals at 64 KiB + %i bytes", async (extra) => {
+  const run = start();
+  run.handshake();
+  for (let index = 0; index < 8; index++) {
+    const event = { ...observation, kind: "output", value: "" };
+    const target = 8192 + (index === 7 ? extra : 0);
+    event.value = payload(target - size(event));
+    expect(size(event)).toBe(target);
+    run.deliver({ ...batch, start: index, events: [event] });
+  }
+  run.deliver(done);
+  if (extra) {
+    await expect(run.result).rejects.toThrow("Invalid trace sequence");
+    expect(run.output).toHaveBeenCalledTimes(7);
+  } else {
+    await expect(run.result).resolves.toMatchObject({ value: "12" });
+    expect(run.output).toHaveBeenCalledTimes(8);
+  }
+});
+
+it("keeps a capped prefix seekable across batches and isolates the next run", async () => {
+  const run = start();
+  const received: Observation[] = [];
+  run.output.mockImplementation((events: Observation[]) =>
+    received.push(...events),
+  );
+  run.handshake();
+  vi.stubGlobal("postMessage", run.deliver);
+  const producer = channel(job);
+  // A single call flushes immediately. Each later batch begins with a write
+  // committing the previous batch's reads.
+  const source = Array.from({ length: 256 }, (_, index): Observation => ({
+    ...observation,
+    frame: 1,
+    kind: index ? "line" : "call",
+    phase: index ? "after" : "enter",
+    value: JSON.stringify({
+      $id: 1,
+      kind: "object",
+      fields: { total: Math.ceil(index / 4) },
+      more: false,
+    }),
+    bindings: { total: "1:total" },
+  }));
+  producer.record(source[0]!);
+  expect(received).toEqual([source[0]]);
+  for (const event of source.slice(1)) producer.record(event);
+  producer.record(observation);
+  producer.done("125250", "[]");
+  expect(received).toEqual(source);
+  await expect(run.result).resolves.toMatchObject({
+    value: "125250",
+    limited: true,
+  });
+  const trace = timeline(received);
+  for (let index = 5; index < source.length; index += 4) {
+    const group = position(trace.checkpoints, index - 1, false);
+    expect(group.start).toBe(index - 3);
+    expect(group.target(group.current)).toBe(index);
+    expect(trace.steps[index]).toEqual(
+      replay(source.slice(0, index + 1)).at(-1),
+    );
+  }
+  expect(trace.steps.at(-1)?.event).toEqual(source.at(-1));
+  const id = "0891f829-e816-44a8-a20a-2de37d75c643";
+  const retry = start({ ...job, id });
+  retry.handshake();
+  run.deliver(batch);
+  expect(received).toHaveLength(256);
+  retry.deliver({ ...batch, id });
+  retry.deliver({ ...done, id });
+  await expect(retry.result).resolves.toMatchObject({
+    value: "12",
+    limited: false,
+  });
+  expect(retry.output).toHaveBeenCalledExactlyOnceWith(batch.events);
 });
