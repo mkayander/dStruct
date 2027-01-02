@@ -22,14 +22,53 @@ test("Home keeps the first replay and editor link within reach", async ({
     await page.evaluate(() => window.scrollTo(0, 0));
     for (const control of [
       page.getByTestId("cta-to-playground"),
+      page.getByRole("link", { name: /Help Pip escape/ }),
+      page.getByRole("button", { name: "View code", exact: true }),
+      page.locator("strong:visible").first(),
       page.getByRole("button", { name: "Step back" }),
       page.locator("main button[data-primary=true]").first(),
       page.getByRole("button", { name: "Step forward" }),
       page.locator('main input[type="range"]').first(),
     ]) {
       await expect(control, String(width)).toBeInViewport({ ratio: 0.99 });
+      await expect
+        .poll(() =>
+          control.evaluate((element) => {
+            const { x, y, width, height } = element.getBoundingClientRect();
+            return element.contains(
+              document.elementFromPoint(x + width / 2, y + height / 2),
+            );
+          }),
+        )
+        .toBe(true);
     }
   }
+});
+
+test("keyboard access to Code and Focus keeps the selected exchange", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await dismissCookieBannerIfVisible(page);
+  const button = (name: string) =>
+    page.getByRole("button", { name, exact: true });
+  await button("Step forward").press("Enter");
+  await button("View code").press("Enter");
+  await expect(page.locator('code[aria-current="step"]')).toBeInViewport();
+  await page.keyboard.press("Tab");
+  await expect(button("Sound")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(button("Focus mode")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(button("Exit focus mode")).toBeInViewport();
+  await expect(page.locator("canvas[data-renderer]")).toHaveCount(1);
+  await page.keyboard.press("Escape");
+  await expect(button("Focus mode")).toBeFocused();
+  await expect(page.getByTestId("cta-to-playground")).toHaveAttribute(
+    "href",
+    /demo=sort-v1&step=1$/,
+  );
 });
 
 test("bare mobile Playground resumes the starter draft", async ({ page }) => {

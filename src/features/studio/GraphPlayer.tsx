@@ -189,7 +189,9 @@ export default function GraphPlayer({
             <Control
               key={item}
               aria-pressed={item === method}
-              onClick={() => apply(expanded ? draft : sample(item, toll), item)}
+              onClick={() =>
+                apply(expanded || !published ? draft : sample(item, toll), item)
+              }
             >
               {item}
             </Control>
