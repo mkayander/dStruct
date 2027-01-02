@@ -188,6 +188,9 @@ async function run(fixture, prepare) {
 }
 
 async function seek() {
+  // The scene exposes the raw event index. Grouped Steps can span several events.
+  await button("Details").click();
+  assert.equal(await button("Details").getAttribute("aria-pressed"), "true");
   return page
     .getByRole("slider", { name: "Step", exact: true })
     .evaluate(async (slider) => {
@@ -334,12 +337,14 @@ try {
     fields.map((key) => [key, p95(repeats.map((row) => row[key]))]),
   );
   const seeks = !fixture.cancel && rows.at(-1)?.steps > 1 ? await seek() : [];
+  if (seeks.length) await button("Steps").click();
   console.info(
     JSON.stringify({
       attempts: rows.length,
       verified: rows.filter((row) => verifiedRun(row, fixture, mode)).length,
       repeats: repeats.length,
       repeatedP95,
+      seekMode: seeks.length ? "Details" : null,
       seekP95: p95(seeks),
       playback:
         seeks.length && rows.at(-1)?.steps >= 5 ? await playback() : null,
