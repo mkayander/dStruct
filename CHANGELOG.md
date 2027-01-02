@@ -1,3 +1,26 @@
+# [1.419.0](https://github.com/mkayander/dStruct/compare/v1.418.2...v1.419.0) (2027-01-02)
+
+
+### Bug Fixes
+
+* **guest:** keep the editor and cookie rejection usable without storage ([ae88760](https://github.com/mkayander/dStruct/commit/ae88760f0cde914aaac28e006aa9d033b3c52fe4))
+* **pip:** align replay source and transport with the landscape maze ([2e81349](https://github.com/mkayander/dStruct/commit/2e8134992dad0a9d0039ed589f92fa117890ce0c))
+* **pip:** keep the board and controls visible on short phone screens ([76b3a3c](https://github.com/mkayander/dStruct/commit/76b3a3cf8f5f45579bb4fed85d23dd899df134e0))
+* **playback:** pause boundary seeks and replay every crossed swap ([9cd3dbe](https://github.com/mkayander/dStruct/commit/9cd3dbe52184a42e3ca30d6745aff353c5d6267c))
+* **playground:** announce paused pins and partial recordings ([0c703d3](https://github.com/mkayander/dStruct/commit/0c703d307dd4f5b55d8ad5b153f6faddb5a0dee9))
+* **practice:** surface case differences on phones and guard tracked traversal ([0b7d10f](https://github.com/mkayander/dStruct/commit/0b7d10f2dc406be2f9be9d6a66b4acc1f0b2d359))
+* **sandbox:** step to observed callers and reject incomplete alias writes ([3556989](https://github.com/mkayander/dStruct/commit/3556989f5f3f3f83e57ea491eb3157f0601f5c57))
+* **studio:** align sort and maze source with playback and verify renderer recovery ([c533efe](https://github.com/mkayander/dStruct/commit/c533efe82ec9f3c2575a781fae178e1c01fda568))
+* **studio:** keep replay controls in view and resume the selected example ([#364](https://github.com/mkayander/dStruct/issues/364)) ([b9e07a8](https://github.com/mkayander/dStruct/commit/b9e07a82002d8c9312119837ef17bf4017a89e58))
+
+
+### Features
+
+* **graph:** show recorded predecessor overlays and verify edited route replay ([a0a9ce2](https://github.com/mkayander/dStruct/commit/a0a9ce2abe954b54ad143953b91e2565ad1cdfc2))
+* **pip:** lead with the mobile board and guide the first undoable move ([f0917f7](https://github.com/mkayander/dStruct/commit/f0917f7f36dc59c6139fac8ec14d16908aac344f))
+* **pip:** resume saved levels, distinguish repeated reads and verify flood boundaries ([fd87204](https://github.com/mkayander/dStruct/commit/fd872040d1684d6c76ea81c2872467730e7f2387))
+* **playground:** group recorded steps and compare repeated bounds ([b9c7f29](https://github.com/mkayander/dStruct/commit/b9c7f29a201ea287dc4d9c2cf17cf41ad3c9c677))
+
 ## [1.418.2](https://github.com/mkayander/dStruct/compare/v1.418.1...v1.418.2) (2027-01-01)
 
 
