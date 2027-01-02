@@ -65,14 +65,20 @@ listen("python", async (assets) => {
       const memory = new WebAssembly.Memory({ initial: 320, maximum: 2048 });
       options.wasmMemory = memory;
       const runtime = await createModule(options);
+      // Streaming may fall back to reading the same WASM bytes again.
+      // Release them once the module exists, before Python setup completes.
+      delete assets["pyodide.asm.wasm"];
       attached = options.HEAPU8?.buffer === memory.buffer;
       return runtime;
     };
-    const lock = assets["pyodide-lock.json"];
+    let lock = assets["pyodide-lock.json"];
     if (!(lock instanceof ArrayBuffer)) throw Error("Missing runtime asset");
+    const lockFileContents = new TextDecoder().decode(lock);
+    delete assets["pyodide-lock.json"];
+    lock = undefined;
     py = await loadPyodide({
       indexURL: base,
-      lockFileContents: new TextDecoder().decode(lock),
+      lockFileContents,
       jsglobals: Object.create(null),
     });
     if (!attached) throw Error("Python memory limit unavailable");

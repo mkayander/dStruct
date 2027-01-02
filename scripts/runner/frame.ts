@@ -22,6 +22,7 @@ async function boot(language: Job["language"]) {
   const worker = new Worker(__WORKERS__[language]);
   let ready = false,
     ended = false;
+  let releaseStartup: (() => void) | undefined;
   let interrupt: (() => void) | undefined;
   let acceptBatch: ReturnType<typeof traceBudget> | undefined;
   let port: MessagePort | undefined;
@@ -32,6 +33,7 @@ async function boot(language: Job["language"]) {
     ended = true;
     clearTimeout(timer);
     controller.abort();
+    releaseStartup?.();
     // Cooperative interruption can be ignored. Always terminate as well.
     interrupt?.();
     worker.terminate();
@@ -92,6 +94,7 @@ async function boot(language: Job["language"]) {
       reply.data.language === language
     ) {
       ready = true;
+      releaseStartup?.();
       clearTimeout(timer);
       timer = setTimeout(() => finish("Unused runtime expired."), 90000);
       window.addEventListener("message", accept);
@@ -125,25 +128,66 @@ async function boot(language: Job["language"]) {
     port.postMessage(data);
     if (data.type !== "batch") finish();
   };
-  try {
+  async function initialize() {
+    if (ended) return;
     const assets: Record<string, ArrayBuffer> = {};
     if (language === "python") {
       await Promise.all(
         ["pyodide.asm.wasm", "python_stdlib.zip", "pyodide-lock.json"].map(
           async (file) => {
-            const response = await fetch("/0.29.4/" + file, {
-              credentials: "omit",
-              referrerPolicy: "no-referrer",
-              redirect: "error",
-              signal: controller.signal,
-            });
-            if (!response.ok) throw Error("Missing runtime");
-            assets[file] = await response.arrayBuffer();
+            for (let attempt = 0; attempt < 2; attempt++) {
+              const response = await fetch("/0.29.4/" + file, {
+                credentials: "omit",
+                referrerPolicy: "no-referrer",
+                redirect: "error",
+                signal: controller.signal,
+              });
+              if (response.ok) {
+                assets[file] = await response.arrayBuffer();
+                return;
+              }
+              await response.body?.cancel();
+              if (attempt || ![502, 503, 504].includes(response.status))
+                throw Error("Missing runtime");
+              await new Promise((resolve) => setTimeout(resolve, 250));
+            }
           },
         ),
       );
     }
     if (!ended) interrupt = startWorker(worker, assets);
+  }
+  try {
+    // Limit overlapping WASM downloads and interpreter allocation across tabs.
+    // Release before accepting guest code, including for a prepared interpreter.
+    try {
+      if (language === "python" && navigator.locks) {
+        await navigator.locks.request(
+          "dstruct-python-boot",
+          { signal: controller.signal },
+          async () => {
+            if (ended) return;
+            const initialized = new Promise<void>((resolve) => {
+              releaseStartup = resolve;
+            });
+            await initialize();
+            await initialized;
+          },
+        );
+        return;
+      }
+    } catch (error) {
+      // Storage-restricted frames can deny access to the lock manager.
+      // Never restart a partially initialized interpreter.
+      if (
+        ended ||
+        releaseStartup ||
+        !(error instanceof DOMException) ||
+        error.name !== "SecurityError"
+      )
+        throw error;
+    }
+    await initialize();
   } catch {
     finish("Runtime unavailable. Check the isolated host.");
   }

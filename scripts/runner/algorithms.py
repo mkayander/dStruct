@@ -164,9 +164,33 @@ def algorithm_program(source, entry):
         ast.LShift,
         ast.RShift,
     }
+    hints = {"List", "Tuple", "Set", "Dict", "Optional", "Union", "Sequence",
+             "Iterable", "DefaultDict", "Deque", "FrozenSet", "Any", "Callable"}
     imports = []
     namespace = {"__builtins__": allowed}
     tree = ast.parse(source, filename="<playground>")
+    # Lower only the stateless one-method pattern. Never construct a class,
+    # execute a class body or grant arbitrary attribute access.
+    wrapper = None
+    if entry.startswith("Solution."):
+        candidates = [item for item in tree.body if type(item) is ast.ClassDef]
+        if len(candidates) != 1:
+            raise ValueError("Python beta: choose a single Solution method")
+        wrapper = candidates[0]
+        if (wrapper.name != "Solution" or wrapper.bases or wrapper.keywords
+                or wrapper.decorator_list or getattr(wrapper, "type_params", ())
+                or len(wrapper.body) != 1 or type(wrapper.body[0]) is not ast.FunctionDef):
+            raise ValueError("Python beta: expected a plain Solution method")
+        method = wrapper.body[0]
+        params = method.args
+        if (entry != "Solution." + method.name or params.posonlyargs or not params.args
+                or params.args[0].arg != "self" or len(params.defaults) >= len(params.args)):
+            raise ValueError("Python beta: expected a Solution method with self")
+        if any(isinstance(item, ast.arg) and item.arg == "self"
+               for item in ast.walk(params) if item is not params.args[0]):
+            raise ValueError("Python beta: duplicate self parameter")
+        tree.body[tree.body.index(wrapper)] = method
+        entry = method.name
     pending = [(tree, None, 0)]
     count = 0
     functions = set()
@@ -179,6 +203,8 @@ def algorithm_program(source, entry):
         kind = type(node)
         supported = kind in nodes
         if kind is ast.Name:
+            if wrapper and node.id in ("self", "Solution"):
+                raise ValueError("Python beta: only stateless Solution methods are supported")
             supported = (not node.id.startswith("_") or node.id == "_") and (
                 node.id not in ("ValueError", "RuntimeError") or node in errors
             )
@@ -204,6 +230,14 @@ def algorithm_program(source, entry):
         elif kind is ast.Constant:
             supported = type(node.value) in (str, int, float, bool, type(None))
         elif kind is ast.ImportFrom and parent is tree and node.level == 0:
+            # Annotations are deferred. Never load typing objects into guest scope.
+            if node.module == "typing" and all(
+                    alias.name in hints and alias.asname is None for alias in node.names):
+                count += len(node.names)
+                if count > 4096:
+                    raise ValueError("Python beta: simplify the program")
+                tree.body.remove(node)
+                continue
             library = helpers.get(node.module, {})
             supported = all(
                 alias.name in library and (
@@ -238,6 +272,9 @@ def algorithm_program(source, entry):
         pending.extend((child, node, depth + 1) for child in ast.iter_child_nodes(node))
     if entry and entry not in functions:
         raise ValueError("Python beta: choose a top-level function or run a script")
+    if wrapper:
+        method.args.args.pop(0)
+        method.name = "_solution_entry"
     # Only insert trusted loads after the submitted AST has passed validation.
     for node, library in imports:
         index = tree.body.index(node)
