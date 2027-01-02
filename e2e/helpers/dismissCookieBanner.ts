@@ -7,7 +7,13 @@ export async function dismissCookieBannerIfVisible(page: Page): Promise<void> {
   });
   // The consent surface mounts after hydration. The footer may already be visible.
   if (
-    !(await page.evaluate(() => localStorage.getItem("dstruct-cookie-consent")))
+    !(await page.evaluate(() => {
+      try {
+        return localStorage.getItem("dstruct-cookie-consent");
+      } catch {
+        return null;
+      }
+    }))
   ) {
     await rejectButton
       .waitFor({ state: "visible", timeout: 5000 })

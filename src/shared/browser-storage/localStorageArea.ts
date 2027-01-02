@@ -19,7 +19,14 @@ const getOrCreateListenerSet = (key: string): Set<() => void> => {
 };
 
 export const createLocalStorageArea = (): StorageArea => ({
-  getRaw: (key) => runOnClient(() => localStorage.getItem(key)),
+  getRaw: (key) =>
+    runOnClient(() => {
+      try {
+        return localStorage.getItem(key);
+      } catch {
+        return null;
+      }
+    }),
 
   setRaw: (key, value) =>
     runOnClient(() => {
