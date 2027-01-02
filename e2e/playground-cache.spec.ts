@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 
 import { PrismaClient } from "../src/server/db/generated/client";
 import type { RouterInputs } from "../src/shared/api";
+import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 
 const createViewer = () => ({ id: randomUUID(), token: randomUUID() });
 type Viewer = ReturnType<typeof createViewer>;
@@ -64,6 +65,7 @@ function fixtureClient(baseURL?: string) {
 test("published catalog tracks edits and revocation without sharing private data", async ({
   request,
   browser,
+  page: sharedPage,
   baseURL,
 }) => {
   test.skip(
@@ -342,6 +344,34 @@ test("published catalog tracks edits and revocation without sharing private data
       await verifyControl(control.title);
     });
 
+    const editor = sharedPage
+      .locator(".monaco-editor .view-lines:visible")
+      .first();
+    await test.step("a guest draft follows the viewer on a shared browser", async () => {
+      await sharedPage.goto(
+        "/playground/" + target.slug + "/case-1/solution-1?view=code",
+      );
+      await dismissCookieBannerIfVisible(sharedPage);
+      await expect(editor).toContainText("target", { timeout: 20000 });
+      await editor.locator(".view-line").first().click();
+      await sharedPage.keyboard.press("ControlOrMeta+Home");
+      await sharedPage.keyboard.insertText("/*guest-only*/");
+      await expect(editor).toContainText("guest-only");
+      const context = sharedPage.context();
+      await context.addCookies([
+        {
+          name: "next-auth.session-token",
+          value: other.token,
+          url: new URL("/", baseURL).href,
+        },
+      ]);
+      await sharedPage.goto("/playground?view=code");
+      await expect(editor).toContainText("target", { timeout: 20000 });
+      await expect(editor).not.toContainText("guest-only");
+      await context.clearCookies({ name: "next-auth.session-token" });
+      await sharedPage.goto("/playground?view=code");
+      await expect(editor).toContainText("guest-only", { timeout: 20000 });
+    });
     const caseSlug = "case-2";
     const solutionSlug = "solution-2";
     await test.step("child edits expire the affected summaries and child routes", async () => {
@@ -393,6 +423,22 @@ test("published catalog tracks edits and revocation without sharing private data
         ]);
       }
       await verifyControl(control.title);
+    });
+
+    await test.step("a new source revision supersedes a stale guest draft", async () => {
+      await sharedPage.goto(
+        "/playground/" +
+          target.slug +
+          "/" +
+          caseSlug +
+          "/" +
+          solutionSlug +
+          "?view=code",
+      );
+      await expect(editor).toContainText(/return\s*\(\)\s*=>\s*2/, {
+        timeout: 20000,
+      });
+      await expect(editor).not.toContainText("guest-only");
     });
 
     const renamed = "renamed-" + target.slug;
@@ -457,6 +503,26 @@ test("published catalog tracks edits and revocation without sharing private data
           );
           if (viewer !== owner)
             await expect(page.locator("body")).not.toContainText(target.title);
+          if (viewer === other) {
+            await test.step("the signed-in fallback runs the edited example and returns to code", async () => {
+              await dismissCookieBannerIfVisible(page);
+              await editor.locator(".view-line").first().click();
+              await page.keyboard.press("ControlOrMeta+Home");
+              await page.keyboard.insertText("/*signed-in*/");
+              await expect(editor).toContainText("signed-in");
+              await page
+                .getByRole("button", { name: "Run", exact: true })
+                .click();
+              await page.getByRole("button", { name: "Expand output" }).click();
+              await expect(
+                page.getByText("Matches this case", { exact: true }),
+              ).toBeVisible({ timeout: 20000 });
+              await page
+                .getByRole("tab", { name: "Code", exact: true })
+                .click();
+              await expect(editor).toContainText("signed-in");
+            });
+          }
         } finally {
           await page.close();
         }

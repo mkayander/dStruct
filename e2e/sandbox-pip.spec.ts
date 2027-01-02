@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { disableWebGL } from "./helpers/disableWebGL";
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 import {
   pasteMonacoSource,
@@ -158,6 +159,13 @@ for (const lang of ["javascript", "python"]) {
       lang +
       " read distinct from the wrong answer after truncation",
     async ({ page }) => {
+      const errors: string[] = [];
+      page.on("pageerror", (error) => errors.push(error.message));
+      await disableWebGL(page);
+      await page.addInitScript(() => {
+        Reflect.set(window, "AudioContext", undefined);
+        Reflect.set(window, "webkitAudioContext", undefined);
+      });
       const { action, submit, status, language, replace, editor } =
         await openMission(page);
       await language.selectOption(lang);
@@ -180,9 +188,32 @@ for (const lang of ["javascript", "python"]) {
       await expect(status).toContainText("Your route · 0 → 1 → 2");
       await expect(status).toContainText("Finish at 24");
       await expect(page.getByText("MAZE · 0/8")).toBeVisible();
+      await page.setViewportSize({ width: 568, height: 320 });
+      // Rewind the three returned cells to the final captured read.
+      for (let i = 0; i < 3; i++) await cursor.press("ArrowLeft");
+      await expect(cursor).toHaveAttribute(
+        "aria-valuetext",
+        /grid read, cell 6$/,
+      );
+      await expect(status).toContainText(/line 3 · read \d+×/);
+      await expect(status.locator("code")).toBeInViewport({ ratio: 0.99 });
+      await expect(action("Step forward")).toBeInViewport({ ratio: 0.99 });
+      await expect(editor).toHaveAttribute("data-line", "3");
+      await expect(page.locator('button[data-current="true"]')).toHaveText(
+        /6$/,
+      );
+      await cursor.press("ArrowRight");
+      await expect(cursor).toHaveAttribute(
+        "aria-valuetext",
+        /returned route, cell 0$/,
+      );
+      await expect(page.locator('button[data-current="true"]')).toHaveCount(0);
+      await expect(status).toContainText("Finish at 24");
+      await page.setViewportSize({ width: 390, height: 844 });
       await replace(source.replaceAll("terrain", "tiles"));
       await expect(cursor).toHaveCount(0);
       await expect(status).toHaveCount(0);
+      expect(errors).toEqual([]);
     },
   );
 }

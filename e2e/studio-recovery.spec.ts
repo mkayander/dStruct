@@ -1,5 +1,6 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 
+import { disableWebGL } from "./helpers/disableWebGL";
 import { dismissCookieBannerIfVisible } from "./helpers/dismissCookieBanner";
 
 test.use({ reducedMotion: "reduce" });
@@ -48,19 +49,6 @@ test("a phone without WebGL or audio can still step through all scenes and open 
   }
   expect(errors).toEqual([]);
 });
-
-async function disableWebGL(page: Page) {
-  await page.addInitScript(() => {
-    const canvas = HTMLCanvasElement.prototype;
-    canvas.getContext = new Proxy(canvas.getContext, {
-      apply(target, receiver, args) {
-        return String(args[0]).includes("webgl")
-          ? null
-          : Reflect.apply(target, receiver, args);
-      },
-    });
-  });
-}
 
 test("camera controls work with a mouse, keyboard and focus mode", async ({
   page,
