@@ -111,15 +111,20 @@ jobs:
       - name: Build Project
         run: pnpm build
 
+      - name: Install Chromium and system dependencies
+        timeout-minutes: 5
+        env:
+          GITHUB_TOKEN: ""
+        run: pnpm exec playwright install --with-deps chromium
+
+      # The serial browser suite includes cold interpreter starts and Stop checks.
       - name: Verify the production build and isolated sandbox in Chromium
-        timeout-minutes: 10
+        timeout-minutes: 15
         env:
           GITHUB_TOKEN: ""
           NEXTAUTH_SECRET: synthetic-browser-fixture
           NEXTAUTH_URL: http://127.0.0.1:3113
-        run: |
-          pnpm exec playwright install --with-deps chromium
-          pnpm run test:critical
+        run: pnpm run test:critical
 
       - name: Verify private, published and revoked projects on disposable PostgreSQL
         timeout-minutes: 4
