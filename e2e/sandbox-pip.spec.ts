@@ -169,7 +169,8 @@ for (const lang of ["javascript", "python"]) {
       const { action, submit, status, language, replace, editor } =
         await openMission(page);
       await language.selectOption(lang);
-      if (await action("2D").isVisible()) await action("2D").click();
+      // Wait for the automatic WebGL fallback before interacting with the board.
+      await expect(action("3D")).toBeVisible();
       const source =
         lang === "javascript"
           ? "function escapeMaze(terrain) {\n  for(let turn=0;turn<300;turn++){\n    const obstacle=terrain[1][1];\n  }\n  return [0,1,2];\n}"
